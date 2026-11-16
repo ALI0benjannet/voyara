@@ -24,7 +24,8 @@ python -m venv .venv
 # 2. Base de données (Docker) puis tous les services backend
 docker compose up -d postgres
 .\scripts\dev.ps1 -Seed        # -Seed crée l'admin initial (1re fois)
-
+docker compose --profile ollama up -d ollama
+docker compose exec ollama ollama pull qwen2.5:3b
 # 3. Micro-frontends (les deux apps)
 cd frontend
 npm install
