@@ -63,6 +63,19 @@ class Settings(CommonSettings):
     NLU_PRECHAUFFAGE: bool = True
     NLU_DELAI_PRECHAUFFAGE_S: float = 300.0
 
+    # --- Module 2, recherche hybride (étape 5) --------------------------------
+    # Chargement d'e5 en arrière-plan au démarrage (≈ 0,6 Go en bf16) : sinon la 1re recherche
+    # répond en BM25 seul le temps du chargement. false sur un poste à court de mémoire.
+    RECHERCHE_PRECHAUFFAGE: bool = True
+    # Constante de la fusion RRF, fixée avant toute mesure (valeur de l'article d'origine).
+    RECHERCHE_RRF_K: int = 60
+    # Candidats retenus par chaque moteur (BM25, vecteur) avant la fusion.
+    RECHERCHE_NB_CANDIDATS: int = 50
+
+    # --- Module 2, transport en direct (étape 5) -----------------------------
+    TRANSPORT_CACHE_S: float = 300.0  # cache court : prix et places changent
+    TRANSPORT_DELAI_S: float = 8.0  # par recherche, en plus du timeout client catalog
+
     # --- Page temporaire « LLM test » (calculs en arrière-plan, hors délai du gateway) -----
     LLM_TEST_DELAI_HYBRIDE_S: float = 90.0
     LLM_TEST_DELAI_OLLAMA_S: float = 240.0

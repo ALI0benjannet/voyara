@@ -70,6 +70,9 @@ cd frontend; npm run dev              # client :5173 + admin :5174/admin
 cd services\auth; ..\..\.venv\Scripts\python -m pytest     # backend (parcours auth)
 cd services\ai; ..\..\.venv\Scripts\python -m pytest       # moteur IA (postgres-ai démarré ; LLM, catalog et réseau simulés)
 cd services\ai; ..\..\.venv\Scripts\python scripts\essai_llm.py --provider auto --mode json   # vrai appel LLM
+cd services\ai; ..\..\.venv\Scripts\python scripts\indexer.py [--complet]     # index de recherche (catalog + postgres-ai démarrés)
+cd services\ai; ..\..\.venv\Scripts\python scripts\evaluer_recherche.py       # BM25 / vecteur / hybride → docs/ia/resultats
+cd services\ai; ..\..\.venv\Scripts\python scripts\evaluer_transport.py       # exactitude du transport (catalog réel)
 cd services\catalog; ..\..\.venv\Scripts\python -m pytest  # export interne, tags IA, transport (postgres démarré, migrations add_tags_ia_columns + add_transport_ia appliquées)
 cd frontend; npm run test                                   # vitest (client)
 cd frontend; npm run typecheck                              # TypeScript strict (2 apps)
@@ -81,7 +84,9 @@ Guide d'installation complet pour un nouveau poste : [RUN.md](RUN.md).
 
 **Périmètre (guide v2, avenant ADR-007)** : activités, hébergements, POI (dont aéroports), météo
 **et** vols, voitures de location, transferts. Activités, hébergements et POI → index sémantique
-(étape 5) ; **le transport n'est jamais indexé** : le service ai interroge catalog **en direct**.
+(étape 5 : table `documents_index`, BM25 PostgreSQL + e5 gelé + RRF, `POST /api/ai/rechercher`) ;
+**le transport n'est jamais indexé** : le service ai interroge catalog **en direct**
+(`app/transport/`, `POST /api/ai/transport/rechercher`, cache 5 min, liste vide + avertissement en cas de panne).
 L'agent propose (lien vers la page du site), il ne réserve ni ne paie jamais.
 
 Endpoints internes de catalog pour le moteur IA (`require_internal_key`, paginés, prix en DT,

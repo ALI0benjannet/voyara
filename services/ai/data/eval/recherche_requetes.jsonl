@@ -68,3 +68,33 @@
 {"id": "R-068", "langue": "darija", "requete": "nzour Carthage w Sidi Bou Said", "pertinentes": ["Sidi Bou Saïd & Carthage", "Carthage à vélo, des thermes d'Antonin à Sidi Bou Saïd", "Amphithéâtre et villas romaines de Carthage"]}
 {"id": "R-069", "langue": "darija", "requete": "dawra fel souk f Houmt Souk", "pertinentes": ["Visite guidée de Houmt Souk : souks, fondouks et Borj El Kebir"]}
 {"id": "R-070", "langue": "darija", "requete": "nheb nerkeb 3la jmal fel sahra", "pertinentes": ["Balade à dromadaire au coucher du soleil à Tozeur", "Bivouac dans le désert de Douz"]}
+{"id": "R-071", "langue": "fr", "requete": "hôtel avec club enfants et chambres familiales à Djerba", "pertinentes": [], "pertinents_autres": ["hebergement:Hôtel Les Dunes de Midoun"], "cible": "hebergement"}
+{"id": "R-072", "langue": "fr", "requete": "maison d'hôtes traditionnelle avec patio dans la médina de Tunis", "pertinentes": [], "pertinents_autres": ["hebergement:Dar Nour El Medina"], "cible": "hebergement"}
+{"id": "R-073", "langue": "fr", "requete": "hôtel calme réservé aux adultes avec spa et thalasso", "pertinentes": [], "pertinents_autres": ["hebergement:Hôtel Lagune d'Aghir"], "cible": "hebergement"}
+{"id": "R-074", "langue": "fr", "requete": "appartement avec cuisine équipée près de la plage pour 5 personnes", "pertinentes": [], "pertinents_autres": ["hebergement:Appartement Plage de La Marsa"], "cible": "hebergement"}
+{"id": "R-075", "langue": "fr", "requete": "dormir dans la palmeraie de Tozeur", "pertinentes": [], "pertinents_autres": ["hebergement:Gîte de la Palmeraie", "hebergement:Hôtel Oasis des Dunes"], "cible": "hebergement"}
+{"id": "R-076", "langue": "en", "requete": "cheap studio in Houmt Souk", "pertinentes": [], "pertinents_autres": ["hebergement:Studio du Souk"], "cible": "hebergement"}
+{"id": "R-077", "langue": "en", "requete": "family hotel with kids club in Port El Kantaoui", "pertinentes": [], "pertinents_autres": ["hebergement:Hôtel Marina Kantaoui"], "cible": "hebergement"}
+{"id": "R-078", "langue": "en", "requete": "guesthouse with a sea view terrace in Sidi Bou Said", "pertinentes": [], "pertinents_autres": ["hebergement:Dar Bleu de Sidi Bou Saïd"], "cible": "hebergement"}
+{"id": "R-079", "langue": "en", "requete": "apartment in the marina of Monastir", "pertinentes": [], "pertinents_autres": ["hebergement:Résidence Marina Monastir"], "cible": "hebergement"}
+{"id": "R-080", "langue": "ar", "requete": "فندق عائلي بمسبح في الحمامات", "pertinentes": [], "pertinents_autres": ["hebergement:Hôtel Jardins de Yasmine"], "cible": "hebergement"}
+{"id": "R-081", "langue": "ar", "requete": "دار ضيافة في مدينة سوسة العتيقة", "pertinentes": [], "pertinents_autres": ["hebergement:Dar Médina Sousse"], "cible": "hebergement"}
+{"id": "R-082", "langue": "ar", "requete": "شقة في مرسى ياسمين الحمامات", "pertinentes": [], "pertinents_autres": ["hebergement:Résidence Port Yasmine"], "cible": "hebergement"}
+{"id": "R-083", "langue": "darija", "requete": "n7eb nbet f dar 9dima fil 9asba mte3 l7mamet", "pertinentes": [], "pertinents_autres": ["hebergement:Dar Kasbah"], "cible": "hebergement"}
+{"id": "R-084", "langue": "darija", "requete": "nlawej 3la hotel 5 nojoum b plage privée fi Gammarth", "pertinentes": [], "pertinents_autres": ["hebergement:Hôtel Gammarth Horizon"], "cible": "hebergement"}
+{"id": "R-085", "langue": "fr", "requete": "campement dans le désert près de Nefta avec piscine", "pertinentes": [], "pertinents_autres": ["hebergement:Campement de la Corbeille"], "cible": "hebergement"}
+{"id": "R-086", "langue": "fr", "requete": "musée des mosaïques romaines du Bardo", "pertinentes": [], "pertinents_autres": ["poi:relation/2401476"], "cible": "poi"}
+{"id": "R-087", "langue": "fr", "requete": "les bassins des Aghlabides à Kairouan", "pertinentes": [], "pertinents_autres": ["poi:way/94481650", "poi:node/2105741557"], "cible": "poi"}
+{"id": "R-088", "langue": "fr", "requete": "visiter le ribat de Monastir", "pertinentes": [], "pertinents_autres": ["poi:way/29152256", "poi:node/2935199283", "poi:way/666774260"], "cible": "poi"}
+{"id": "R-089", "langue": "fr", "requete": "musée archéologique de Sousse", "pertinentes": [], "pertinents_autres": ["poi:node/2094066071", "poi:way/95206060"], "cible": "poi"}
+{"id": "R-090", "langue": "fr", "requete": "souk des chéchias dans la médina de Tunis", "pertinentes": [], "pertinents_autres": ["poi:way/95130046"], "cible": "poi"}
+{"id": "R-091", "langue": "en", "requete": "airport in Djerba", "pertinentes": [], "pertinents_autres": ["poi:way/183797360"], "cible": "poi"}
+{"id": "R-092", "langue": "en", "requete": "zoo in Tozeur", "pertinentes": [], "pertinents_autres": ["poi:node/6413656385", "poi:way/748948527"], "cible": "poi"}
+{"id": "R-093", "langue": "en", "requete": "Roman baths of Antoninus in Carthage", "pertinentes": [], "pertinents_autres": ["poi:way/26335647", "poi:way/131384753"], "cible": "poi"}
+{"id": "R-094", "langue": "en", "requete": "Belvedere park in Tunis", "pertinentes": [], "pertinents_autres": ["poi:way/48720329"], "cible": "poi"}
+{"id": "R-095", "langue": "ar", "requete": "متحف القبة في سوسة", "pertinentes": [], "pertinents_autres": ["poi:node/5090298621", "poi:relation/18159494"], "cible": "poi"}
+{"id": "R-096", "langue": "ar", "requete": "شاطئ القراعية بالمنستير", "pertinentes": [], "pertinents_autres": ["poi:way/251483533"], "cible": "poi"}
+{"id": "R-097", "langue": "ar", "requete": "سوق الصاغة في تونس", "pertinentes": [], "pertinents_autres": ["poi:node/5669487637"], "cible": "poi"}
+{"id": "R-098", "langue": "darija", "requete": "win nal9a café des nattes fi sidi bou said", "pertinentes": [], "pertinents_autres": ["poi:way/153090103"], "cible": "poi"}
+{"id": "R-099", "langue": "darija", "requete": "nheb nzour dar chebbi f tozeur", "pertinentes": [], "pertinents_autres": ["poi:node/13732184601"], "cible": "poi"}
+{"id": "R-100", "langue": "fr", "requete": "plage de Ras Rmel, l'île aux flamants à Djerba", "pertinentes": [], "pertinents_autres": ["poi:node/10059918621", "poi:node/10057192013"], "cible": "poi"}

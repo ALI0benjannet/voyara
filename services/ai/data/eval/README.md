@@ -288,3 +288,36 @@ qu'une fois, à la fin, sur la version choisie ici.
 - **Usage** : `evaluer_nlu.py --jeu validation` (règles ou hybride, `--priorite-regles`, `--sans-garde`).
   `--erreurs` est **refusé**, comme pour le test : on choisit sur des scores agrégés, sinon ce jeu
   deviendrait un second dev.
+
+## 5. Jeux du module 2 (étape 5)
+
+### Recherche : `recherche_requetes.jsonl` (100 requêtes)
+
+- **R-001 à R-070** : jeu d'Ons (validation DL, activités seulement), inchangé. `pertinentes` = titres
+  français des activités pertinentes (clé stable d'un poste à l'autre, contrairement à l'id SQL).
+- **R-071 à R-100** (étape 5) : 15 requêtes d'hébergement et 15 de POI (fr 12, en 8, ar 6, darija 4).
+  `pertinentes` est vide ; `pertinents_autres` liste `"hebergement:<nom exact>"` ou `"poi:<id OSM>"`
+  (`node/…`, `way/…`, `relation/…`) ; `cible` = `hebergement` ou `poi`. Un même lieu présent deux fois
+  dans OSM sous deux noms (ex. « Musée archéologique de Sousse » et « Sousse Archaeological Museum »)
+  compte deux documents pertinents.
+- **Annotation** : faite à partir des attributs du catalogue et d'OSM (équipements, quartier, type),
+  **sans regarder les classements des moteurs**. Elle n'est exhaustive que sur l'attribut visé par la
+  requête : un autre hôtel « familial » non listé compterait comme une erreur. À relire par l'équipe.
+- La page « DL test » ignore les lignes sans activité pertinente.
+- Usage : `scripts/evaluer_recherche.py` (BM25 / vecteur / hybride sur l'index complet, puis activités seules).
+
+### Transport : `transport_requetes.jsonl` (26 requêtes)
+
+Une requête par ligne : `id`, `description`, puis **soit** `demande` (une `DemandeVoyage`, critères
+déduits par le service), **soit** des critères explicites `vols` / `voitures` / `transferts` (mêmes champs
+que `POST /api/ai/transport/rechercher`), et `attendu` :
+
+- `criteres` : sous-ensemble attendu des critères déduits, par clé de recherche (`vol_aller`, `vol_retour`,
+  `voiture`, `transfert_arrivee`, `transfert_depart`) ;
+- `champs_manquants` : liste attendue quand un critère manque (aucune offre ne doit alors être cherchée) ;
+- `resultats` : par clé, `oui` (au moins une offre), `non` (liste vide), `lieu_inconnu` ou `indifferent`.
+
+Les dates sont **relatives** : `"J+7"` (date) ou `"J+7T10:00"` (date-heure), résolues au jour de
+l'exécution, pour que le jeu reste valable tant que les seeds de catalog couvrent les 28 jours suivants.
+Usage : `scripts/evaluer_transport.py` (catalog réel) ; chaque offre est vérifiée par un contrôle
+indépendant du service (exactitude visée : 100 %).

@@ -318,13 +318,42 @@ erDiagram
         text erreur "classe + message tronque, nullable"
         int appel_parent_id "index : tentative precedente (bascule)"
     }
+    DOCUMENTS_INDEX {
+        int id PK
+        string source "activite | hebergement | poi (jamais le transport) ; unique (source, source_id)"
+        int source_id "id chez le proprietaire (catalog ou pois), sans FK"
+        string type "categorie, type d'hebergement ou de POI, nullable"
+        string ville "l'une des 29 villes, nullable ; index (source, ville)"
+        float latitude "nullable"
+        float longitude "nullable"
+        float prix "DT : prix, prix_nuit ou prix_moyen, nullable"
+        string titre
+        string titre_en "nullable"
+        string titre_ar "nullable"
+        text texte_indexe "titre + description + tags, fr puis en et ar"
+        text texte_fts "texte_indexe normalise (arabe, apostrophes)"
+        tsvector tsv "genere : to_tsvector('voyara_simple', texte_fts) ; index GIN (BM25)"
+        text texte_embedding "bloc fr + titres en/ar, encode par e5"
+        vector embedding "vector(768), index HNSW cosinus"
+        string modele_embedding "ex. multilingual-e5-base-bf16"
+        string empreinte "sha256(modele + texte_embedding) : reindexation incrementale"
+        json attributs "themes, public, niveau_marche, etoiles, capacite, osm..."
+        datetime maj_le
+    }
 ```
 
 `llm_appels` (étape 3) : une ligne par tentative d'appel LLM. Ni prompt, ni réponse, ni clé :
 seulement des métadonnées de coût, de latence et de fiabilité. Une bascule Claude → Ollama donne
 deux lignes chaînées par `appel_parent_id`. Un appel coupé par le délai de l'appelant (route NLU,
 25 s) est journalisé avec `statut = delai` (pistes NLU, 28/11/2026). L'extension `vector` (pgvector) est activée dans
-`voyara_ai` au démarrage du service ; les tables d'embeddings arrivent à l'étape 5.
+`voyara_ai` au démarrage du service.
+
+`documents_index` (étape 5, module 2) : index de la recherche hybride. Copie **dérivée** des activités
+publiées et des hébergements actifs (lus via `/internal/activities/export` et `/internal/stays/export`)
+et des POI de `pois` (doublons OSM fusionnés à 200 m). Les vols, voitures et transferts n'y entrent
+jamais : ils sont cherchés en direct dans catalog. La table se reconstruit entièrement avec
+`scripts/indexer.py --complet` ; aucune donnée n'y est saisie à la main. Le démarrage du service crée
+aussi l'extension `unaccent` et la configuration plein texte `voyara_simple` (`simple` + `unaccent`).
 
 ## 6. Vue d'ensemble — relations inter-services (logiques, sans FK)
 
