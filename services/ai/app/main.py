@@ -22,6 +22,7 @@ from app.database import Base, SessionLocal, engine
 from app.dl.routes import router as router_dl
 from app.llm.fabrique import creer_client_llm
 from app.llm.journal import JournalLLM
+from app.llm_test.routes import router as router_llm_test
 from app.nlu.routes import router as router_nlu
 from app.routes import router
 
@@ -74,3 +75,5 @@ app.include_router(router, prefix=settings.API_AI_PREFIX)
 app.include_router(router_nlu, prefix=settings.API_AI_PREFIX)
 # Démonstration temporaire de la validation DL (page « DL test » du site client), sans LLM.
 app.include_router(router_dl, prefix=settings.API_AI_PREFIX)
+# Démonstration temporaire de la validation LLM (page « LLM test »), à retirer avec « DL test ».
+app.include_router(router_llm_test, prefix=settings.API_AI_PREFIX)

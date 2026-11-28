@@ -113,5 +113,6 @@ def creer_client_llm(settings: Any, journal: JournalLLM) -> ClientLLM:
         max_retries=settings.CLAUDE_MAX_RETRIES,
         replis_serveur=settings.CLAUDE_FALLBACKS,
     )
-    ollama = OllamaProvider(settings.OLLAMA_URL, settings.OLLAMA_MODEL, settings.OLLAMA_TIMEOUT_S)
+    ollama = OllamaProvider(settings.OLLAMA_URL, settings.OLLAMA_MODEL, settings.OLLAMA_TIMEOUT_S,
+                            keep_alive=getattr(settings, "OLLAMA_KEEP_ALIVE", None))
     return ClientLLM(settings.LLM_PROVIDER, claude, ollama, journal)

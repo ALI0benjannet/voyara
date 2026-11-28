@@ -154,7 +154,8 @@
     "transfers": "Transferts",
     "travelerSpace": "Espace voyageur",
     "providerSpace": "Espace prestataire",
-    "dlTest": "DL test"
+    "dlTest": "DL test",
+    "llmTest": "LLM test"
   },
   "activities": {
     "description": "Découvrez les meilleures activités à réserver près de chez vous."
@@ -1022,5 +1023,165 @@
     },
     "loadingModel": "Chargement du modèle en arrière-plan (environ une minute la première fois)… la recherche se relance toute seule.",
     "modelError": "Le modèle n'a pas pu être chargé : mémoire insuffisante sur ce poste. Fermez d'autres applications puis relancez la recherche."
+  },
+  "llmTest": {
+    "badge": "Démonstration temporaire · Ollama local, aucun appel payant",
+    "title": "Validation LLM",
+    "subtitle": "Le module 1 (compréhension de la demande) comparé en direct : règles seules, Ollama seul (qwen2.5:3b) et méthode hybride. Le LLM comprend ; les faits viennent du texte et de la base. Cette page sera retirée après la soutenance.",
+    "loading": "Chargement…",
+    "ollama": {
+      "pret": "Ollama prêt ({{modele}})",
+      "chargement": "Préchauffage d'Ollama ({{modele}})… le premier appel peut prendre plusieurs minutes",
+      "erreur": "Préchauffage d'Ollama trop long : nouvel essai",
+      "injoignable": "Ollama injoignable : seules les règles répondront",
+      "indisponible": "Aucun LLM configuré : seules les règles répondront"
+    },
+    "methods": {
+      "regles": "Règles",
+      "ollama": "Ollama seul",
+      "hybride": "Hybride"
+    },
+    "methodsHelp": {
+      "regles": "Motifs écrits à la main, sans LLM : immédiat.",
+      "ollama": "Le LLM remplit tout le schéma (délai 240 s).",
+      "hybride": "Règles pour les faits, LLM pour le reste (délai 90 s)."
+    },
+    "effective": {
+      "regles": "Méthode : règles",
+      "llm": "Méthode : Ollama seul",
+      "hybride": "Méthode : hybride"
+    },
+    "waitingInput": "En attente d'une demande.",
+    "queued": "En file d'attente (un appel LLM à la fois)… {{s}} s",
+    "running": "Calcul en cours… {{s}} s",
+    "timeout": "délai {{s}} s",
+    "latency": "{{s}} s",
+    "fallback": "Repli sur les règles",
+    "beyondApi": "Plus de {{s}} s : sur l'accueil, la route /comprendre aurait répondu par les règles.",
+    "question": "Question de clarification :",
+    "correct": "Juste",
+    "wrong": "Faux",
+    "expected": "Attendu",
+    "nothing": "Aucun champ compris.",
+    "score": "{{ok}} champ(s) juste(s) sur {{total}} affiché(s)",
+    "values": {
+      "yes": "oui",
+      "no": "non",
+      "oui": "oui",
+      "non": "non",
+      "indifferent": "indifférent"
+    },
+    "missing": {
+      "destination": "destination",
+      "duree": "durée",
+      "budget": "budget",
+      "voyageurs": "voyageurs",
+      "ville_depart": "ville de départ",
+      "date_debut": "date de départ"
+    },
+    "budgetBase": {
+      "total": "total",
+      "par_personne": "par personne",
+      "par_nuit": "par nuit",
+      "par_jour": "par jour"
+    },
+    "fields": {
+      "destination": "Destination",
+      "autres_villes": "Autres villes",
+      "date_debut": "Date de départ",
+      "duree_jours": "Durée (jours)",
+      "nb_nuits": "Nuits",
+      "budget_montant": "Budget (montant)",
+      "budget_devise": "Devise",
+      "budget_base": "Base du budget",
+      "budget_illimite": "Budget illimité",
+      "nb_voyageurs": "Voyageurs",
+      "nb_adultes": "Adultes",
+      "nb_enfants": "Enfants",
+      "type_voyage": "Type de voyage",
+      "preferences": "Envies",
+      "activites_souhaitees": "Activités souhaitées",
+      "niveau_marche_max": "Marche max.",
+      "mobilite_reduite": "Mobilité réduite",
+      "langue": "Langue",
+      "ville_depart": "Ville de départ",
+      "vol": "Vol",
+      "voiture": "Voiture",
+      "transfert": "Transfert",
+      "vol_direct": "Vol direct",
+      "boite_auto": "Boîte auto",
+      "priorite": "Priorité",
+      "budget_inclut_transport": "Budget avec transport",
+      "hors_sujet": "Hors sujet",
+      "champs_manquants": "Champs manquants"
+    },
+    "understand": {
+      "title": "1. Tester la compréhension",
+      "examples": "Exemples annotés…",
+      "group": {
+        "dev": "Dev : peut servir à corriger les règles",
+        "test": "Test : démonstration uniquement"
+      },
+      "set": {
+        "dev": "dev",
+        "test": "test"
+      },
+      "expected": "Annotation attendue ({{id}}, jeu {{jeu}}) :",
+      "testWarning": "Exemple du jeu test : démonstration uniquement. Ne vous servez pas des erreurs affichées pour corriger les règles ou le prompt (le résultat officiel de l'étape 4 deviendrait biaisé).",
+      "placeholder": "Ex. : je besoin de vaccance a tunis;hammemet 4jrs avec ma femme et deux petites enfants…",
+      "label": "Demande de voyage",
+      "submit": "Comprendre avec les 3 méthodes",
+      "help": "Les règles répondent tout de suite. Ollama seul et l'hybride tournent en arrière-plan sur le serveur, l'un après l'autre (15 s à plusieurs minutes sur ce poste). Pour un exemple annoté, chaque champ est vert s'il est juste et rouge s'il est faux (mêmes règles que scripts/evaluer_nlu.py)."
+    },
+    "activities": {
+      "title": "2. Activités proposées (aperçu)",
+      "preview": "Aperçu : la recommandation complète (budget, créneaux) arrive aux étapes 5 et 6. Ici, seulement le moteur de recherche de la validation DL (TF-IDF et e5 gelé), filtré sur les villes de la demande.",
+      "waiting": "Les activités s'affichent quand l'hybride (ou les règles, en repli) a compris la demande.",
+      "source": "Demande comprise par : {{source}}",
+      "fromFallback": "Règles (repli de l'hybride)",
+      "query": "requête",
+      "cities": "villes :",
+      "empty": "Rien à chercher : ni activité, ni envie, ni destination comprise.",
+      "none": "Aucune activité du catalogue de démonstration dans ces villes."
+    },
+    "results": {
+      "title": "3. Résultats mesurés (étape 4)",
+      "col": {
+        "set": "Jeu",
+        "method": "Méthode",
+        "n": "n",
+        "f1Macro": "F1 macro [IC 95 %]",
+        "f1Transport": "F1 transport [IC 95 %]",
+        "latency": "Latence moy.",
+        "api": "Conditions API"
+      },
+      "sets": {
+        "test_ech30": "Échantillon test (30)",
+        "test": "Test complet (115)"
+      },
+      "notMeasured": "Non mesuré (Ollama seul : 78 s par demande, mesuré sur l'échantillon de 30 seulement)",
+      "apiCell": "{{n}}/{{total}} au-delà de {{s}} s → règles · F1 {{f1}}",
+      "help": "Chiffres lus dans docs/ia/resultats/nlu_*.csv (F1 et IC 95 % par bootstrap, 1 000 tirages) et nlu_*.md (latence, conditions API). Critère du guide : 0,85. Résultat officiel : hybride sur le test complet (ligne surlignée)."
+    },
+    "report": {
+      "title": "4. Signaler une erreur",
+      "open": "Signaler une erreur",
+      "help": "Corrigez les champs faux puis enregistrez. Le texte, la sortie et votre correction rejoignent services/ai/data/eval/retours_demo.jsonl, pour le futur jeu de validation (jamais le jeu test).",
+      "method": "Sortie à corriger :",
+      "commaSeparated": "séparées par des virgules",
+      "comment": "Commentaire (facultatif)",
+      "privacy": "Enregistré sans donnée personnelle : ni adresse IP, ni compte, ni navigateur ; les e-mails et téléphones du texte sont masqués.",
+      "submit": "Enregistrer le signalement",
+      "saved": "Merci, signalement enregistré (champs corrigés : {{champs}}).",
+      "testRefused": "Signalement désactivé : ce texte appartient au jeu test, qui ne doit pas alimenter le jeu de validation."
+    },
+    "errors": {
+      "rateLimited": "Trop de demandes : patientez une minute.",
+      "unavailable": "Le service IA ne répond pas. Vérifiez que le backend est démarré, puis réessayez.",
+      "testSet": "Refusé : texte du jeu test.",
+      "noChange": "Aucune correction ni commentaire à enregistrer.",
+      "unexpected": "Demande non traitée.",
+      "computation": "Le calcul a échoué côté serveur."
+    }
   }
 }

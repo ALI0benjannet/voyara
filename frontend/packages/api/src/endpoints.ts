@@ -65,5 +65,15 @@ export const endpoints = {
       rechercher: "/api/ai/dl/rechercher",
       classifier: "/api/ai/dl/classifier",
     },
+    /** Démonstration temporaire de la validation LLM (page « LLM test »), calculs en arrière-plan. */
+    llm: {
+      exemples: "/api/ai/llm/exemples",
+      resultats: "/api/ai/llm/resultats",
+      prechauffer: "/api/ai/llm/prechauffer",
+      comprendre: "/api/ai/llm/comprendre",
+      tache: (id: string) => `/api/ai/llm/comprendre/${encodeURIComponent(id)}`,
+      activites: "/api/ai/llm/activites",
+      signaler: "/api/ai/llm/signaler",
+    },
   },
 } as const;
