@@ -186,3 +186,4 @@ de PFE (étape 13).
 | 4 · Accueil branché sur `/api/ai/comprendre` (sous-tâche) | [etape-04-accueil-comprendre.md](rapports/etape-04-accueil-comprendre.md) |
 | Validation DL · Recherche d'activités (e5 gelé vs fine-tuné) | [etape-dl-recherche.md](rapports/etape-dl-recherche.md) |
 | Validation DL · Interface « DL test » (résultats + tests en direct, sans LLM) | [etape-dl-interface-test.md](rapports/etape-dl-interface-test.md) |
+| 7 · Lot O1 : contrat de l'itinéraire, budget ventilé, solution assouplie (rapport partiel) | [etape-07-o1-modeles-budget.md](rapports/etape-07-o1-modeles-budget.md) |
