@@ -5,6 +5,9 @@ from sqlalchemy.orm import sessionmaker
 from app.config import settings
 from app.database import Base
 
+# Aucun appel LLM réel dans les tests : le lifespan (`with TestClient(app)`) ne préchauffe pas Ollama.
+settings.NLU_PRECHAUFFAGE = False
+
 # ============================================================================
 # BASE DE TEST — `voyara_ai` réelle (conteneur postgres-ai), isolation par
 # transaction : chaque test s'exécute dans une transaction annulée à la fin.

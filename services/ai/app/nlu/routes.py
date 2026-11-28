@@ -34,7 +34,7 @@ async def comprendre_demande(
     reference = corps.date_reference or datetime.now(FUSEAU_TUNIS).date()
     client_llm = getattr(request.app.state, "llm", None)
     reponse = await comprendre(corps.texte, reference, client_llm=client_llm, methode="hybride",
-                               delai_s=settings.NLU_DELAI_LLM_S)
+                               delai_s=settings.NLU_DELAI_LLM_S, priorite_regles=settings.NLU_PRIORITE_REGLES)
     logger.info("NLU : methode=%s provider=%s latence=%d ms utilisateur=%s", reponse.methode, reponse.provider,
                 reponse.latence_ms, identite.user_id if identite else "anonyme")
     return reponse

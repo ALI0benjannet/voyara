@@ -59,7 +59,8 @@ class MeteoCache(Base):
     maj_le: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
-STATUTS_APPEL_LLM = ("succes", "erreur", "refus", "bascule")
+# `delai` : appel coupé par le délai de l'appelant (route NLU à 25 s), pistes NLU du 28/11/2026.
+STATUTS_APPEL_LLM = ("succes", "erreur", "refus", "bascule", "delai")
 
 
 class LlmAppel(Base):

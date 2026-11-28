@@ -37,6 +37,8 @@ async def health_detaillee(request: Request):
         "llm": {
             "provider": llm.mode,
             "claude": {"modele": llm.claude.modele, "cle_configuree": llm.claude.cle_presente},
-            "ollama": {"modele": llm.ollama.modele, "joignable": ollama_ok},
+            "ollama": {"modele": llm.ollama.modele, "joignable": ollama_ok,
+                       "keep_alive": llm.ollama.keep_alive,
+                       "prechauffage": getattr(request.app.state, "prechauffage", None)},
         },
     }

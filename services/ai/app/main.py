@@ -5,8 +5,9 @@ couche LLM hybride et client catalog. Étape 4 : module 1, compréhension du voy
 (`POST /api/ai/comprendre`). Endpoints métier sous le préfixe `/api/ai` routé par le gateway.
 """
 
+import asyncio
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 from slowapi.errors import RateLimitExceeded
@@ -23,6 +24,7 @@ from app.dl.routes import router as router_dl
 from app.llm.fabrique import creer_client_llm
 from app.llm.journal import JournalLLM
 from app.llm_test.routes import router as router_llm_test
+from app.nlu.prechauffage import lancer_prechauffage
 from app.nlu.routes import router as router_nlu
 from app.routes import router
 
@@ -47,7 +49,13 @@ async def lifespan(app: FastAPI):
     app.state.catalog = ClientCatalog(settings.CATALOG_SERVICE_URL, settings.CATALOG_TIMEOUT_S)
     logger.info("Fournisseur LLM : %s (clé Claude %s)", settings.LLM_PROVIDER,
                 "présente" if settings.ANTHROPIC_API_KEY else "absente")
+    # Préchauffage d'Ollama en arrière-plan : le démarrage ne l'attend pas (pistes NLU).
+    tache = lancer_prechauffage(app, settings)
     yield
+    if tache is not None and not tache.done():
+        tache.cancel()
+        with suppress(asyncio.CancelledError):
+            await tache
 
 
 app = FastAPI(
