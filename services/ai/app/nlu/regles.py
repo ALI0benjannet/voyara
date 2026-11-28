@@ -177,7 +177,8 @@ def extraire_villes(t: str, villes: list[n.Mention]) -> tuple[str | None, list[s
 
 # --- Durée ----------------------------------------------------------------------
 
-_JOURS = r"(?:jours?|j|days?|iyem|iyam|ayem|ayam|ايام|يوم|نهارات|يام)"
+# « jr », « jrs » (abréviations courantes), « journées », « 5 nhar » (darija latine) : signalés en démo (28/11/2026)
+_JOURS = r"(?:jours?|journees?|jrs?|j|days?|iyem|iyam|ayem|ayam|nhar|nharat|ايام|يوم|نهارات|يام)"
 _NUITS = r"(?:nuits?|nuitees?|nights?|lilet|lyali|ليال|ليالي|ليله|nuitee)"
 
 
@@ -416,7 +417,7 @@ def extraire_voyageurs(t: str) -> tuple[dict[str, Any], set[str]]:
     m = re.search(rf"(?<!\w){NUM}\s*(?:adultes?|adults?|grown-ups|كبار|بالغين)(?!\w)", t)
     if m:
         adultes = nombre(m.group(1))
-    m = re.search(rf"(?<!\w){NUM}\s*(?:petits? )?(?:enfants?|kids?|children|child|bebes?|ados?|اطفال|طفل|صغار|wled|sghar)(?!\w)", t)
+    m = re.search(rf"(?<!\w){NUM}\s*(?:petite?s? )?(?:enfants?|kids?|children|child|bebes?|ados?|اطفال|طفل|صغار|wled|sghar)(?!\w)", t)
     if m:
         enfants = nombre(m.group(1))
     elif re.search(_un_de(["طفلين", "طفلينا", "ولدين", "صغيرين", "nos deux enfants", "our two kids", "2 wled", "zouz sghar"]), t):
