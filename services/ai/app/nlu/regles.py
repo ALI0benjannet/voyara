@@ -628,6 +628,10 @@ _VOITURE_OUI = _un_de([
 ])
 _TRANSFERT_OUI = _un_de([r"transferts?", "navette", "chauffeur", "driver", "minibus", "bus prive", "bus avec chauffeur",
                          "airport transfer", "سائق", "بسائق", "شوفور", "نافيت", "vehicule", "pick-?up", "shuttle"])
+# Grand taxi / taxi privé demandé (décision du 28/11/2026, README §3 Transport) : véhicule avec chauffeur, donc un
+# transfert (seule offre avec chauffeur du catalogue) et pas de location. « en taxi » seul reste voiture = non.
+_TAXI_CHAUFFEUR = _un_de(["grands? taxis?", "taxis? prives?", "taxis? collectifs?", "taxi kbir", "taxi kbira",
+                          "تاكسي كبير", "تاكسي خاص", "big taxi", "private taxi", "shared taxi"])
 _DIRECT_NON = _un_de(["escale acceptee", "escale ok", "avec escale", "sinon via", "stopover ok", "escale possible",
                       "with a stopover", "une escale", "connection ok", "via \\w+"])
 _DIRECT_OUI = _un_de(["vol direct", "vols directs", "direct flight", "nonstop", "non-stop", "directe?", "مباشره"])
@@ -653,6 +657,10 @@ def extraire_transport(t: str) -> tuple[dict[str, str], dict[str, Any]]:
         voiture = "oui"
     if re.search(_TRANSFERT_OUI, t) and not re.search(r"pas (?:de|besoin de) transfert", t):
         transfert = "oui"
+    if re.search(_TAXI_CHAUFFEUR, t) and not re.search(r"pas (?:de|besoin de) transfert", t):
+        transfert = "oui"
+        if voiture == "indifferent":
+            voiture = "non"
     vol_direct = False if re.search(_DIRECT_NON, t) else True if re.search(_DIRECT_OUI, t) else None
     if vol != "oui" and not re.search(r"vol|flight|طيران|طائره", t):
         vol_direct = None

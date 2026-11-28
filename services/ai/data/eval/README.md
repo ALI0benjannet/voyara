@@ -221,6 +221,9 @@ Elles servent à la recherche de l'étape 5 ; les **thèmes** (`preferences`) re
   `indifferent`.
 - `transfert = oui` s'il demande un transfert, une navette aéroport ↔ hôtel, un chauffeur privé, un
   minibus ou un bus avec chauffeur (le catalogue n'a pas d'autre offre avec chauffeur).
+  Un **grand taxi**, un taxi privé ou collectif **demandé** (« avec un grand taxi », « taxi kbir ») →
+  `transfert = oui` et `voiture = non` (décision du 28/11/2026). « En taxi » seul (taxis en ville)
+  reste `voiture = non`, et « on vient en louage » reste un moyen de venir (`vol = non`).
 - `vol_direct` : `true` (« vol direct », « directe ») ; `false` (« escale acceptée », « sinon via
   Tunis ») ; sinon `null`.
 - `boite_auto` : `true` (automatique) ; `false` (manuelle) ; sinon `null`.

@@ -75,6 +75,24 @@ Sur le site (`.\scripts\dev.ps1` puis `cd frontend; npm run dev`), retaper la ph
 carte doit afficher « 4 personnes · 2 adultes · 2 enfants · Famille » et « 4 jours », sans poser de
 question sur les voyageurs.
 
+## Complément du 28/11/2026 : « avec un grand taxi »
+
+- **Problème** : « … avec un grand taxi et jaime la plage » → aucun besoin de transport compris.
+  Le catalogue n'a pas d'offre « grand taxi » ; sa seule offre avec chauffeur est le transfert.
+- **Décision de l'utilisateur** : un grand taxi, ou un taxi privé ou collectif **demandé**, donne
+  `transfert = oui` et `voiture = non`. « En taxi » seul (taxis en ville) reste `voiture = non`, sans
+  transfert. « On vient en louage » reste un moyen de venir (`vol = non`). La règle est ajoutée au
+  README du jeu (§3 Transport). Aucune demande du jeu ne contient « grand taxi » : les annotations
+  existantes ne changent pas.
+- **Code** : `_TAXI_CHAUFFEUR` dans `regles.py` (fr, darija, arabe, anglais) ; 4 cas ajoutés à
+  `test_regles_cas`, dont 2 qui vérifient que « en taxi » et « en louage » n'ont pas changé.
+- **Vérification** :
+  - ai : 295 passed, 6 warnings ;
+  - dev règles : F1 macro 0,997, transport 1,000 (inchangé) ;
+  - `comprendre` sur la phrase complète : transfert `oui`, voiture `non`, `budget_inclut_transport`
+    `true`, aucun champ manquant, aucune question ;
+  - la carte de l'accueil affichera « Transfert · Sans voiture » (libellés déjà présents en fr / en / ar).
+
 ## 8. Étape suivante recommandée
 
 Écrire le jeu de validation NLU (pistes NLU), puis reprendre l'étape 5 (recherche sémantique).
