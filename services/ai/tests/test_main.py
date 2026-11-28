@@ -26,5 +26,7 @@ def test_routes_exposees():
     # Démonstration temporaire de la validation LLM (page « LLM test »).
     llm = {f"/api/ai/llm/{r}" for r in ("exemples", "resultats", "prechauffer", "comprendre", "activites",
                                          "signaler")} | {"/api/ai/llm/comprendre/{identifiant}"}
-    assert chemins == {"/health", "/api/ai/health", "/api/ai/comprendre"} | dl | llm
+    # Module 2 (étape 5) : recherche hybride et transport ; /internal/reindexer reste hors du schéma.
+    module2 = {"/api/ai/rechercher", "/api/ai/transport/rechercher"}
+    assert chemins == {"/health", "/api/ai/health", "/api/ai/comprendre"} | module2 | dl | llm
     assert not any("/internal" in c for c in chemins)

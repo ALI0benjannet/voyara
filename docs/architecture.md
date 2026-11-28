@@ -105,7 +105,7 @@ découpée de bout en bout :
 | **review** | 8005 | `voyara_review` | Avis (par activité) et favoris (par utilisateur) |
 | **notification** | 8006 | — | E-mails SMTP via fastapi-mail + templates Jinja2 — **interne uniquement** |
 | **admin** | 8007 | — | BFF de l'espace admin : agrège stats et listes depuis auth/catalog/booking/payment |
-| **ai** | 8008 | `voyara_ai` (conteneur `postgres-ai`, pgvector, :5435) | Moteur IA (ADR-007) : POI (dont aéroports), météo, journal `llm_appels` ; couche LLM hybride Claude / Ollama (`LLM_PROVIDER`) ; client catalog `/internal/*` ; routes publiques sous `/api/ai` (étape 3 : `/api/ai/health`). Lit catalog **en direct** pour le transport |
+| **ai** | 8008 | `voyara_ai` (conteneur `postgres-ai`, pgvector, :5435) | Moteur IA (ADR-007) : POI (dont aéroports), météo, journal `llm_appels` ; couche LLM hybride Claude / Ollama (`LLM_PROVIDER`) ; client catalog `/internal/*` ; routes publiques sous `/api/ai` (étape 3 : `/api/ai/health` ; étape 4 : `/api/ai/comprendre` ; étape 5 : `/api/ai/rechercher`, `/api/ai/transport/rechercher`) ; index hybride `documents_index` (BM25 + e5 + RRF), route interne `/internal/reindexer`. Lit catalog **en direct** pour le transport (cache 5 min) |
 
 ### Table de routage du gateway
 
@@ -648,6 +648,16 @@ lui-même arrive à l'étape 3 de la phase « Moteur IA » ([plan.md](plan.md)).
     serveur sur refus) ; Ollama via `/api/chat` ; mode `auto` = Claude puis Ollama sur clé absente,
     panne, délai ou requête rejetée, **jamais sur un refus de sécurité** ; chaque tentative journalisée
     dans `llm_appels` (tokens, latence, coût estimé en USD, statut, chaîne de bascule).
+  - *Réalisation (étape 5, module 2)* : table `documents_index` (activités publiées, hébergements
+    actifs, POI ; jamais le transport), embeddings **multilingual-e5-base gelé** (`vector(768)`, index
+    HNSW) et colonne plein texte générée (configuration `voyara_simple` = `simple` + `unaccent`, index
+    GIN). Recherche : filtres durs dans SQL (ville parmi les 29, rayon haversine, prix, sources), **BM25
+    calculé dans PostgreSQL** + cosinus pgvector, fusion RRF (k = 60), scores partiels par résultat ;
+    sans LLM ; repli BM25 seul tant que le modèle se charge. Indexation incrémentale par empreinte
+    (`scripts/indexer.py`, `/internal/reindexer`) : 80 s pour tout réencoder, ~1 s sinon. Transport :
+    `app/transport/` appelle les routes 2-bis en direct (délai 8 s par recherche, cache 5 min,
+    liste vide + avertissement si catalog est indisponible ou le lieu inconnu, post-contrôle des filtres).
+    Mesures : [rapport de l'étape 5](ia/rapports/etape-05-module2-recherche-semantique.md).
   - \+ isolation des pannes et des coûts : si `ai` tombe, réservation et paiement continuent ;
     database-per-service respecté ; le moteur s'évalue et se teste isolément ; comparaison
     Claude / Ollama chiffrable sur le même jeu de test ; démo possible hors-ligne.

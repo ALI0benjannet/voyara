@@ -185,6 +185,7 @@ de PFE (étape 13).
 | 4 · Module 1 : comprendre le voyageur (NLU) — livrée avec réserve | [etape-04-module1-comprehension.md](rapports/etape-04-module1-comprehension.md) |
 | 4 · Accueil branché sur `/api/ai/comprendre` (sous-tâche) | [etape-04-accueil-comprendre.md](rapports/etape-04-accueil-comprendre.md) |
 | 4 · Pistes NLU : jeu de validation, priorité des règles (variante B), statut `delai`, préchauffage (sous-tâche) | [etape-04-pistes-nlu.md](rapports/etape-04-pistes-nlu.md) |
+| 5 · Module 2 : recherche hybride (BM25 + e5 + RRF) et transport en direct — livrée avec réserve | [etape-05-module2-recherche-semantique.md](rapports/etape-05-module2-recherche-semantique.md) |
 | Validation DL · Recherche d'activités (e5 gelé vs fine-tuné) | [etape-dl-recherche.md](rapports/etape-dl-recherche.md) |
 | Validation DL · Interface « DL test » (résultats + tests en direct, sans LLM) | [etape-dl-interface-test.md](rapports/etape-dl-interface-test.md) |
 | Validation LLM · Interface « LLM test » (module 1 en direct : règles, Ollama seul, hybride) | [etape-llm-interface-test.md](rapports/etape-llm-interface-test.md) |
