@@ -27,7 +27,9 @@ from openpyxl import load_workbook
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import jeu_nlu as j  # noqa: E402
-from generer_relecture import COLONNES_CHAMPS, DOSSIER_RELECTURE, FAUX, FEUILLE, VRAI  # noqa: E402
+from generer_relecture import (  # noqa: E402
+    COLONNES_CHAMPS, DOSSIER_RELECTURE, FAUX, FEUILLE, FICHIER_VALIDATION, RELECTEURS, VRAI,
+)
 
 
 class ValeurInvalide(ValueError):
@@ -106,19 +108,29 @@ def lire_classeur(chemin: Path) -> tuple[list[tuple[int, dict]], list[str]]:
     return lignes, []
 
 
-def importer(dossier_relecture: Path, dossier_eval: Path, appliquer: bool = False) -> Rapport:
+def importer(dossier_relecture: Path, dossier_eval: Path, appliquer: bool = False,
+             validation: bool = False) -> Rapport:
+    """`validation=True` : seulement `relecture_validation.xlsx` → `nlu_validation.jsonl` (relecteur lu
+    dans la colonne `relu_par`). Sinon : les fichiers par relecteur → dev, test et demandes humaines ;
+    le fichier de validation n'y est jamais lu."""
     rapport = Rapport()
-    jeu = j.charger_jeu(dossier_eval)
+    if validation:
+        chemin_jeu = dossier_eval / j.FICHIER_VALIDATION
+        jeu = {j.FICHIER_VALIDATION: j.lire_jsonl(chemin_jeu) if chemin_jeu.exists() else []}
+        fichiers = [f for f in [dossier_relecture / FICHIER_VALIDATION] if f.exists()]
+    else:
+        jeu = j.charger_jeu(dossier_eval)
+        fichiers = sorted(f for f in dossier_relecture.glob("relecture_*.xlsx") if f.name != FICHIER_VALIDATION)
     index = {d["id"]: d for lignes in jeu.values() for d in lignes}
     vus: dict[str, str] = {}
 
-    fichiers = sorted(dossier_relecture.glob("relecture_*.xlsx"))
     if not fichiers:
-        rapport.erreurs.append(f"aucun fichier relecture_*.xlsx dans {dossier_relecture}")
+        attendu = FICHIER_VALIDATION if validation else "relecture_*.xlsx"
+        rapport.erreurs.append(f"aucun fichier {attendu} dans {dossier_relecture}")
         return rapport
 
     for fichier in fichiers:
-        relecteur = fichier.stem.removeprefix("relecture_")
+        relecteur_fichier = fichier.stem.removeprefix("relecture_")
         lignes, erreurs = lire_classeur(fichier)
         rapport.erreurs += erreurs
         for numero, ligne in lignes:
@@ -132,14 +144,25 @@ def importer(dossier_relecture: Path, dossier_eval: Path, appliquer: bool = Fals
                 continue
             vus[ident] = ou
             statut = str(ligne.get("statut") or "").strip().lower()
+            relecteur = relecteur_fichier
+            if validation:
+                relecteur = str(ligne.get("relu_par") or "").strip().lower()
             if not statut:
-                rapport.non_relues.append(f"{ident} ({relecteur})")
+                rapport.non_relues.append(f"{ident} ({relecteur or 'relecteur non saisi'})")
                 continue
             if statut not in j.STATUTS_RELUS:
                 rapport.erreurs.append(f"{ou} ({ident}) : statut {statut!r} interdit (valide | corrige)")
                 continue
+            if validation and relecteur not in RELECTEURS:
+                rapport.erreurs.append(f"{ou} ({ident}) : relu_par {relecteur!r} manquant ou inconnu "
+                                       f"({' | '.join(RELECTEURS)})")
+                continue
 
             demande = index[ident]
+            if not (demande.get("texte") or "").strip() or demande.get("attendu") is None:
+                rapport.erreurs.append(f"{ou} ({ident}) : place encore vide (texte et annotation à écrire avant "
+                                       "la relecture)")
+                continue
             nouveau = copy.deepcopy(demande["attendu"])
             erreurs_ligne = []
             for nom, chemin, type_ in COLONNES_CHAMPS:
@@ -181,9 +204,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dossier", type=Path, default=DOSSIER_RELECTURE)
     parser.add_argument("--appliquer", action="store_true", help="écrire les JSONL (sinon : simulation)")
+    parser.add_argument("--validation", action="store_true",
+                        help="importer seulement relecture_validation.xlsx dans data/eval/nlu_validation.jsonl")
     args = parser.parse_args()
 
-    rapport = importer(args.dossier, j.DOSSIER_EVAL, args.appliquer)
+    rapport = importer(args.dossier, j.DOSSIER_EVAL, args.appliquer, validation=args.validation)
     for titre, elements in (("ERREURS (lignes non appliquées)", rapport.erreurs),
                             ("Avertissements", rapport.avertissements),
                             ("Non relues (statut vide)", rapport.non_relues),

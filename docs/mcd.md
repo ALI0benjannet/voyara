@@ -310,7 +310,7 @@ erDiagram
         string provider "claude | ollama"
         string modele
         string usage "essai, nlu, agent..."
-        string statut "succes | erreur | refus | bascule"
+        string statut "succes | erreur | refus | bascule | delai"
         int tokens_entree
         int tokens_sortie
         int latence_ms
@@ -322,7 +322,8 @@ erDiagram
 
 `llm_appels` (étape 3) : une ligne par tentative d'appel LLM. Ni prompt, ni réponse, ni clé :
 seulement des métadonnées de coût, de latence et de fiabilité. Une bascule Claude → Ollama donne
-deux lignes chaînées par `appel_parent_id`. L'extension `vector` (pgvector) est activée dans
+deux lignes chaînées par `appel_parent_id`. Un appel coupé par le délai de l'appelant (route NLU,
+25 s) est journalisé avec `statut = delai` (pistes NLU, 28/11/2026). L'extension `vector` (pgvector) est activée dans
 `voyara_ai` au démarrage du service ; les tables d'embeddings arrivent à l'étape 5.
 
 ## 6. Vue d'ensemble — relations inter-services (logiques, sans FK)

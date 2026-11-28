@@ -54,6 +54,14 @@ class Settings(CommonSettings):
     # Délai du LLM pour POST /api/ai/comprendre, au-delà : réponse des règles seules. Inférieur au
     # délai du gateway (PROXY_TIMEOUT_SECONDS = 30 s) pour ne jamais finir en 504.
     NLU_DELAI_LLM_S: float = 25.0
+    # Variante B (pistes NLU) : type de voyage et niveau de marche par les règles seules. Retenue le
+    # 28/11/2026 sur le jeu de validation (critère fixé avant la mesure) : F1 macro 0,837 contre 0,831,
+    # type_voyage 0,773 contre 0,667. false = comportement d'origine (variante A).
+    NLU_PRIORITE_REGLES: bool = True
+    # Préchauffage d'Ollama au démarrage du service : un appel hybride neutre, en arrière-plan, qui
+    # charge le modèle et construit le cache de prompt de la route. Jamais vers Claude (payant).
+    NLU_PRECHAUFFAGE: bool = True
+    NLU_DELAI_PRECHAUFFAGE_S: float = 300.0
 
     # --- Page temporaire « LLM test » (calculs en arrière-plan, hors délai du gateway) -----
     LLM_TEST_DELAI_HYBRIDE_S: float = 90.0

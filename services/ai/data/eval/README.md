@@ -10,6 +10,7 @@ Demandes de voyage annotées à la main pour mesurer l'extraction de `DemandeVoy
 | `demandes_humaines_a_annoter.jsonl` | 130 demandes écrites par l'équipe (`source = humain`), **pré-annotées** depuis la v2 selon ce README (`statut = a_relire`) ; `annotation_equipe` garde l'annotation d'origine (dont les codes `activites` de l'équipe) pour comparaison |
 | `brut/demandes_equipe.json` | export de l'équipe, **v2** (130 objets, JSON valide) : demandes 1 à 100 aux textes inchangés + 30 nouvelles (101 à 130) centrées sur des activités ; champ `activites` (codes normalisés) ajouté, `notes` retiré. La v1 (100 objets) avait d'abord été un module TypeScript (`export const INITIAL_DATA: VoyaraItem[] = [...]`), converti en JSON le 09/11/2026 ; elle reste dans l'historique Git (commit `37c6d6b`) |
 | `nlu_demandes.jsonl` | généré par `scripts/evaluer_nlu.py` (toutes les demandes retenues, avec leur jeu) : ne pas éditer |
+| `nlu_validation.jsonl` | **jeu de validation** (pistes NLU, 28/11/2026) : sert à choisir entre variantes sans toucher au test (§ 4) |
 
 **Composition** (09/11/2026, demandes équipe v2) : **192 demandes** = 130 `humain` + 62 `genere` ;
 ≥ 20 en arabe ou darija ; ≥ 25 avec transport ; dans le test, ≥ 70 % hors Djerba. Les scores sont
@@ -261,3 +262,29 @@ Elles servent à la recherche de l'étape 5 ; les **thèmes** (`preferences`) re
 `budget_illimite`) et
 `voyageurs` (= `nb_voyageurs` inconnu) sont toujours essentiels ; si `vol = oui`, `ville_depart` et
 `date_debut` le deviennent aussi. Une demande hors sujet n'a pas de champ manquant.
+
+## 4. Jeu de validation (`nlu_validation.jsonl`)
+
+Troisième jeu, créé pour les pistes NLU : **choisir entre deux variantes** (par exemple la priorité
+des règles sur `type_voyage` et `niveau_marche_max`) **sans regarder le test**. Le test n'est relancé
+qu'une fois, à la fin, sur la version choisie ici.
+
+- **Fichier à part**, hors de la répartition dev / test : `jeu = "validation"`, identifiants `V-NNN`,
+  `date_reference` = 2026-11-25 (un mercredi : « ce week-end » et « ce samedi » tombent le 28/11).
+- **Origine et limite** : les 29 demandes (V-002 à V-030, `source = genere`) ont été écrites par
+  Claude **en connaissant les règles**, puis relues à la main (ali). V-012, V-013 et V-016 testent même
+  des règles ajoutées récemment (louage, « en taxi », « taxi kbir ») : le jeu est donc plutôt
+  favorable aux règles. V-001 (phrase de la démo, qui a servi à corriger les règles) a été retirée :
+  elle reste couverte par les tests unitaires. Un jeu de validation plus indépendant (phrases écrites
+  sans voir les règles) reste une piste.
+- **Relecture** : comme pour le dev et le test, seules les lignes `valide` ou `corrige` sont évaluées.
+  `a_trancher` signale les cas où l'annotation a fait un choix discutable. Un seul classeur,
+  `docs/ia/relecture/relecture_validation.xlsx`, avec une colonne `relu_par` (nom du relecteur) :
+  `generer_relecture.py --validation` (refuse d'écraser une relecture commencée), puis
+  `importer_relecture.py --validation` (simulation) et `--validation --appliquer`. L'import habituel
+  ignore ce fichier.
+- **Contrôle anti-fuite** : `jeu_nlu.fuites_validation()` compare chaque demande aux 192 du dev et
+  du test (Jaccard des mots ≥ 0,6) et ne renvoie que des identifiants. Un test exige une liste vide.
+- **Usage** : `evaluer_nlu.py --jeu validation` (règles ou hybride, `--priorite-regles`, `--sans-garde`).
+  `--erreurs` est **refusé**, comme pour le test : on choisit sur des scores agrégés, sinon ce jeu
+  deviendrait un second dev.
