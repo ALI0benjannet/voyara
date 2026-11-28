@@ -48,7 +48,7 @@ arrière-plan avec interrogation régulière de leur état, préchauffage avec `
 | `services/ai/app/llm/ollama.py`, `fabrique.py` | modifiés | `keep_alive` envoyé à **chaque** appel Ollama (sinon la requête suivante remet le défaut de 5 min) |
 | `services/ai/tests/test_llm_test_routes.py` | créé | 26 tests (LLM et encodeur simulés, sans base ni réseau) |
 | `services/ai/tests/test_main.py` | modifié | Les 7 routes ajoutées à la liste des routes exposées |
-| `services/ai/data/eval/retours_demo.jsonl` | créé | Retours de la démo (versionné) ; 2 lignes issues de la vérification réelle (§ 6) |
+| `services/ai/data/eval/retours_demo.jsonl` | créé | Retours de la démo (versionné), vide au commit : les 2 lignes de la vérification réelle ont été supprimées (§ 6) |
 | `frontend/apps/client/src/app/llm-test/page.tsx` | créé | Page `/llm-test` (non indexée) |
 | `frontend/apps/client/src/components/llm-test/LlmTest.tsx` | créé | Page : saisie, exemples groupés dev / test, bandeau d'avertissement, 3 colonnes, sections 2 à 4 |
 | `frontend/apps/client/src/components/llm-test/Colonne.tsx` | créé | Une méthode : état, interrogation, méthode effective, latence, repli, question, champs verts ou rouges |
@@ -282,9 +282,9 @@ ne mesurent rien. Coût : 0 DT, aucun appel Claude.
   si un fichier Python change pendant un calcul.
 - **Routes publiques sans authentification**, à retirer avec la page. Elles exposent les
   192 demandes annotées, qui sont déjà dans le dépôt.
-- **`retours_demo.jsonl` contient 2 lignes de vérification** (la phrase de la démo et H-017), sans
-  champ corrigé et avec un commentaire « Vérification réelle du 28/11/2026 ». Elles n'apportent rien
-  au jeu de validation : à garder comme trace ou à supprimer avant le commit (à toi de choisir).
+- **`retours_demo.jsonl` est vide au commit** : les 2 lignes écrites pendant la vérification réelle
+  (la phrase de la démo et H-017, commentaire seul, aucun champ corrigé) ont été supprimées à la
+  demande de l'utilisateur, car elles n'apportaient rien au jeu de validation.
 - **Particularité de la métrique** : dans `evaluer_nlu.py`, `0 in (None, "indifferent", False)` est
   vrai en Python. « 0 enfant » attendu compte donc comme « rien d'extrait ». La page reproduit ce
   comportement (`estVide`) pour rester fidèle à la métrique publiée. La métrique n'est pas modifiée.
@@ -317,8 +317,8 @@ ne mesurent rien. Coût : 0 DT, aucun appel Claude.
    « Signaler une erreur » est disponible.
 5. Choisir H-006 (groupe Test) : bandeau orange, vert et rouge, signalement désactivé.
 6. Langue عربي : page en miroir, libellés traduits.
-7. Ouvrir `services/ai/data/eval/retours_demo.jsonl` : garder ou supprimer les 2 lignes de
-   vérification.
+7. Faire un signalement sur une phrase libre, puis ouvrir `services/ai/data/eval/retours_demo.jsonl`
+   (vide au départ) : une ligne horodatée, sans IP ni compte.
 8. `cd services\ai; ..\..\.venv\Scripts\python -m pytest -q` → 321 passed ;
    `cd frontend; npm run test; npm run typecheck`.
 
