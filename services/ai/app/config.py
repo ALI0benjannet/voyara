@@ -47,11 +47,18 @@ class Settings(CommonSettings):
     OLLAMA_URL: str = "http://127.0.0.1:11434"
     OLLAMA_MODEL: str = "qwen2.5:3b"  # 7b : ~4,4 Go de RAM, trop pour un poste 8 Go
     OLLAMA_TIMEOUT_S: float = 180.0  # un 7B sur CPU peut prendre plusieurs dizaines de secondes
+    # Modèle gardé en mémoire après chaque appel (défaut d'Ollama : 5 min). Vide : défaut d'Ollama.
+    OLLAMA_KEEP_ALIVE: str | None = "30m"
 
     # --- Module 1, compréhension (étape 4) ---------------------------------
     # Délai du LLM pour POST /api/ai/comprendre, au-delà : réponse des règles seules. Inférieur au
     # délai du gateway (PROXY_TIMEOUT_SECONDS = 30 s) pour ne jamais finir en 504.
     NLU_DELAI_LLM_S: float = 25.0
+
+    # --- Page temporaire « LLM test » (calculs en arrière-plan, hors délai du gateway) -----
+    LLM_TEST_DELAI_HYBRIDE_S: float = 90.0
+    LLM_TEST_DELAI_OLLAMA_S: float = 240.0
+    LLM_TEST_DELAI_PRECHAUFFAGE_S: float = 300.0
 
     @property
     def DATABASE_URL(self) -> str:

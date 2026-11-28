@@ -9,6 +9,7 @@ import {
   FlaskConical,
   Heart,
   LogIn,
+  MessageSquareText,
   Plane,
   ShoppingCart,
 } from "lucide-react";
@@ -172,6 +173,15 @@ export function Navbar() {
           >
             <FlaskConical className="size-4" />
             {t("nav.dlTest")}
+          </Link>
+          {/* TEMPORAIRE — démonstration de la validation LLM (page /llm-test).
+              À retirer avec src/app/llm-test, src/components/llm-test et src/features/llm-test. */}
+          <Link
+            href={paths.llmTest}
+            className="border-accent bg-accent/15 hover:bg-accent/30 ms-2 flex items-center gap-1.5 self-center rounded-full border border-dashed px-3 py-1.5 text-sm font-semibold transition-colors"
+          >
+            <MessageSquareText className="size-4" />
+            {t("nav.llmTest")}
           </Link>
         </div>
       </div>

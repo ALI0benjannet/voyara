@@ -23,5 +23,8 @@ def test_routes_exposees():
     chemins = set(app.openapi()["paths"])
     # Démonstration temporaire de la validation DL (page « DL test ») : 6 routes publiques sans LLM.
     dl = {f"/api/ai/dl/{r}" for r in ("resultats", "etat", "exemples", "prechauffer", "rechercher", "classifier")}
-    assert chemins == {"/health", "/api/ai/health", "/api/ai/comprendre"} | dl
+    # Démonstration temporaire de la validation LLM (page « LLM test »).
+    llm = {f"/api/ai/llm/{r}" for r in ("exemples", "resultats", "prechauffer", "comprendre", "activites",
+                                         "signaler")} | {"/api/ai/llm/comprendre/{identifiant}"}
+    assert chemins == {"/health", "/api/ai/health", "/api/ai/comprendre"} | dl | llm
     assert not any("/internal" in c for c in chemins)
