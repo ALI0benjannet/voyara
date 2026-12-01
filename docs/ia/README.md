@@ -192,6 +192,7 @@ de PFE (étape 13).
 | Validation DL · Interface « DL test » (résultats + tests en direct, sans LLM) | [etape-dl-interface-test.md](rapports/etape-dl-interface-test.md) |
 | Validation LLM · Interface « LLM test » (module 1 en direct : règles, Ollama seul, hybride) | [etape-llm-interface-test.md](rapports/etape-llm-interface-test.md) |
 | 7 · Lot O1 : contrat de l'itinéraire, budget ventilé, solution assouplie (rapport partiel) | [etape-07-o1-modeles-budget.md](rapports/etape-07-o1-modeles-budget.md) |
+| 7 · Modules 4 et 5 : endpoint de l'itinéraire, tests de propriétés et cas de référence (lot O3 — planificateur simulé en attendant O2) | [etape-07-modules4-5-itineraire-budget.md](rapports/etape-07-modules4-5-itineraire-budget.md) |
 | 8 · Lot A1 (partie 1) : contrat des outils de l'agent | [etape-08-a1-contrat-outils.md](rapports/etape-08-a1-contrat-outils.md) |
 | 8 · Lot A2 : mémoire, modifications incrémentales et justifications (rapport partiel) | [etape-08-module6-agent-A2.md](rapports/etape-08-module6-agent-A2.md) |
 | 8 · Lot A3 : conversation avec l'agent en streaming (SSE) et relais en flux du gateway (rapport partiel) | [etape-08-module6-agent-A3.md](rapports/etape-08-module6-agent-A3.md) |
