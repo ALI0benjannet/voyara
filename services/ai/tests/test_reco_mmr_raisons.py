@@ -31,7 +31,8 @@ def test_mmr_evite_cinq_plages_identiques():
     desert = act(11, ["desert"], "Désert", 33.70, 10.70, 0.75)
     candidats = plages + [musee, desert]
     sim = lambda a, b: similarite_activites(a, b, P.mmr)  # noqa: E731
-    retenus = [c["id"] for c, _ in mmr(candidats, lambda c: c["score"], sim, 5, P.mmr.lambda_)]
+    # λ = 0,7 (valeur de l'étape 6) : mécanisme de diversité vérifié indépendamment du λ du service.
+    retenus = [c["id"] for c, _ in mmr(candidats, lambda c: c["score"], sim, 5, 0.7)]
     assert retenus[0] == 0 and 10 in retenus and 11 in retenus
     assert sum(1 for i in retenus if i < 5) <= 3
     # λ = 1 : classement par score seul (cinq plages)

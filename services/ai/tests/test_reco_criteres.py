@@ -1,5 +1,7 @@
 """Module 3 : critères du score, agrégation, budget et paramètres (fonctions pures)."""
 
+import re
+
 import pytest
 
 from app.nlu.schemas import DemandeVoyage
@@ -45,7 +47,7 @@ def test_sans_un_critere_met_son_poids_a_zero_sans_toucher_l_original():
 def test_lire_parametres_depuis_un_fichier(tmp_path):
     fichier = tmp_path / "p.toml"
     texte = open(lire_parametres.__globals__["FICHIER_DEFAUT"], encoding="utf-8").read()
-    fichier.write_text(texte.replace('version = "2026-11-30"', 'version = "essai"'), encoding="utf-8")
+    fichier.write_text(re.sub(r'^version = ".*"$', 'version = "essai"', texte, count=1, flags=re.M), encoding="utf-8")
     assert lire_parametres(fichier).version == "essai"
 
 

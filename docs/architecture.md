@@ -670,6 +670,8 @@ lui-même arrive à l'étape 3 de la phase « Moteur IA » ([plan.md](plan.md)).
     en direct (étape 5) classé par `app/transport/classement.py` (Top 3, Top 1 imposé par la priorité).
     Reformulation des raisons par le LLM sur une route séparée (`/recommander/reformuler`, délai 25 s,
     rejet si un nombre change). Mesures : [rapport de l'étape 6](ia/rapports/etape-06-module3-recommandation.md).
+    λ du MMR porté de 0,7 à 0,9 le 01/12/2026, choisi sur un jeu de validation distinct
+    ([sous-tâche MMR](ia/rapports/etape-06-mmr.md)).
   - \+ isolation des pannes et des coûts : si `ai` tombe, réservation et paiement continuent ;
     database-per-service respecté ; le moteur s'évalue et se teste isolément ; comparaison
     Claude / Ollama chiffrable sur le même jeu de test ; démo possible hors-ligne.
