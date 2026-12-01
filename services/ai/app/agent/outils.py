@@ -14,7 +14,7 @@ Les outils appellent les modules existants **sans dupliquer leur logique** :
 | rechercher             | étape 5 — `recherche.routes.executer_recherche` | disponible   |
 | rechercher_transport   | étape 5 — `transport.routes.executer_transport` | disponible   |
 | recommander            | étape 6 — recommandation Top-5 / Top-3          | à brancher   |
-| construire_itineraire  | étape 7 — solveur (lot O2)                      | à brancher   |
+| construire_itineraire  | étape 7 — `outils_itineraire.executer_construction` (O3 + A2) | disponible |
 | modifier_itineraire    | lot A2 — `outils_memoire.executer_modification` | disponible   |
 | justifier_choix        | lot A2 — `outils_memoire.executer_justification`| disponible   |
 | obtenir_meteo          | étape 1 — `meteo.obtenir_meteo`                 | disponible   |
@@ -267,6 +267,12 @@ async def _modifier_itineraire(args: ArgsModifierItineraire, ctx: ContexteOutils
     return await executer_modification(args, ctx)
 
 
+async def _construire_itineraire(args: ArgsConstruireItineraire, ctx: ContexteOutils) -> ResultatOutil:
+    from app.agent.outils_itineraire import executer_construction  # étape 7 (O3) + mémoire (A2), branché par A4
+
+    return await executer_construction(args, ctx)
+
+
 async def _justifier_choix(args: ArgsJustifierChoix, ctx: ContexteOutils) -> ResultatOutil:
     from app.agent.outils_memoire import executer_justification  # lot A2 : composantes enregistrées
 
@@ -305,7 +311,7 @@ OUTILS: dict[str, DefinitionOutil] = {d.nom: d for d in [
         "construire_itineraire",
         "Construit l'itinéraire jour par jour sous contraintes (budget, horaires, distances, transport) "
         "et renvoie le planning et le budget ventilé.",
-        ArgsConstruireItineraire, _indisponible, disponible=False, module_attendu="étape 7 (solveur, lot O2)"),
+        ArgsConstruireItineraire, _construire_itineraire),
     DefinitionOutil(
         "modifier_itineraire",
         "Modifie le dernier itinéraire selon une consigne (moins marcher, pas de voiture, vol plus tôt…) "

@@ -103,3 +103,18 @@ def options_transport_duree(demande: DemandeVoyage, decalage_retour: int = 0) ->
 def source_complete(demande: DemandeVoyage, decalage_retour: int = 0) -> SourceDemo:
     """Activités reclassées pour la demande + vols, voitures et transferts (filtrés par type demandé)."""
     return SourceDemo(candidats(demande), options_transport_duree(demande, decalage_retour))
+
+
+class SourceParDemande(SourceDemo):
+    """Source simulée qui, comme les étapes 5 et 6 réelles, recalcule tout pour la demande reçue : activités
+    reclassées et Top-3 de chaque transport demandé, vols retour le dernier jour du séjour demandé.
+    Utilisée par les scénarios de l'agent (lot A4), où la demande change d'un tour à l'autre."""
+
+    def __init__(self):
+        super().__init__([], {})
+
+    async def transport(self, demande: DemandeVoyage, types: list) -> dict[str, list[dict[str, Any]]]:
+        from app.agent.planification import type_de_cle
+
+        self.appels.append(("transport", list(types)))
+        return {c: o for c, o in options_transport_duree(demande).items() if type_de_cle(c) in types}
