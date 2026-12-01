@@ -1,10 +1,10 @@
 # Paramètres du module 3 (recommandation, étape 6).
-# Valeurs FIGÉES le 30/11/2026, AVANT toute mesure sur data/eval/reco_cas.jsonl : elles ne sont
+# Valeurs FIGÉES le 30/11/2026 (λ du MMR : 01/12/2026, voir [mmr]), AVANT toute mesure sur data/eval/reco_cas.jsonl : elles ne sont
 # pas réglées sur le jeu d'évaluation. Modifiables à l'étape 10 (back-office) : même schéma que
 # `app/recommandation/parametres.py`, fichier choisi par RECO_PARAMETRES_FICHIER.
 # Un poids à 0 désactive un critère (c'est ainsi que l'ablation est calculée).
 
-version = "2026-11-30"
+version = "2026-12-01"
 
 [poids_activites]
 pertinence = 0.30   # signal principal, mesuré à l'étape 5 (nDCG@10 activités 0,81)
@@ -45,7 +45,9 @@ plage_temp_min = 20.0         # plage / nautique en extérieur moins conseillés
 mise_en_garde_seuil = 0.3     # composante faible → phrase de mise en garde
 
 [mmr]
-lambda = 0.7
+# 0,9 depuis le 01/12/2026 (sous-tâche ia/etape-06-mmr) : retenu sur reco_validation.jsonl par le critère fixé
+# avant la mesure (meilleure P@5, à 0,04 près la plus diversifiée) ; 0,7 à l'étape 6 (parametres_etape06.toml).
+lambda = 0.9
 poids_themes = 0.4
 poids_categorie = 0.3
 poids_proximite = 0.3

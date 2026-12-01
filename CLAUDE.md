@@ -74,6 +74,7 @@ cd services\ai; ..\..\.venv\Scripts\python scripts\indexer.py [--complet]     # 
 cd services\ai; ..\..\.venv\Scripts\python scripts\evaluer_recherche.py       # BM25 / vecteur / hybride → docs/ia/resultats
 cd services\ai; ..\..\.venv\Scripts\python scripts\evaluer_transport.py       # exactitude du transport (catalog réel)
 cd services\ai; ..\..\.venv\Scripts\python scripts\evaluer_reco.py            # module 3 : précision@5, ablation, Top 1 transport (--capturer-transport : catalog démarré)
+cd services\ai; ..\..\.venv\Scripts\python scripts\evaluer_reco.py --choisir-lambda   # MMR sur reco_validation.jsonl (--final : passage unique sur reco_cas, fait le 01/12/2026)
 cd services\review; ..\..\.venv\Scripts\python -m pytest   # route interne des notes (postgres démarré)
 cd services\catalog; ..\..\.venv\Scripts\python -m pytest  # export interne, tags IA, transport (postgres démarré, migrations add_tags_ia_columns + add_transport_ia appliquées)
 cd frontend; npm run test                                   # vitest (client)
@@ -113,7 +114,8 @@ sécurité ; `temperature` n'est jamais envoyée à Claude (version d'API 2026-1
 journalisé dans `llm_appels`. Sans clé Anthropic, tout fonctionne avec Ollama (`qwen2.5:3b` sur un poste 8 Go).
 
 **Module 3 (étape 6)** : `POST /api/ai/recommander` (`services/ai/app/recommandation/`) — score pondéré
-explicable sans LLM, poids figés dans `app/recommandation/parametres.toml` (modifiables à l'étape 10), MMR,
+explicable sans LLM, poids figés dans `app/recommandation/parametres.toml` (modifiables à l'étape 10), MMR
+(λ = 0,9 depuis le 01/12/2026, choisi sur un jeu de validation ; `parametres_etape06.toml` = copie figée λ = 0,7),
 raisons fr/en/ar par modèles de phrases ; activités et hébergements cherchés séparément (jamais avec les POI) ;
 Top 3 transport par `app/transport/classement.py` (Top 1 imposé par la priorité prix / confort). La
 reformulation des raisons par le LLM est une route séparée (`/recommander/reformuler`, délai 25 s, repli).

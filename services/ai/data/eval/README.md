@@ -346,3 +346,12 @@ d'évaluation, **indépendamment** de `app/transport/classement.py` : prix → p
 moins d'escales, horaires corrects, durée ≤ la plus courte + 20 min (vol), boîte automatique puis
 catégorie (voiture), van > berline > minibus > taxi (transfert) ; équilibre → offres non dominées à
 1,5 fois le prix minimal au plus. Les offres étant figées, le jeu ne dépend plus de l'horizon des seeds.
+
+### Validation du MMR : `reco_validation.jsonl` (10 profils)
+
+Même format que `reco_cas.jsonl`, plus `relecture` (décision de relecture). Profils V6-01 à V6-10, distincts du
+jeu officiel (aucune combinaison destination + type de voyage + envies reprise), annotés par Claude **à
+l'aveugle** (moteur jamais lancé sur ces profils avant la relecture), relus par ali le 01/12/2026 (8 ok,
+1 retrait, 1 ajout ; fiche : `docs/ia/relecture/relecture_reco_validation.md`). Sert **uniquement** à choisir
+λ parmi {0,7 ; 0,9 ; sans MMR} (`scripts/evaluer_reco.py --choisir-lambda`), avant le passage final unique sur
+`reco_cas.jsonl` (`--final`, sorties `reco_final.*`).

@@ -49,7 +49,7 @@ from app.recommandation.budget import calculer_budget  # noqa: E402
 from app.recommandation.criteres import ResumeMeteo  # noqa: E402
 from app.recommandation.diversite import similarite_activites  # noqa: E402
 from app.recommandation.moteur import Contexte, Recommandeur, classer  # noqa: E402
-from app.recommandation.parametres import CRITERES_ACTIVITES, parametres_par_defaut  # noqa: E402
+from app.recommandation.parametres import CRITERES_ACTIVITES, FICHIER_DEFAUT, lire_parametres  # noqa: E402
 from app.transport.cache import CacheTTL  # noqa: E402
 from app.transport.classement import classer_offres  # noqa: E402
 from app.transport.criteres import CriteresTransfert, CriteresVoiture, CriteresVol, RechercheTransport  # noqa: E402
@@ -59,6 +59,8 @@ DOSSIER = Path(__file__).resolve().parents[1] / "data" / "eval"
 JEU_RECO = DOSSIER / "reco_cas.jsonl"
 JEU_TRANSPORT = DOSSIER / "transport_classement_cas.jsonl"
 SORTIE = chemins.RESULTATS
+# Paramètres officiels de l'étape 6 (λ = 0,7), figés : reco_eval.* reste reproductible quand le service évolue.
+PARAMETRES_ETAPE06 = FICHIER_DEFAUT.with_name("parametres_etape06.toml")
 TIRAGES, GRAINE, K = 1000, 2026, 5
 
 
@@ -99,7 +101,7 @@ def configurations(p) -> dict:
 
 
 async def evaluer_activites(rng: np.random.Generator) -> tuple[list[dict], list[dict], dict]:
-    p = parametres_par_defaut()
+    p = lire_parametres(PARAMETRES_ETAPE06)
     cas = lire_jsonl(JEU_RECO)
     encodeur = Encodeur()
     debut = time.perf_counter()
@@ -316,7 +318,7 @@ async def capturer_transport() -> None:
 
 
 def evaluer_transport() -> tuple[list[dict], dict]:
-    p = parametres_par_defaut().transport
+    p = lire_parametres(PARAMETRES_ETAPE06).transport
     lignes = []
     for c in lire_jsonl(JEU_TRANSPORT):
         nb_adultes = max(c["passagers"] - (2 if c["enfants"] else 0), 1)
@@ -378,13 +380,197 @@ def ecrire_md(resume: list[dict], info: dict, lignes: list[dict], t_lignes: list
     (SORTIE / "reco_eval.md").write_text("\n".join(md) + "\n", encoding="utf-8")
 
 
+# --- Choix du MMR (sous-tâche ia/etape-06-mmr) ----------------------------------------------------
+# Critère FIXÉ AVANT LA MESURE (décision de l'utilisateur, 01/12/2026) : parmi {λ = 0,7 ; λ = 0,9 ; sans MMR},
+# retenir la configuration de meilleure précision@5 sur le jeu de VALIDATION ; si plusieurs sont à 0,04 près
+# (2 activités sur 50 places), la plus diversifiée ; à égalité encore, la configuration actuelle (λ = 0,7).
+# Puis UN SEUL passage sur reco_cas.jsonl avec la configuration retenue (étiquette « final »).
+
+JEU_VALIDATION = DOSSIER / "reco_validation.jsonl"
+CONFIGS_MMR = {"lambda_0.7": 0.7, "lambda_0.9": 0.9, "sans_mmr": None}  # None : classement sans MMR
+SEUIL_EGALITE = 0.04
+CONFIG_ACTUELLE = "lambda_0.7"
+
+
+def choisir_configuration(resume: list[dict], seuil: float = SEUIL_EGALITE,
+                          defaut: str = CONFIG_ACTUELLE) -> tuple[str, str]:
+    """(configuration retenue, explication) selon le critère fixé avant la mesure."""
+    meilleure = max(r["p_at_5"] for r in resume)
+    proches = [r for r in resume if meilleure - r["p_at_5"] <= seuil + 1e-9]
+    div_max = max(r["diversite"] for r in proches)
+    gagnants = [r["configuration"] for r in proches if div_max - r["diversite"] <= 1e-9]
+    retenue = defaut if defaut in gagnants else gagnants[0]
+    noms = ", ".join(r["configuration"] for r in proches)
+    return retenue, (f"P@5 maximale {meilleure:.3f} ; à {seuil:.2f} près : {noms} ; "
+                     f"la plus diversifiée : {', '.join(gagnants)} → {retenue}")
+
+
+def parametres_config(p, nom: str):
+    """(paramètres, avec_mmr) d'une configuration de CONFIGS_MMR."""
+    lam = CONFIGS_MMR[nom]
+    if lam is None:
+        return p, False
+    pc = p.model_copy(deep=True)
+    pc.mmr.lambda_ = lam
+    return pc, True
+
+
+def charger_encodeur() -> Encodeur:
+    encodeur = Encodeur()
+    debut = time.perf_counter()
+    encodeur.prechauffer()
+    while not encodeur.est_pret:
+        if encodeur.prechauffer() == "erreur":
+            raise SystemExit("modèle e5 indisponible")
+        time.sleep(1)
+    print(f"Modèle : {encodeur.nom} (chargé en {time.perf_counter() - debut:.1f} s)")
+    return encodeur
+
+
+async def collecter_contextes(cas: list[dict], p, encodeur: Encodeur) -> tuple[list, int]:
+    """Recherche une seule fois par profil : (profil, contexte, Top 5 de la recherche seule)."""
+    reco = Recommandeur(MoteurRecherche(encodeur), p)
+    contextes = []
+    with SessionLocal() as db:
+        nb_activites = db.execute(text("SELECT count(*) FROM documents_index WHERE source = 'activite'")).scalar()
+        for c in cas:
+            demande = DemandeVoyage(**c["demande"])
+            _, _, res_a, res_h, _, _ = reco._collecter(db, demande, "fr", date(2026, 12, 1))
+            m = c.get("meteo")
+            meteo = ResumeMeteo(demande.destination, m["nb_jours"], m["jours_pluie"], m["temp_max"]) if m else None
+            ctx = Contexte(demande, res_a["resultats"], res_h["resultats"], calculer_budget(demande, p.budget), meteo, {})
+            base = [{"source_id": r["source_id"], "latitude": r["latitude"], "longitude": r["longitude"],
+                     "attributs": r["attributs"]} for r in res_a["resultats"][:K]]
+            contextes.append((c, ctx, base))
+    return contextes, nb_activites
+
+
+def mesurer(contextes: list, noms: list[str], p, nb_activites: int, rng: np.random.Generator,
+            avec_recherche: bool = False) -> tuple[list[dict], list[dict]]:
+    lignes = []
+    for c, ctx, base in contextes:
+        pertinents = set(c["activites_pertinentes"])
+        resultats = {}
+        for nom in noms:
+            pc, avec_mmr = parametres_config(p, nom)
+            resultats[nom] = classer(ctx, pc, K, 0, avec_mmr=avec_mmr)["activites"]
+        if avec_recherche:
+            resultats["recherche_etape5"] = base
+        for nom, acts in resultats.items():
+            ids = [a["source_id"] for a in acts]
+            p5, p5n = precision(ids, pertinents)
+            lignes.append({"cas": c["id"], "langue": c["langue"], "configuration": nom, "p_at_5": p5,
+                           "p_at_5_norm": round(p5n, 4), "diversite": round(diversite(acts, p), 4),
+                           "top5": " ".join(map(str, ids)), "pertinents": " ".join(map(str, sorted(pertinents)))})
+    resume = []
+    references = {li["cas"]: li["p_at_5"] for li in lignes if li["configuration"] == "recherche_etape5"}
+    for nom in list(dict.fromkeys(li["configuration"] for li in lignes)):
+        sous = [li for li in lignes if li["configuration"] == nom]
+        p5 = [li["p_at_5"] for li in sous]
+        bas, haut = ic_bootstrap(p5, rng)
+        ligne = {"configuration": nom, "p_at_5": round(statistics.mean(p5), 4), "ic_bas": round(bas, 4),
+                 "ic_haut": round(haut, 4), "p_at_5_norm": round(statistics.mean(li["p_at_5_norm"] for li in sous), 4),
+                 "diversite": round(statistics.mean(li["diversite"] for li in sous), 4),
+                 "couverture": round(len({i for li in sous for i in li["top5"].split()}) / nb_activites, 4)}
+        if references and nom != "recherche_etape5":
+            ecarts = [li["p_at_5"] - references[li["cas"]] for li in sous]
+            e_bas, e_haut = ic_bootstrap(ecarts, rng)
+            ligne |= {"ecart_vs_recherche": round(statistics.mean(ecarts), 4), "ecart_ic_bas": round(e_bas, 4),
+                      "ecart_ic_haut": round(e_haut, 4)}
+        resume.append(ligne)
+    return lignes, resume
+
+
+def tableau_md(resume: list[dict]) -> list[str]:
+    md = ["| Configuration | P@5 [IC 95 %] | P@5 normalisée | Diversité | Couverture | Écart vs recherche seule [IC 95 %] |",
+          "|---|---:|---:|---:|---:|---:|"]
+    for r in resume:
+        ecart = (f"{r['ecart_vs_recherche']:+.3f} [{r['ecart_ic_bas']:+.3f} ; {r['ecart_ic_haut']:+.3f}]"
+                 if "ecart_vs_recherche" in r else "—")
+        md.append(f"| {r['configuration']} | {r['p_at_5']:.3f} [{r['ic_bas']:.3f} ; {r['ic_haut']:.3f}] | "
+                  f"{r['p_at_5_norm']:.3f} | {r['diversite']:.3f} | {r['couverture']:.3f} | {ecart} |")
+    return md
+
+
+def detail_md(lignes: list[dict], nom: str) -> list[str]:
+    md = ["| Profil | Langue | P@5 | Top 5 | Pertinents |", "|---|---|---:|---|---|"]
+    md += [f"| {li['cas']} | {li['langue']} | {li['p_at_5']:.1f} | {li['top5']} | {li['pertinents']} |"
+           for li in lignes if li["configuration"] == nom]
+    return md
+
+
+def choisir_lambda() -> None:
+    p = lire_parametres(PARAMETRES_ETAPE06)
+    cas = lire_jsonl(JEU_VALIDATION)
+    contextes, nb = asyncio.run(collecter_contextes(cas, p, charger_encodeur()))
+    lignes, resume = mesurer(contextes, list(CONFIGS_MMR), p, nb, np.random.default_rng(GRAINE))
+    retenue, explication = choisir_configuration(resume)
+    for r in resume:
+        r["retenue"] = r["configuration"] == retenue
+    ecrire_csv(SORTIE / "reco_validation.csv", resume)
+    ecrire_csv(SORTIE / "reco_validation_profils.csv", lignes)
+    md = ["# Choix du MMR sur le jeu de validation (sous-tâche ia/etape-06-mmr)", "",
+          f"> Généré le {datetime.now():%Y-%m-%d %H:%M} par `scripts/evaluer_reco.py --choisir-lambda`. "
+          f"Jeu : `data/eval/reco_validation.jsonl` ({len(cas)} profils, annotés par Claude à l'aveugle, relus par ali). "
+          f"IC à 95 % : bootstrap, {TIRAGES} tirages, graine {GRAINE}.", "",
+          "Critère fixé avant la mesure : meilleure P@5 ; à 0,04 près, la plus diversifiée ; à égalité, λ = 0,7.", ""]
+    md += tableau_md(resume) + ["", f"**Décision : {retenue}** — {explication}", ""]
+    for nom in CONFIGS_MMR:
+        md += [f"## Détail : {nom}", ""] + detail_md(lignes, nom) + [""]
+    (SORTIE / "reco_validation.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+    for r in resume:
+        print(f"{r['configuration']:<11} P@5 {r['p_at_5']:.3f} [{r['ic_bas']:.3f} ; {r['ic_haut']:.3f}]  "
+              f"div {r['diversite']:.3f}  couv {r['couverture']:.3f}")
+    print(f"Décision : {retenue} — {explication}")
+    print(f"Écrit : {SORTIE / 'reco_validation.md'}")
+
+
+def passage_final(etiquette: str) -> None:
+    """Un seul passage sur reco_cas.jsonl avec la configuration retenue sur la validation."""
+    sortie_md = SORTIE / f"reco_{etiquette}.md"
+    if sortie_md.exists():
+        raise SystemExit(f"{sortie_md.name} existe déjà : le passage final est unique (rien n'est écrasé).")
+    choix = [r for r in csv.DictReader(open(SORTIE / "reco_validation.csv", encoding="utf-8")) if r["retenue"] == "True"]
+    if len(choix) != 1:
+        raise SystemExit("aucune configuration retenue : lancer d'abord --choisir-lambda")
+    retenue = choix[0]["configuration"]
+    p = lire_parametres(PARAMETRES_ETAPE06)
+    cas = lire_jsonl(JEU_RECO)
+    contextes, nb = asyncio.run(collecter_contextes(cas, p, charger_encodeur()))
+    lignes, resume = mesurer(contextes, [retenue], p, nb, np.random.default_rng(GRAINE), avec_recherche=True)
+    ecrire_csv(SORTIE / f"reco_{etiquette}.csv", resume)
+    ecrire_csv(SORTIE / f"reco_{etiquette}_profils.csv", lignes)
+    md = [f"# Passage {etiquette} sur le jeu officiel (sous-tâche ia/etape-06-mmr)", "",
+          f"> Généré le {datetime.now():%Y-%m-%d %H:%M} par `scripts/evaluer_reco.py --final`. Configuration retenue "
+          f"sur la validation : **{retenue}**. Jeu : `data/eval/reco_cas.jsonl` ({len(cas)} profils). Passage unique ; "
+          "les résultats officiels de l'étape 6 (`reco_eval.*`, λ = 0,7) ne sont pas modifiés.", ""]
+    md += tableau_md(resume) + ["", f"## Détail : {retenue}", ""] + detail_md(lignes, retenue) + [""]
+    sortie_md.write_text("\n".join(md) + "\n", encoding="utf-8")
+    for r in resume:
+        ecart = f"  écart vs recherche {r['ecart_vs_recherche']:+.3f} [{r['ecart_ic_bas']:+.3f} ; {r['ecart_ic_haut']:+.3f}]" \
+            if "ecart_vs_recherche" in r else ""
+        print(f"{r['configuration']:<17} P@5 {r['p_at_5']:.3f} [{r['ic_bas']:.3f} ; {r['ic_haut']:.3f}]  "
+              f"div {r['diversite']:.3f}{ecart}")
+    print(f"Écrit : {sortie_md}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--capturer-transport", action="store_true",
                         help="interroge catalog et fige les offres des 20 cas transport (catalog démarré)")
+    parser.add_argument("--choisir-lambda", action="store_true",
+                        help="compare λ = 0,7, λ = 0,9 et sans MMR sur reco_validation.jsonl et applique le critère")
+    parser.add_argument("--final", action="store_true",
+                        help="passage unique sur reco_cas.jsonl avec la configuration retenue (reco_final.*)")
     args = parser.parse_args()
     if args.capturer_transport:
         asyncio.run(capturer_transport())
+        return
+    if args.choisir_lambda:
+        choisir_lambda()
+        return
+    if args.final:
+        passage_final("final")
         return
     rng = np.random.default_rng(GRAINE)
     lignes, resume, info = asyncio.run(evaluer_activites(rng))
