@@ -5,7 +5,8 @@ Enchaîne les modules existants sans recopier leur logique :
 1. candidats : activités classées (étape 6) et Top-3 de chaque transport demandé (étape 6), via une
    `SourceCandidats` (lot A2) ; Top-3 des hébergements de la recommandation (étape 6), via une
    `SourceHebergement`. Hébergement retenu : le mieux classé qui est compatible avec le groupe ET qui
-   laisse le budget atteignable ; si aucun ne convient, le moins cher (`choisir_hebergement`) ;
+   laisse dans le budget au moins une activité par jour ; si aucun ne convient, le moins cher
+   (`choisir_hebergement`) ;
 2. planning : `Planificateur.planifier` (solveur O2, ou `PlanificateurSimule` en attendant) ;
 3. budget : si le plafond est dépassé, `relaxation.assouplir` (lot O1) choisit les leviers, puis le
    planificateur est rappelé avec ces choix (vol imposé, voiture retirée, activités retirées), pour
@@ -18,6 +19,7 @@ FastAPI : l'outil `construire_itineraire` de l'agent (lot A1) peut l'appeler tel
 
 import asyncio
 import logging
+import statistics
 import time
 from collections.abc import Callable
 from contextlib import AbstractContextManager
@@ -60,8 +62,8 @@ AVERT_TRANSPORT_INDISPONIBLE = "transport indisponible : itinéraire construit s
 AVERT_HEBERGEMENT_INDISPONIBLE = "hébergement indisponible : non inclus dans l'itinéraire ni dans le budget"
 AVERT_HEBERGEMENT_AUCUN = ("aucun hébergement compatible avec la taille du groupe : non inclus dans "
                            "l'itinéraire ni dans le budget")
-AVERT_HEBERGEMENT_MOINS_CHER = ("aucun des hébergements proposés ne permet de respecter le budget : "
-                                "le moins cher est retenu")
+AVERT_HEBERGEMENT_MOINS_CHER = ("aucun des hébergements proposés ne laisse dans le budget au moins une "
+                                "activité par jour : le moins cher est retenu")
 
 
 class SourceIndisponible(Exception):
@@ -173,10 +175,15 @@ def choisir_hebergement(itineraire: Itineraire, contexte: ContextePlanification,
                         ) -> tuple[dict[str, Any] | None, bool]:
     """(hébergement retenu, vrai s'il a fallu prendre le moins cher).
 
-    Parcourt les hébergements compatibles dans l'ordre de la recommandation et retient le premier qui
-    laisse le budget atteignable : l'itinéraire déjà planifié, sans aucune activité payante (ce que la
-    relaxation peut au mieux atteindre), avec cet hébergement, ne dépasse pas le plafond. Sans plafond,
-    le mieux classé. Si aucun ne convient, le moins cher (la relaxation avertira du dépassement)."""
+    Règle d'équipe (01/12/2026) : parmi les hébergements compatibles, dans l'ordre de la recommandation,
+    le premier qui laisse dans le budget **au moins une activité par jour**. Test : l'itinéraire déjà
+    planifié, sans aucune activité payante, avec cet hébergement, + une réserve de `jours × coût d'une
+    activité au prix médian des candidates` (pour tout le groupe) ne dépasse pas le plafond. Sans
+    plafond, le mieux classé. Si aucun ne convient, le moins cher (la relaxation avertira).
+
+    Raison : la règle précédente (« laisse le budget atteignable ») retenait l'hôtel le mieux classé
+    même quand il ne laissait de place à aucune activité : à 1 500 DT, famille de 4, l'appel réel
+    gardait 2 activités en 3 jours."""
     if not hebergements:
         return None, False
     plafond, _ = plafond_budget(demande)
@@ -185,11 +192,20 @@ def choisir_hebergement(itineraire: Itineraire, contexte: ContextePlanification,
     adultes, enfants, _ = nb_personnes(demande)
     base = choix_depuis_itineraire(itineraire, contexte, demande)
     gratuites = [a for a in base.activites if cout_activite(a, adultes, enfants) <= 0]
+    reserve = reserve_activites(itineraire, contexte, adultes, enfants)
     for h in hebergements:
         minimal, _ = calculer_budget(demande, replace(base, sejour=sejour_de(h), activites=gratuites), config)
-        if depassement(minimal, demande) <= 0:
+        if minimal.montant_soumis_au_budget + reserve <= plafond:
             return h, False
     return min(hebergements, key=lambda h: float(h.get("prix") or 0.0)), True
+
+
+def reserve_activites(itineraire: Itineraire, contexte: ContextePlanification, adultes: int, enfants: int) -> float:
+    """Budget d'une activité par jour au prix médian des activités candidates, pour tout le groupe."""
+    prix = [float(c.get("prix") or 0.0) for c in contexte.candidats_activites]
+    if not prix:
+        return 0.0
+    return round(len(itineraire.jours) * cout_activite({"prix": statistics.median(prix)}, adultes, enfants), 2)
 
 
 def resume_hebergement(hebergement: dict[str, Any] | None) -> dict[str, Any] | None:

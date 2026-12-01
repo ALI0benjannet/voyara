@@ -10,7 +10,9 @@ avec un message qui dit quelle étape viole quelle propriété.
 3. chaque activité au plus une fois, et jamais une activité exclue ;
 4. distances cohérentes : ≥ 0, et entre deux activités successives géolocalisées (sans déplacement
    enregistré entre elles), au moins la distance à vol d'oiseau et au plus un détour borné ;
-5. aucune activité hors de la fenêtre [atterrissage + marge ; décollage − marge].
+5. aucune activité hors de la fenêtre [atterrissage + marge ; décollage − marge] ;
+6. chaque vol est placé à la date et à l'heure de son offre, et aucune étape ne commence après le vol
+   retour (ajoutée le 01/12/2026 après l'appel réel : un vol retour était recalé sur un autre jour).
 """
 
 import math
@@ -18,7 +20,7 @@ from datetime import date, datetime, timedelta
 from itertools import pairwise
 from typing import Any
 
-from app.agent.planification import ContextePlanification
+from app.agent.planification import ContextePlanification, id_offre
 from app.agent.simulation import distance_km
 from app.config import settings
 from app.itineraire.budget import plafond_budget
@@ -144,9 +146,34 @@ def verifier_fenetre(itineraire: Itineraire, marge_min: int | None = None) -> No
                 f"activité {etape.source_id} finit à {fin}, après le décollage ({depart}) − {marge}")
 
 
+# --------------------------------------------------------------------------- 6. vols
+
+
+def verifier_vols(itineraire: Itineraire) -> None:
+    offres = {id_offre(o): (cle, o) for cle, o in itineraire.transport.items() if cle.startswith("vol")}
+    for jour, etape in _etapes_datees(itineraire):
+        if etape.type != "vol":
+            continue
+        assert etape.source_id in offres, f"vol {etape.source_id} absent de itineraire.transport"
+        cle, offre = offres[etape.source_id]
+        attendu = _horodatage(offre["depart_le"])
+        place = datetime.combine(jour, etape.heure_debut)
+        assert place == attendu, f"{cle} {etape.source_id} placé le {place}, offre au départ du {attendu}"
+    depart = _horodatage((itineraire.transport.get("vol_retour") or {}).get("depart_le"))
+    if depart is None:
+        return
+    id_retour = id_offre(itineraire.transport["vol_retour"])
+    for jour, etape in _etapes_datees(itineraire):
+        if etape.type == "vol" and etape.source_id == id_retour:
+            continue
+        debut = datetime.combine(jour, etape.heure_debut)
+        assert debut < depart, f"{etape.type} {etape.source_id} le {debut}, après le vol retour ({depart})"
+
+
 def verifier_tout(itineraire: Itineraire, demande: DemandeVoyage, contexte: ContextePlanification) -> None:
     verifier_budget(itineraire, demande)
     verifier_chevauchements(itineraire)
     verifier_unicite(itineraire, contexte)
     verifier_distances(itineraire, contexte)
     verifier_fenetre(itineraire)
+    verifier_vols(itineraire)

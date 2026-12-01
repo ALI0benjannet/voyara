@@ -31,6 +31,7 @@ from app.itineraire.construction import (
     choix_depuis_itineraire,
     construire,
     etapes,
+    reserve_activites,
 )
 from app.itineraire.modeles import Itineraire
 from app.main import app
@@ -127,13 +128,33 @@ def test_tunis_djerba_avec_studio_du_souk_assoupli_et_respecte(fabrique_planific
 # --------------------------------------------------------------------------- choix de l'hébergement
 
 
-def test_hebergement_le_mieux_classe_qui_laisse_le_budget_atteignable():
-    # Classement de la recommandation : Dunes (320), Studio (95), Lagune (520) → Studio, seul atteignable.
-    sejours = [sejour("Hôtel Les Dunes de Midoun"), sejour("Studio du Souk"), sejour("Hôtel Lagune d'Aghir")]
-    resultat, _ = _construire(PLANIFICATEURS[0][1], demande_avion_voiture(), sejours, OptionsConstruction())
+def test_hebergement_le_mieux_classe_qui_laisse_une_activite_par_jour():
+    """Règle d'équipe : le mieux classé compatible qui laisse dans le budget au moins une activité par jour.
+
+    Tunis → Djerba, 1 400 DT, 4 jours. Sans activité payante : vols 300 + voiture 327,71 + repas 250 = 877,71.
+    Réserve : 4 jours × prix médian des candidates (20 DT) × 2 personnes = 160 DT.
+    - Dar Fresques d'Erriadh (1er, 450) : 877,71 + 450 + 160 = 1 487,71 > 1 400 → écarté
+      (l'ancienne règle « budget atteignable » le retenait : 1 327,71 ≤ 1 400) ;
+    - Studio du Souk (2e, 285) : 877,71 + 285 + 160 = 1 322,71 ≤ 1 400 → retenu."""
+    demande = demande_avion_voiture(budget_montant=1400)
+    sejours = [sejour("Dar Fresques d'Erriadh"), sejour("Studio du Souk"), sejour("Hôtel Lagune d'Aghir")]
+    resultat, _ = _construire(PLANIFICATEURS[0][1], demande, sejours, OptionsConstruction())
+    it = resultat.itineraire
+    assert reserve_activites(it, resultat.contexte, 2, 0) == 160.0
     assert resultat.contexte.hebergement["titre"] == "Studio du Souk"
-    assert resultat.itineraire.budget.hebergement == 285.0
-    assert AVERT_HEBERGEMENT_MOINS_CHER not in resultat.itineraire.avertissements
+    assert it.budget.hebergement == 285.0
+    assert AVERT_HEBERGEMENT_MOINS_CHER not in it.avertissements
+    jours_avec_activite = sum(any(e.type == "activite" for c in j.creneaux for e in c.etapes) for j in it.jours)
+    assert jours_avec_activite == len(it.jours)
+    verifier_budget_strict(it, demande)
+
+
+def test_hebergement_classement_respecte_si_budget_large():
+    # 2 200 DT : Dar Fresques (1er) laisse largement une activité par jour → retenu malgré un Studio moins cher.
+    demande = demande_avion_voiture(budget_montant=2200)
+    sejours = [sejour("Dar Fresques d'Erriadh"), sejour("Studio du Souk")]
+    resultat, _ = _construire(PLANIFICATEURS[0][1], demande, sejours, OptionsConstruction())
+    assert resultat.contexte.hebergement["titre"] == "Dar Fresques d'Erriadh"
 
 
 def test_hebergement_aucun_atteignable_le_moins_cher_et_avertissement():
