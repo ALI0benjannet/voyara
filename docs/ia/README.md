@@ -184,5 +184,13 @@ de PFE (étape 13).
 | 3 · Service `ai` et couche LLM hybride | [etape-03-service-ai-llm-hybride.md](rapports/etape-03-service-ai-llm-hybride.md) |
 | 4 · Module 1 : comprendre le voyageur (NLU) — livrée avec réserve | [etape-04-module1-comprehension.md](rapports/etape-04-module1-comprehension.md) |
 | 4 · Accueil branché sur `/api/ai/comprendre` (sous-tâche) | [etape-04-accueil-comprendre.md](rapports/etape-04-accueil-comprendre.md) |
+| 4 · Pistes NLU : jeu de validation, priorité des règles (variante B), statut `delai`, préchauffage (sous-tâche) | [etape-04-pistes-nlu.md](rapports/etape-04-pistes-nlu.md) |
+| 5 · Module 2 : recherche hybride (BM25 + e5 + RRF) et transport en direct — livrée avec réserve | [etape-05-module2-recherche-semantique.md](rapports/etape-05-module2-recherche-semantique.md) |
+| 6 · Module 3 : recommandation Top 5 et classement du transport Top 3 — livrée avec réserve (MMR à trancher) | [etape-06-module3-recommandation.md](rapports/etape-06-module3-recommandation.md) |
+| 6 · Choix du λ du MMR sur un jeu de validation (sous-tâche) | [etape-06-mmr.md](rapports/etape-06-mmr.md) |
 | Validation DL · Recherche d'activités (e5 gelé vs fine-tuné) | [etape-dl-recherche.md](rapports/etape-dl-recherche.md) |
 | Validation DL · Interface « DL test » (résultats + tests en direct, sans LLM) | [etape-dl-interface-test.md](rapports/etape-dl-interface-test.md) |
+| Validation LLM · Interface « LLM test » (module 1 en direct : règles, Ollama seul, hybride) | [etape-llm-interface-test.md](rapports/etape-llm-interface-test.md) |
+| 7 · Lot O1 : contrat de l'itinéraire, budget ventilé, solution assouplie (rapport partiel) | [etape-07-o1-modeles-budget.md](rapports/etape-07-o1-modeles-budget.md) |
+| 8 · Lot A1 (partie 1) : contrat des outils de l'agent | [etape-08-a1-contrat-outils.md](rapports/etape-08-a1-contrat-outils.md) |
+| 8 · Lot A2 : mémoire, modifications incrémentales et justifications (rapport partiel) | [etape-08-module6-agent-A2.md](rapports/etape-08-module6-agent-A2.md) |

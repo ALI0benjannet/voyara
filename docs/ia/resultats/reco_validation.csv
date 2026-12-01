@@ -1,0 +1,4 @@
+configuration,p_at_5,ic_bas,ic_haut,p_at_5_norm,diversite,couverture,retenue
+lambda_0.7,0.46,0.4,0.52,0.5217,0.9042,0.3761,False
+lambda_0.9,0.72,0.62,0.82,0.8017,0.7091,0.3846,True
+sans_mmr,0.74,0.64,0.86,0.8167,0.6488,0.3846,False

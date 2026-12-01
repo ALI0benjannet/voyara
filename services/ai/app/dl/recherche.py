@@ -43,7 +43,9 @@ class Catalogue:
             for ligne in chemins.REQUETES_TEST.read_text(encoding="utf-8").splitlines():
                 if ligne.strip():
                     q = json.loads(ligne)
-                    test[normaliser(q["requete"])] = q
+                    # Requêtes ajoutées à l'étape 5 pour les hébergements et les POI : hors catalogue d'activités.
+                    if q.get("pertinentes"):
+                        test[normaliser(q["requete"])] = q
         return cls(list(docs), list(docs.values()), meta, test)
 
 
@@ -191,6 +193,7 @@ class MoteurRecherche:
 
 
 def _charger_sentence_transformer(source: str | Path):
-    from sentence_transformers import SentenceTransformer
+    # Chargeur partagé avec la recherche de l'étape 5 : une seule copie d'e5 en mémoire.
+    from app.recherche.encodeur import charger_modele
 
-    return SentenceTransformer(str(source), device="cpu")
+    return charger_modele(source)

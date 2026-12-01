@@ -10,6 +10,7 @@ Demandes de voyage annotées à la main pour mesurer l'extraction de `DemandeVoy
 | `demandes_humaines_a_annoter.jsonl` | 130 demandes écrites par l'équipe (`source = humain`), **pré-annotées** depuis la v2 selon ce README (`statut = a_relire`) ; `annotation_equipe` garde l'annotation d'origine (dont les codes `activites` de l'équipe) pour comparaison |
 | `brut/demandes_equipe.json` | export de l'équipe, **v2** (130 objets, JSON valide) : demandes 1 à 100 aux textes inchangés + 30 nouvelles (101 à 130) centrées sur des activités ; champ `activites` (codes normalisés) ajouté, `notes` retiré. La v1 (100 objets) avait d'abord été un module TypeScript (`export const INITIAL_DATA: VoyaraItem[] = [...]`), converti en JSON le 09/11/2026 ; elle reste dans l'historique Git (commit `37c6d6b`) |
 | `nlu_demandes.jsonl` | généré par `scripts/evaluer_nlu.py` (toutes les demandes retenues, avec leur jeu) : ne pas éditer |
+| `nlu_validation.jsonl` | **jeu de validation** (pistes NLU, 28/11/2026) : sert à choisir entre variantes sans toucher au test (§ 4) |
 
 **Composition** (09/11/2026, demandes équipe v2) : **192 demandes** = 130 `humain` + 62 `genere` ;
 ≥ 20 en arabe ou darija ; ≥ 25 avec transport ; dans le test, ≥ 70 % hors Djerba. Les scores sont
@@ -221,6 +222,9 @@ Elles servent à la recherche de l'étape 5 ; les **thèmes** (`preferences`) re
   `indifferent`.
 - `transfert = oui` s'il demande un transfert, une navette aéroport ↔ hôtel, un chauffeur privé, un
   minibus ou un bus avec chauffeur (le catalogue n'a pas d'autre offre avec chauffeur).
+  Un **grand taxi**, un taxi privé ou collectif **demandé** (« avec un grand taxi », « taxi kbir ») →
+  `transfert = oui` et `voiture = non` (décision du 28/11/2026). « En taxi » seul (taxis en ville)
+  reste `voiture = non`, et « on vient en louage » reste un moyen de venir (`vol = non`).
 - `vol_direct` : `true` (« vol direct », « directe ») ; `false` (« escale acceptée », « sinon via
   Tunis ») ; sinon `null`.
 - `boite_auto` : `true` (automatique) ; `false` (manuelle) ; sinon `null`.
@@ -258,3 +262,96 @@ Elles servent à la recherche de l'étape 5 ; les **thèmes** (`preferences`) re
 `budget_illimite`) et
 `voyageurs` (= `nb_voyageurs` inconnu) sont toujours essentiels ; si `vol = oui`, `ville_depart` et
 `date_debut` le deviennent aussi. Une demande hors sujet n'a pas de champ manquant.
+
+## 4. Jeu de validation (`nlu_validation.jsonl`)
+
+Troisième jeu, créé pour les pistes NLU : **choisir entre deux variantes** (par exemple la priorité
+des règles sur `type_voyage` et `niveau_marche_max`) **sans regarder le test**. Le test n'est relancé
+qu'une fois, à la fin, sur la version choisie ici.
+
+- **Fichier à part**, hors de la répartition dev / test : `jeu = "validation"`, identifiants `V-NNN`,
+  `date_reference` = 2026-11-25 (un mercredi : « ce week-end » et « ce samedi » tombent le 28/11).
+- **Origine et limite** : les 29 demandes (V-002 à V-030, `source = genere`) ont été écrites par
+  Claude **en connaissant les règles**, puis relues à la main (ali). V-012, V-013 et V-016 testent même
+  des règles ajoutées récemment (louage, « en taxi », « taxi kbir ») : le jeu est donc plutôt
+  favorable aux règles. V-001 (phrase de la démo, qui a servi à corriger les règles) a été retirée :
+  elle reste couverte par les tests unitaires. Un jeu de validation plus indépendant (phrases écrites
+  sans voir les règles) reste une piste.
+- **Relecture** : comme pour le dev et le test, seules les lignes `valide` ou `corrige` sont évaluées.
+  `a_trancher` signale les cas où l'annotation a fait un choix discutable. Un seul classeur,
+  `docs/ia/relecture/relecture_validation.xlsx`, avec une colonne `relu_par` (nom du relecteur) :
+  `generer_relecture.py --validation` (refuse d'écraser une relecture commencée), puis
+  `importer_relecture.py --validation` (simulation) et `--validation --appliquer`. L'import habituel
+  ignore ce fichier.
+- **Contrôle anti-fuite** : `jeu_nlu.fuites_validation()` compare chaque demande aux 192 du dev et
+  du test (Jaccard des mots ≥ 0,6) et ne renvoie que des identifiants. Un test exige une liste vide.
+- **Usage** : `evaluer_nlu.py --jeu validation` (règles ou hybride, `--priorite-regles`, `--sans-garde`).
+  `--erreurs` est **refusé**, comme pour le test : on choisit sur des scores agrégés, sinon ce jeu
+  deviendrait un second dev.
+
+## 5. Jeux du module 2 (étape 5)
+
+### Recherche : `recherche_requetes.jsonl` (100 requêtes)
+
+- **R-001 à R-070** : jeu d'Ons (validation DL, activités seulement), inchangé. `pertinentes` = titres
+  français des activités pertinentes (clé stable d'un poste à l'autre, contrairement à l'id SQL).
+- **R-071 à R-100** (étape 5) : 15 requêtes d'hébergement et 15 de POI (fr 12, en 8, ar 6, darija 4).
+  `pertinentes` est vide ; `pertinents_autres` liste `"hebergement:<nom exact>"` ou `"poi:<id OSM>"`
+  (`node/…`, `way/…`, `relation/…`) ; `cible` = `hebergement` ou `poi`. Un même lieu présent deux fois
+  dans OSM sous deux noms (ex. « Musée archéologique de Sousse » et « Sousse Archaeological Museum »)
+  compte deux documents pertinents.
+- **Annotation** : faite à partir des attributs du catalogue et d'OSM (équipements, quartier, type),
+  **sans regarder les classements des moteurs**. Elle n'est exhaustive que sur l'attribut visé par la
+  requête : un autre hôtel « familial » non listé compterait comme une erreur. À relire par l'équipe.
+- La page « DL test » ignore les lignes sans activité pertinente.
+- Usage : `scripts/evaluer_recherche.py` (BM25 / vecteur / hybride sur l'index complet, puis activités seules).
+
+### Transport : `transport_requetes.jsonl` (26 requêtes)
+
+Une requête par ligne : `id`, `description`, puis **soit** `demande` (une `DemandeVoyage`, critères
+déduits par le service), **soit** des critères explicites `vols` / `voitures` / `transferts` (mêmes champs
+que `POST /api/ai/transport/rechercher`), et `attendu` :
+
+- `criteres` : sous-ensemble attendu des critères déduits, par clé de recherche (`vol_aller`, `vol_retour`,
+  `voiture`, `transfert_arrivee`, `transfert_depart`) ;
+- `champs_manquants` : liste attendue quand un critère manque (aucune offre ne doit alors être cherchée) ;
+- `resultats` : par clé, `oui` (au moins une offre), `non` (liste vide), `lieu_inconnu` ou `indifferent`.
+
+Les dates sont **relatives** : `"J+7"` (date) ou `"J+7T10:00"` (date-heure), résolues au jour de
+l'exécution, pour que le jeu reste valable tant que les seeds de catalog couvrent les 28 jours suivants.
+Usage : `scripts/evaluer_transport.py` (catalog réel) ; chaque offre est vérifiée par un contrôle
+indépendant du service (exactitude visée : 100 %).
+
+## 6. Jeux du module 3 (étape 6)
+
+### Recommandation : `reco_cas.jsonl` (22 profils)
+
+Une ligne par profil : `id` (R6-NN), `langue` (fr, en, ar, darija), `description`, `demande` (une
+`DemandeVoyage` complète), `activites_pertinentes` (identifiants catalog des activités qu'un agent local
+compétent proposerait à ce voyageur), `justification`, et facultativement `meteo`
+(`{"jours_pluie", "nb_jours", "temp_max"}`, météo **simulée** pour rendre la mesure reproductible).
+
+Annotation : écrite par Claude d'après le titre, la ville, le prix et la catégorie des activités, **sans
+regarder les classements** du moteur ; les tags IA (thèmes, public, niveau de marche) ne sont pas validés
+(0/117) et n'ont pas servi à décider. Relecture humaine : `docs/ia/relecture/relecture_reco.md`.
+Usage : `scripts/evaluer_reco.py` (postgres-ai et index de l'étape 5 ; ni catalog ni review).
+
+### Classement du transport : `transport_classement_cas.jsonl` (20 cas)
+
+Une ligne par cas : `id` (T-NN), `type` (vol, voiture, transfert), `cle`, `priorite` (prix, confort,
+equilibre), `passagers`, `enfants`, `criteres`, `capture_le`, `offres` (offres **réelles** de catalog,
+figées par `scripts/evaluer_reco.py --capturer-transport`, chacune avec un identifiant `ident`),
+`top1_acceptables` et `regle`. Les Top 1 acceptables sont calculés par des règles écrites dans le script
+d'évaluation, **indépendamment** de `app/transport/classement.py` : prix → prix minimal ; confort →
+moins d'escales, horaires corrects, durée ≤ la plus courte + 20 min (vol), boîte automatique puis
+catégorie (voiture), van > berline > minibus > taxi (transfert) ; équilibre → offres non dominées à
+1,5 fois le prix minimal au plus. Les offres étant figées, le jeu ne dépend plus de l'horizon des seeds.
+
+### Validation du MMR : `reco_validation.jsonl` (10 profils)
+
+Même format que `reco_cas.jsonl`, plus `relecture` (décision de relecture). Profils V6-01 à V6-10, distincts du
+jeu officiel (aucune combinaison destination + type de voyage + envies reprise), annotés par Claude **à
+l'aveugle** (moteur jamais lancé sur ces profils avant la relecture), relus par ali le 01/12/2026 (8 ok,
+1 retrait, 1 ajout ; fiche : `docs/ia/relecture/relecture_reco_validation.md`). Sert **uniquement** à choisir
+λ parmi {0,7 ; 0,9 ; sans MMR} (`scripts/evaluer_reco.py --choisir-lambda`), avant le passage final unique sur
+`reco_cas.jsonl` (`--final`, sorties `reco_final.*`).

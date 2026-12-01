@@ -15,6 +15,10 @@ from typing import Any
 DOSSIER_EVAL = Path(__file__).resolve().parents[1] / "data" / "eval"
 FICHIER_HUMAINES = "demandes_humaines_a_annoter.jsonl"
 FICHIERS_JEU = (FICHIER_HUMAINES, "nlu_dev.jsonl", "nlu_test.jsonl")
+# Troisième jeu (pistes NLU, 28/11/2026) : choisir entre variantes sans toucher au test. Fichier à
+# part, hors FICHIERS_JEU : la répartition dev / test (graine fixe) ne dépend jamais de lui.
+FICHIER_VALIDATION = "nlu_validation.jsonl"
+JEUX = ("dev", "test", "validation")
 
 # --- Vocabulaire (README §2) ---------------------------------------------------
 # Les 29 villes du référentiel du moteur IA (app/villes.py) : chefs-lieux des 24 gouvernorats
@@ -167,7 +171,7 @@ def valider(demande: dict) -> list[str]:
             err(f"{champ} = {valeur!r} : vrai ou faux attendu")
 
     dans("source", demande.get("source"), ("humain", "genere"), nul_ok=False)
-    dans("jeu", demande.get("jeu"), ("dev", "test"))
+    dans("jeu", demande.get("jeu"), JEUX)
     dans("statut", demande.get("statut"), STATUTS, nul_ok=False)
     try:
         reference = _date_iso(demande.get("date_reference"))
@@ -375,9 +379,45 @@ def repartir_dev_test(demandes: list[dict], graine: int = GRAINE_REPARTITION,
     return jeux
 
 
+def demandes_validation(dossier: Path = DOSSIER_EVAL, relues_seulement: bool = True) -> list[dict]:
+    """Jeu de validation (`nlu_validation.jsonl`). Les places « équipe » encore vides (texte à
+    écrire) sont ignorées ; par défaut, seulement les demandes relues."""
+    chemin = dossier / FICHIER_VALIDATION
+    if not chemin.exists():
+        return []
+    return [{**d, "jeu": "validation"} for d in lire_jsonl(chemin)
+            if (d.get("texte") or "").strip() and d.get("attendu")
+            and (not relues_seulement or d.get("statut") in STATUTS_RELUS)]
+
+
+SEUIL_FUITE = 0.6
+
+
+def recouvrement_textes(a: str, b: str) -> float:
+    """Indice de Jaccard des mots normalisés (accents, casse, mots vides retirés) de deux textes."""
+    ma, mb = set(normaliser_activite(a)), set(normaliser_activite(b))
+    return len(ma & mb) / len(ma | mb) if ma | mb else 0.0
+
+
+def fuites_validation(dossier: Path = DOSSIER_EVAL, seuil: float = SEUIL_FUITE) -> list[tuple[str, str, float]]:
+    """(id validation, id dev ou test, recouvrement) pour chaque demande de validation trop proche
+    d'une demande du dev ou du test. Ne renvoie que des identifiants : les textes du test ne sont
+    jamais affichés."""
+    autres = demandes_du_jeu("dev", dossier, relues_seulement=False) + demandes_du_jeu("test", dossier, relues_seulement=False)
+    fuites = []
+    for v in demandes_validation(dossier, relues_seulement=False):
+        for d in autres:
+            r = recouvrement_textes(v["texte"], d["texte"])
+            if r >= seuil:
+                fuites.append((v["id"], d["id"], round(r, 3)))
+    return fuites
+
+
 def demandes_du_jeu(jeu: str, dossier: Path = DOSSIER_EVAL, relues_seulement: bool = True) -> list[dict]:
-    """Demandes d'un jeu (`dev` ou `test`), humaines comprises, avec `jeu` renseigné ; par défaut
-    seulement les demandes relues (`valide` ou `corrige`), seules admises à l'évaluation."""
+    """Demandes d'un jeu (`dev`, `test` ou `validation`), humaines comprises, avec `jeu` renseigné ;
+    par défaut seulement les demandes relues (`valide` ou `corrige`), seules admises à l'évaluation."""
+    if jeu == "validation":
+        return demandes_validation(dossier, relues_seulement)
     toutes = [d for lignes in charger_jeu(dossier).values() for d in lignes]
     repartition = repartir_dev_test(toutes)
     return [{**d, "jeu": repartition[d["id"]]} for d in toutes

@@ -4,6 +4,10 @@
     ..\\..\\.venv\\Scripts\\python scripts\\evaluer_nlu.py --methode regles --jeu dev --erreurs
     ..\\..\\.venv\\Scripts\\python scripts\\evaluer_nlu.py --methode hybride --jeu test
     ..\\..\\.venv\\Scripts\\python scripts\\evaluer_nlu.py --methode ollama --jeu test --echantillon 30
+    ..\\..\\.venv\\Scripts\\python scripts\\evaluer_nlu.py --methode hybride --jeu validation --priorite-regles
+
+Jeu `validation` (`data/eval/nlu_validation.jsonl`, pistes NLU) : sert à choisir entre variantes
+sur des scores agrégés, sans toucher au test ; `--erreurs` le refuse, comme le test.
 
 Seules les demandes relues (`valide` ou `corrige`) sont évaluées ; les demandes humaines sont
 réparties 40 % dev / 60 % test par `jeu_nlu.repartir_dev_test` (graine fixe, stratifiée par langue).
@@ -84,6 +88,9 @@ CHAMPS: tuple[tuple[str, Any, str], ...] = (
 CHAMPS_TRANSPORT = ("vol", "voiture", "transfert", "ville_depart", "vol_direct", "boite_auto", "priorite",
                     "budget_inclut_transport")
 VALEURS_VIDES = (None, "indifferent", False)
+# Jeu de validation : `genere` = propositions de Claude (écrites en connaissant les règles, relues à la
+# main). Groupe nommé à part pour ne jamais le confondre avec les `source = genere` du dev ou du test.
+ORIGINES_VALIDATION = {"genere": "propositions"}
 
 
 # --- Métriques ------------------------------------------------------------------
@@ -341,7 +348,7 @@ class Run:
 
 
 async def executer(methode: str, demandes: list[dict], cache: ClientLLMCache | None, verbeux: bool = True,
-                   transport_llm: bool = False, garde_voyageurs: bool = True) -> Run:
+                   transport_llm: bool = False, garde_voyageurs: bool = True, priorite_regles: bool = False) -> Run:
     from app.nlu.extraction import AVERTISSEMENT_REPLI, comprendre
 
     run = Run(methode, demandes[0]["jeu"] if demandes else "")
@@ -354,7 +361,7 @@ async def executer(methode: str, demandes: list[dict], cache: ClientLLMCache | N
         debut = time.perf_counter()
         reponse = await comprendre(d["texte"], date.fromisoformat(d["date_reference"]), client_llm=cache,
                                    methode=METHODES_SCRIPT[methode], transport_llm=transport_llm,
-                                   garde_voyageurs=garde_voyageurs)
+                                   garde_voyageurs=garde_voyageurs, priorite_regles=priorite_regles)
         local_ms = round((time.perf_counter() - debut) * 1000)
         llm_ms = cache.derniere.get("latence_ms") if cache is not None and cache.derniere else None
         if cache is not None and cache.derniere and cache.derniere.get("modele"):
@@ -405,7 +412,8 @@ def info_ollama(modele: str | None) -> dict[str, str | None]:
     return info
 
 
-def provenance(run: Run, variante: str, note: str | None, avec_llm: bool, garde: bool | None = None) -> list[str]:
+def provenance(run: Run, variante: str, note: str | None, avec_llm: bool, garde: bool | None = None,
+               priorite: bool | None = None) -> list[str]:
     from app.nlu.extraction import TEMPERATURE
 
     commit = _git("rev-parse", "--short", "HEAD") or "inconnu"
@@ -428,6 +436,7 @@ def provenance(run: Run, variante: str, note: str | None, avec_llm: bool, garde:
         f"| Modifications non commitées | {modifs} |",
         f"| Variante | {variante if run.methode == 'hybride' else '—'} |",
         f"| Garde-fou des voyageurs | {'—' if garde is None else 'oui' if garde else 'non (code du résultat officiel v1)'} |",
+        f"| Priorité des règles (variante B) | {'—' if priorite is None else 'oui' if priorite else 'non (variante A)'} |",
         f"| LLM | {llm} |",
         f"| Demandes évaluées | {len(run.resultats)} |",
         f"| Date | {datetime.now().strftime('%Y-%m-%d %H:%M')} |",
@@ -547,7 +556,11 @@ def analyser(run: Run, sortie: Path, titre_suffixe: str, entete: list[str] | Non
     groupes: dict[str, list] = defaultdict(list)
     for x, p in zip(run.resultats, paires):
         groupes[f"langue = {x.demande['attendu']['langue']}"].append(p)
-        groupes[f"source = {x.demande['source']}"].append(p)
+        if x.demande.get("jeu") == "validation":
+            # Validation : « propositions » (écrites en connaissant les règles).
+            groupes[f"origine = {ORIGINES_VALIDATION.get(x.demande['source'], x.demande['source'])}"].append(p)
+        else:
+            groupes[f"source = {x.demande['source']}"].append(p)
     par_groupe = {}
     for nom in sorted(groupes):
         cg = mesurer(groupes[nom])
@@ -595,7 +608,8 @@ def afficher_erreurs(run: Run) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--methode", choices=tuple(METHODES_SCRIPT), default="regles")
-    parser.add_argument("--jeu", choices=("dev", "test"), default="dev")
+    parser.add_argument("--jeu", choices=j.JEUX, default="dev",
+                        help="validation : choisir entre variantes (scores agrégés seulement) sans toucher au test")
     parser.add_argument("--limite", type=int, help="seulement les N premières demandes (essai)")
     parser.add_argument("--echantillon", type=int, help="sous-échantillon stratifié par langue de N demandes")
     parser.add_argument("--erreurs", action="store_true", help="afficher les écarts (jeu dev uniquement)")
@@ -605,9 +619,18 @@ def main() -> None:
     parser.add_argument("--note", help="remarque ajoutée à la provenance du fichier de résultats")
     parser.add_argument("--sans-garde", action="store_true",
                         help="hybride sans le garde-fou des voyageurs (code du résultat officiel v1)")
+    parser.add_argument("--priorite-regles", action="store_true",
+                        help="hybride, variante B : type de voyage et niveau de marche par les règles seules")
+    parser.add_argument("--etiquette",
+                        help="ajoutée au nom des fichiers de résultats (ex. final) : n'écrase jamais un résultat publié")
     args = parser.parse_args()
     if args.erreurs and args.jeu != "dev":
-        sys.exit("--erreurs est réservé au jeu dev : le jeu test ne sert qu'à l'évaluation finale")
+        sys.exit("--erreurs est réservé au jeu dev : le jeu test ne sert qu'à l'évaluation finale, et le jeu "
+                 "de validation à choisir entre variantes sur des scores agrégés (lire ses erreurs en ferait un second dev)")
+    if args.priorite_regles and args.methode != "hybride":
+        sys.exit("--priorite-regles ne concerne que la méthode hybride")
+    if args.etiquette and not args.etiquette.replace("-", "").isalnum():
+        sys.exit("--etiquette : lettres, chiffres et tirets seulement")
     v2 = args.variante == "v2"
     if v2 and args.methode != "hybride":
         sys.exit("--variante v2 ne concerne que la méthode hybride")
@@ -615,9 +638,18 @@ def main() -> None:
     total = regenerer_nlu_demandes()
     demandes = sorted(j.demandes_du_jeu(args.jeu), key=lambda d: d["id"])
     suffixe_fichier, suffixe_titre = ("_v2", " — v2 exploratoire (transport aussi par le LLM)") if v2 else ("", "")
+    if not demandes:
+        sys.exit(f"Aucune demande relue (`valide` ou `corrige`) dans le jeu {args.jeu} : "
+                 + ("relire d'abord data/eval/nlu_validation.jsonl" if args.jeu == "validation" else "rien à évaluer"))
     if args.methode == "hybride" and not args.sans_garde:
         suffixe_fichier += "_garde"
         suffixe_titre += " — avec garde-fou des voyageurs"
+    if args.priorite_regles:
+        suffixe_fichier += "_prio"
+        suffixe_titre += " — variante B (priorité des règles sur type_voyage et niveau_marche_max)"
+    if args.etiquette:
+        suffixe_fichier += f"_{args.etiquette}"
+        suffixe_titre += f" — {args.etiquette}"
     if args.echantillon:
         demandes = echantillon_stratifie(demandes, args.echantillon)
         suffixe_fichier += f"_ech{args.echantillon}"
@@ -638,11 +670,12 @@ def main() -> None:
           f"({args.methode}, {args.jeu})", flush=True)
 
     run = asyncio.run(executer(args.methode, demandes, cache, transport_llm=v2,
-                               garde_voyageurs=not args.sans_garde))
+                               garde_voyageurs=not args.sans_garde, priorite_regles=args.priorite_regles))
     run.jeu = args.jeu
     sortie = DOSSIER_RESULTATS / f"nlu_{args.methode}_{args.jeu}{suffixe_fichier}"
     entete = provenance(run, args.variante, args.note, avec_llm=cache is not None,
-                        garde=None if args.methode != "hybride" else not args.sans_garde)
+                        garde=None if args.methode != "hybride" else not args.sans_garde,
+                        priorite=None if args.methode != "hybride" else args.priorite_regles)
     api = None
     if args.methode == "hybride":
         from app.config import settings

@@ -6,6 +6,11 @@ langue. Les champs dérivés (`budget_total_dt`, `champs_manquants`) ne sont pas
 recalculés à l'import (scripts/importer_relecture.py).
 
     cd services\\ai ; ..\\..\\.venv\\Scripts\\python scripts\\generer_relecture.py
+    cd services\\ai ; ..\\..\\.venv\\Scripts\\python scripts\\generer_relecture.py --validation
+
+`--validation` (pistes NLU) : un seul fichier, `relecture_validation.xlsx`, avec toutes les lignes de
+`data/eval/nlu_validation.jsonl` et une colonne `relu_par`.
+`--ecraser` y est refusé dès qu'une ligne a un statut : une relecture commencée n'est jamais perdue.
 """
 
 import argparse
@@ -67,6 +72,10 @@ VOCABULAIRES = {
 COLONNES_AVANT = ("id", "source", "jeu", "date_reference", "texte")
 COLONNES_APRES = ("a_trancher", "ecarts_vs_equipe", "statut", "commentaire")
 EN_TETES = COLONNES_AVANT + tuple(c[0] for c in COLONNES_CHAMPS) + COLONNES_APRES
+# Jeu de validation : un fichier commun, le relecteur est donc saisi ligne par ligne.
+FICHIER_VALIDATION = "relecture_validation.xlsx"
+COLONNES_APRES_VALIDATION = ("a_trancher", "ecarts_vs_equipe", "relu_par", "statut", "commentaire")
+EN_TETES_VALIDATION = COLONNES_AVANT + tuple(c[0] for c in COLONNES_CHAMPS) + COLONNES_APRES_VALIDATION
 
 FOND_ECART = PatternFill("solid", fgColor="FCE4D6")      # orange clair : écart avec l'équipe
 FOND_A_TRANCHER = PatternFill("solid", fgColor="FFF2CC")  # jaune : cas à trancher à la main
@@ -108,31 +117,32 @@ def repartir(demandes: list[dict], relecteurs: tuple[str, ...], graine: int) -> 
     return parts
 
 
-def ecrire_classeur(chemin: Path, relecteur: str, demandes: list[dict]) -> None:
+def ecrire_classeur(chemin: Path, relecteur: str, demandes: list[dict], validation: bool = False) -> None:
+    en_tetes = EN_TETES_VALIDATION if validation else EN_TETES
     classeur = Workbook()
     feuille = classeur.active
     feuille.title = FEUILLE
-    feuille.append(list(EN_TETES))
+    feuille.append(list(en_tetes))
     for cellule in feuille[1]:
         cellule.font = Font(bold=True)
         cellule.alignment = Alignment(wrap_text=True, vertical="top")
 
     for d in demandes:
-        a = d["attendu"]
+        a = d["attendu"] or {}  # annotation pas encore écrite : aucun champ
         ecarts = j.ecarts_equipe(d)
-        ligne = [d["id"], d["source"], d.get("jeu"), d["date_reference"], d["texte"]]
+        ligne = [d["id"], d["source"], d.get("jeu"), d["date_reference"], d["texte"] or None]
         ligne += [vers_cellule(lire_champ(a, chemin), type_) for _, chemin, type_ in COLONNES_CHAMPS]
-        ligne += [d.get("a_trancher"), "\n".join(ecarts) or None, None, None]
+        ligne += [d.get("a_trancher"), "\n".join(ecarts) or None] + [None] * (len(en_tetes) - len(ligne) - 2)
         feuille.append(ligne)
         rangee = feuille.max_row
         fond = FOND_A_TRANCHER if d.get("a_trancher") else FOND_ECART if ecarts else None
-        for col, nom in enumerate(EN_TETES, start=1):
+        for col, nom in enumerate(en_tetes, start=1):
             cellule = feuille.cell(rangee, col)
             cellule.alignment = Alignment(wrap_text=True, vertical="top")
             if nom in ("date_debut", "budget_devise", "ville_depart", "horaires", "autres_villes", "preferences",
                        "activites_souhaitees"):
                 cellule.number_format = "@"  # texte : Excel ne transforme pas 2026-12-20 en date
-            if nom in ("statut", "commentaire"):
+            if nom in ("relu_par", "statut", "commentaire"):
                 cellule.fill = FOND_SAISIE
             elif nom in COLONNES_AVANT or nom in ("a_trancher", "ecarts_vs_equipe"):
                 cellule.fill = fond or FOND_LECTURE
@@ -140,19 +150,21 @@ def ecrire_classeur(chemin: Path, relecteur: str, demandes: list[dict]) -> None:
                 cellule.fill = fond
 
     derniere = feuille.max_row
-    lettre = {nom: feuille.cell(1, i).column_letter for i, nom in enumerate(EN_TETES, start=1)}
+    lettre = {nom: feuille.cell(1, i).column_letter for i, nom in enumerate(en_tetes, start=1)}
     listes = {"statut": ("valide", "corrige")}
+    if validation:
+        listes["relu_par"] = RELECTEURS
     for nom, _, type_ in COLONNES_CHAMPS:
         if type_ == "bool":
             listes[nom] = (VRAI, FAUX)
         elif type_.startswith("choix:"):
             listes[nom] = VOCABULAIRES[type_.split(":")[1]]
     for nom, valeurs in listes.items():
-        validation = DataValidation(type="list", formula1='"' + ",".join(valeurs) + '"', allow_blank=nom != "statut",
-                                    showErrorMessage=True, errorTitle="Valeur interdite",
-                                    error="Choisir une valeur de la liste (vide = inconnu).")
-        feuille.add_data_validation(validation)
-        validation.add(f"{lettre[nom]}2:{lettre[nom]}{derniere}")
+        liste = DataValidation(type="list", formula1='"' + ",".join(valeurs) + '"', allow_blank=nom != "statut",
+                               showErrorMessage=True, errorTitle="Valeur interdite",
+                               error="Choisir une valeur de la liste (vide = inconnu).")
+        feuille.add_data_validation(liste)
+        liste.add(f"{lettre[nom]}2:{lettre[nom]}{derniere}")
 
     largeurs = {"texte": 60, "ecarts_vs_equipe": 45, "a_trancher": 40, "commentaire": 40, "preferences": 22,
                 "activites_souhaitees": 35,
@@ -163,8 +175,16 @@ def ecrire_classeur(chemin: Path, relecteur: str, demandes: list[dict]) -> None:
     feuille.auto_filter.ref = f"A1:{lettre['commentaire']}{derniere}"
 
     aide = classeur.create_sheet("Lisez-moi")
+    textes_validation = (
+        "JEU DE VALIDATION (pistes NLU) : sert à choisir entre deux variantes, jamais à corriger les règles. "
+        "Lignes V-002 à V-030 : propositions écrites par Claude en connaissant les règles, relues à la main.",
+        "Colonne relu_par : choisir son nom dans la liste pour chaque ligne relue (obligatoire avec un statut).",
+        "Import : cd services\\ai ; ..\\..\\.venv\\Scripts\\python scripts\\importer_relecture.py --validation "
+        "(simulation), puis avec --validation --appliquer.",
+    ) if validation else ()
     for texte in (
         f"Relecture du jeu NLU — relecteur : {relecteur} — {len(demandes)} demandes",
+        *textes_validation,
         "Règles d'annotation : services/ai/data/eval/README.md (à lire avant de commencer).",
         "1. Pour chaque ligne, vérifier chaque champ par rapport au texte.",
         "2. Corriger directement la cellule si besoin ; vide = inconnu (null).",
@@ -177,12 +197,41 @@ def ecrire_classeur(chemin: Path, relecteur: str, demandes: list[dict]) -> None:
         "Dates : AAAA-MM-JJ. Devise : code ISO (TND, EUR…).",
         "Ne pas modifier les colonnes grises (id, source, jeu, date_reference, texte), ni l'ordre des colonnes.",
         "Champs recalculés à l'import, absents du fichier : budget_total_dt, champs_manquants.",
-        "Import : cd services\\ai ; ..\\..\\.venv\\Scripts\\python scripts\\importer_relecture.py (simulation), "
-        "puis avec --appliquer.",
+        *(() if validation else (
+            "Import : cd services\\ai ; ..\\..\\.venv\\Scripts\\python scripts\\importer_relecture.py (simulation), "
+            "puis avec --appliquer.",)),
     ):
         aide.append([texte])
     aide.column_dimensions["A"].width = 120
     classeur.save(chemin)
+
+
+def statuts_saisis(chemin: Path) -> list[str]:
+    """Identifiants qui ont déjà un statut dans un fichier de relecture (relecture commencée)."""
+    from openpyxl import load_workbook
+
+    feuille = load_workbook(chemin, read_only=True)[FEUILLE]
+    rangees = feuille.iter_rows(values_only=True)
+    en_tetes = [str(c or "").strip() for c in next(rangees)]
+    i_id, i_statut = en_tetes.index("id"), en_tetes.index("statut")
+    return [str(r[i_id]) for r in rangees if r and r[i_statut] not in (None, "")]
+
+
+def generer_validation(dossier: Path, ecraser: bool = False, dossier_eval: Path = j.DOSSIER_EVAL) -> Path:
+    """relecture_validation.xlsx : toutes les lignes du jeu de validation."""
+    chemin = dossier / FICHIER_VALIDATION
+    if chemin.exists():
+        if not ecraser:
+            sys.exit(f"{chemin} existe déjà : relancer avec --ecraser pour le remplacer")
+        commences = statuts_saisis(chemin)
+        if commences:
+            sys.exit(f"{chemin} : relecture commencée ({len(commences)} statuts saisis, ex. {commences[0]}) ; "
+                     "importer d'abord, ne jamais écraser une relecture")
+    lignes = j.lire_jsonl(dossier_eval / j.FICHIER_VALIDATION)
+    dossier.mkdir(parents=True, exist_ok=True)
+    ecrire_classeur(chemin, "colonne relu_par", lignes, validation=True)
+    print(f"{chemin.name}: {len(lignes)} lignes — à trancher {sum(bool(d.get('a_trancher')) for d in lignes)}")
+    return chemin
 
 
 def main() -> None:
@@ -190,8 +239,13 @@ def main() -> None:
     parser.add_argument("--sortie", type=Path, default=DOSSIER_RELECTURE)
     parser.add_argument("--graine", type=int, default=GRAINE)
     parser.add_argument("--ecraser", action="store_true", help="remplacer des fichiers déjà présents")
+    parser.add_argument("--validation", action="store_true",
+                        help="un seul fichier relecture_validation.xlsx pour data/eval/nlu_validation.jsonl")
     args = parser.parse_args()
 
+    if args.validation:
+        generer_validation(args.sortie, args.ecraser)
+        return
     demandes = [d for lignes in j.charger_jeu().values() for d in lignes]
     parts = repartir(demandes, RELECTEURS, args.graine)
     args.sortie.mkdir(parents=True, exist_ok=True)

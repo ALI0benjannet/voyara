@@ -47,11 +47,70 @@ class Settings(CommonSettings):
     OLLAMA_URL: str = "http://127.0.0.1:11434"
     OLLAMA_MODEL: str = "qwen2.5:3b"  # 7b : ~4,4 Go de RAM, trop pour un poste 8 Go
     OLLAMA_TIMEOUT_S: float = 180.0  # un 7B sur CPU peut prendre plusieurs dizaines de secondes
+    # Modèle gardé en mémoire après chaque appel (défaut d'Ollama : 5 min). Vide : défaut d'Ollama.
+    OLLAMA_KEEP_ALIVE: str | None = "30m"
 
     # --- Module 1, compréhension (étape 4) ---------------------------------
     # Délai du LLM pour POST /api/ai/comprendre, au-delà : réponse des règles seules. Inférieur au
     # délai du gateway (PROXY_TIMEOUT_SECONDS = 30 s) pour ne jamais finir en 504.
     NLU_DELAI_LLM_S: float = 25.0
+    # Variante B (pistes NLU) : type de voyage et niveau de marche par les règles seules. Retenue le
+    # 28/11/2026 sur le jeu de validation (critère fixé avant la mesure) : F1 macro 0,837 contre 0,831,
+    # type_voyage 0,773 contre 0,667. false = comportement d'origine (variante A).
+    NLU_PRIORITE_REGLES: bool = True
+    # Préchauffage d'Ollama au démarrage du service : un appel hybride neutre, en arrière-plan, qui
+    # charge le modèle et construit le cache de prompt de la route. Jamais vers Claude (payant).
+    NLU_PRECHAUFFAGE: bool = True
+    NLU_DELAI_PRECHAUFFAGE_S: float = 300.0
+
+    # --- Module 2, recherche hybride (étape 5) --------------------------------
+    # Chargement d'e5 en arrière-plan au démarrage (≈ 0,6 Go en bf16) : sinon la 1re recherche
+    # répond en BM25 seul le temps du chargement. false sur un poste à court de mémoire.
+    RECHERCHE_PRECHAUFFAGE: bool = True
+    # Constante de la fusion RRF, fixée avant toute mesure (valeur de l'article d'origine).
+    RECHERCHE_RRF_K: int = 60
+    # Candidats retenus par chaque moteur (BM25, vecteur) avant la fusion.
+    RECHERCHE_NB_CANDIDATS: int = 50
+
+    # --- Module 2, transport en direct (étape 5) -----------------------------
+    TRANSPORT_CACHE_S: float = 300.0  # cache court : prix et places changent
+    TRANSPORT_DELAI_S: float = 8.0  # par recherche, en plus du timeout client catalog
+
+    # --- Module 3, recommandation (étape 6) ----------------------------------
+    # Poids et paramètres figés avant toute mesure ; vide = app/recommandation/parametres.toml.
+    RECO_PARAMETRES_FICHIER: str | None = None
+    # Notes des voyageurs (review, route interne groupée). Délai court : sinon critère « note » ignoré.
+    REVIEW_SERVICE_URL: str = "http://127.0.0.1:8005"
+    REVIEW_TIMEOUT_S: float = 2.0
+    # Reformulation facultative des raisons par le LLM, sous les 30 s du gateway.
+    RECO_DELAI_REFORMULATION_S: float = 25.0
+
+    # --- Page temporaire « LLM test » (calculs en arrière-plan, hors délai du gateway) -----
+    LLM_TEST_DELAI_HYBRIDE_S: float = 90.0
+    LLM_TEST_DELAI_OLLAMA_S: float = 240.0
+    LLM_TEST_DELAI_PRECHAUFFAGE_S: float = 300.0
+
+    # --- Modules 4 et 5, itinéraire et budget (étape 7) ---------------------
+    # Valeurs indicatives en DT, à ajuster dans .env ; jamais en dur dans le calcul.
+    # Repas sans prix_moyen connu sur le POI (cas le plus courant) : forfait par personne et par repas.
+    ITINERAIRE_REPAS_FORFAIT_DT: float = 25.0
+    # Carburant de la voiture de location : prix du litre × consommation moyenne.
+    ITINERAIRE_CARBURANT_PRIX_LITRE_DT: float = 2.525
+    ITINERAIRE_VOITURE_CONSO_L_100KM: float = 7.0
+    # Déplacements sur place sans voiture : taxi au kilomètre, un véhicule par N voyageurs.
+    ITINERAIRE_TAXI_DT_PAR_KM: float = 0.9
+    ITINERAIRE_TAXI_PLACES: int = 4
+
+    # --- Module 6, agent : mémoire et modifications (étape 8, lot A2) -------
+    # « Je préfère moins marcher » : de combien baisse niveau_marche_max (échelle 1 à 3 du catalogue).
+    AGENT_PAS_MARCHE: int = 1
+    # Messages relus pour reprendre une conversation (les plus récents).
+    AGENT_HISTORIQUE_MAX: int = 30
+    # Candidats demandés à la recommandation quand une modification doit remplacer des activités.
+    AGENT_CANDIDATS_REMPLACEMENT: int = 10
+    # Planificateur simulé (en attendant le solveur O2) : marge entre l'atterrissage et la première
+    # activité, et entre la dernière activité et le décollage.
+    AGENT_SIMULATION_MARGE_VOL_MIN: int = 90
 
     @property
     def DATABASE_URL(self) -> str:

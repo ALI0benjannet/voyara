@@ -154,7 +154,8 @@
     "transfers": "Airport taxis",
     "travelerSpace": "Traveler space",
     "providerSpace": "Provider space",
-    "dlTest": "DL test"
+    "dlTest": "DL test",
+    "llmTest": "LLM test"
   },
   "activities": {
     "description": "Browse the best activities to book near you."
@@ -1022,5 +1023,227 @@
     },
     "loadingModel": "Loading the model in the background (about a minute the first time)… the search will rerun on its own.",
     "modelError": "The model could not be loaded: not enough memory on this machine. Close other applications, then run the search again."
+  },
+  "llmTest": {
+    "badge": "Temporary demo · local Ollama, no paid call",
+    "title": "LLM validation",
+    "subtitle": "Module 1 (request understanding) compared live: rules only, Ollama only (qwen2.5:3b) and the hybrid method. The LLM understands; facts come from the text and the database. This page will be removed after the defence.",
+    "loading": "Loading…",
+    "ollama": {
+      "pret": "Ollama ready ({{modele}})",
+      "chargement": "Warming up Ollama ({{modele}})… the first call can take several minutes",
+      "erreur": "Ollama warm-up too long: retrying",
+      "injoignable": "Ollama unreachable: only the rules will answer",
+      "indisponible": "No LLM configured: only the rules will answer"
+    },
+    "methods": {
+      "regles": "Rules",
+      "ollama": "Ollama only",
+      "hybride": "Hybrid"
+    },
+    "methodsHelp": {
+      "regles": "Hand-written patterns, no LLM: instant.",
+      "ollama": "The LLM fills the whole schema (240 s timeout).",
+      "hybride": "Rules for facts, LLM for the rest (90 s timeout)."
+    },
+    "effective": {
+      "regles": "Method: rules",
+      "llm": "Method: Ollama only",
+      "hybride": "Method: hybrid"
+    },
+    "waitingInput": "Waiting for a request.",
+    "queued": "Queued (one LLM call at a time)… {{s}} s",
+    "running": "Running… {{s}} s",
+    "timeout": "timeout {{s}} s",
+    "latency": "{{s}} s",
+    "fallback": "Fell back to rules",
+    "beyondApi": "Over {{s}} s: on the home page, the /comprendre route would have answered with the rules.",
+    "question": "Clarifying question:",
+    "correct": "Correct",
+    "wrong": "Wrong",
+    "expected": "Expected",
+    "nothing": "No field understood.",
+    "score": "{{ok}} correct field(s) out of {{total}} shown",
+    "values": {
+      "yes": "yes",
+      "no": "no",
+      "oui": "yes",
+      "non": "no",
+      "indifferent": "no preference"
+    },
+    "missing": {
+      "destination": "destination",
+      "duree": "length",
+      "budget": "budget",
+      "voyageurs": "travellers",
+      "ville_depart": "departure city",
+      "date_debut": "start date"
+    },
+    "budgetBase": {
+      "total": "total",
+      "par_personne": "per person",
+      "par_nuit": "per night",
+      "par_jour": "per day"
+    },
+    "fields": {
+      "destination": "Destination",
+      "autres_villes": "Other cities",
+      "date_debut": "Start date",
+      "duree_jours": "Length (days)",
+      "nb_nuits": "Nights",
+      "budget_montant": "Budget (amount)",
+      "budget_devise": "Currency",
+      "budget_base": "Budget basis",
+      "budget_illimite": "Unlimited budget",
+      "nb_voyageurs": "Travellers",
+      "nb_adultes": "Adults",
+      "nb_enfants": "Children",
+      "type_voyage": "Trip type",
+      "preferences": "Interests",
+      "activites_souhaitees": "Wanted activities",
+      "niveau_marche_max": "Max. walking",
+      "mobilite_reduite": "Reduced mobility",
+      "langue": "Language",
+      "ville_depart": "Departure city",
+      "vol": "Flight",
+      "voiture": "Car",
+      "transfert": "Transfer",
+      "vol_direct": "Direct flight",
+      "boite_auto": "Automatic",
+      "priorite": "Priority",
+      "budget_inclut_transport": "Budget includes transport",
+      "hors_sujet": "Off topic",
+      "champs_manquants": "Missing fields"
+    },
+    "understand": {
+      "title": "1. Test understanding",
+      "examples": "Annotated examples…",
+      "group": {
+        "dev": "Dev: may be used to fix the rules",
+        "test": "Test: demo only"
+      },
+      "set": {
+        "dev": "dev",
+        "test": "test"
+      },
+      "expected": "Expected annotation ({{id}}, {{jeu}} set):",
+      "testWarning": "Test-set example: demo only. Do not use the errors shown to fix the rules or the prompt (the official step 4 result would become biased).",
+      "placeholder": "E.g. I need a holiday in Tunis and Hammamet, 4 days with my wife and two little kids, 1200 TND…",
+      "label": "Travel request",
+      "submit": "Understand with the 3 methods",
+      "help": "The rules answer at once. Ollama only and the hybrid run in the background on the server, one after the other (15 s to several minutes on this machine). For an annotated example, each field is green if correct and red if wrong (same rules as scripts/evaluer_nlu.py)."
+    },
+    "reco": {
+      "title": "2. Recommendation (module 3)",
+      "intro": "Top 5 activities and stays ranked by an explainable weighted score (relevance, interests, budget, audience, walking, distance, time of day, weather, ratings), diversified with MMR, plus the top 3 transport options. No LLM: facts come from the databases; the LLM can only rephrase the reasons.",
+      "waiting": "The recommendation appears once the hybrid method (or the rules, as a fallback) has understood the request.",
+      "source": "Request understood by: {{source}}",
+      "fromFallback": "Rules (hybrid fallback)",
+      "loading": "Computing the recommendation…",
+      "activities": "Activities",
+      "stays": "Stays",
+      "transport": "Transport",
+      "score": "score",
+      "details": "Score breakdown",
+      "notApplicable": "not applicable",
+      "perNight": "per night",
+      "none": "No results.",
+      "rephrase": "Rephrase (Ollama)",
+      "rephrasing": "Rephrasing…",
+      "rephrased": "Rephrased by {{provider}}",
+      "rephraseFallback": "Original sentences kept: {{motif}}",
+      "budgetLine": "Budget {{total}} DT · transport deducted {{transport}} DT · remaining {{reste}} DT",
+      "noBudget": "No budget given: price criterion ignored",
+      "meta": "{{ms}} ms · {{mode}} search · parameters {{version}}",
+      "direct": "direct",
+      "stops": "stops: {{n}}",
+      "priority": "priority: {{p}}",
+      "priorities": {
+        "prix": "price",
+        "confort": "comfort",
+        "equilibre": "balanced"
+      },
+      "transportKeys": {
+        "vol_aller": "Outbound flight",
+        "vol_retour": "Return flight",
+        "voiture": "Car rental",
+        "transfert_arrivee": "Arrival transfer",
+        "transfert_depart": "Departure transfer"
+      },
+      "noBooking": "The agent only suggests: booking is done on the site page.",
+      "criteria": {
+        "pertinence": "relevance",
+        "themes": "interests",
+        "prix": "price",
+        "public": "audience",
+        "marche": "walking",
+        "distance": "distance",
+        "moment": "time of day",
+        "meteo": "weather",
+        "note": "ratings",
+        "profil": "facilities",
+        "etoiles": "stars",
+        "duree": "duration",
+        "escales": "stops",
+        "horaires": "schedule",
+        "confort": "comfort",
+        "lieu": "pick-up"
+      },
+      "gearbox": {
+        "manuelle": "manual",
+        "automatique": "automatic"
+      },
+      "vehicles": {
+        "taxi": "taxi",
+        "berline": "sedan",
+        "van": "van",
+        "minibus": "minibus"
+      },
+      "capacity": "{{n}} seats",
+      "modes": {
+        "hybride": "hybrid",
+        "bm25": "lexical (BM25)",
+        "vecteur": "vector"
+      }
+    },
+    "results": {
+      "title": "3. Measured results (step 4)",
+      "col": {
+        "set": "Set",
+        "method": "Method",
+        "n": "n",
+        "f1Macro": "Macro F1 [95% CI]",
+        "f1Transport": "Transport F1 [95% CI]",
+        "latency": "Mean latency",
+        "api": "API conditions"
+      },
+      "sets": {
+        "test_ech30": "Test sample (30)",
+        "test": "Full test (115)"
+      },
+      "notMeasured": "Not measured (Ollama only: 78 s per request, measured on the 30-request sample only)",
+      "apiCell": "{{n}}/{{total}} over {{s}} s → rules · F1 {{f1}}",
+      "help": "Figures read from docs/ia/resultats/nlu_*.csv (F1 and bootstrap 95% CI, 1,000 draws) and nlu_*.md (latency, API conditions). Guide criterion: 0.85. Official result: hybrid on the full test (highlighted row)."
+    },
+    "report": {
+      "title": "4. Report an error",
+      "open": "Report an error",
+      "help": "Fix the wrong fields, then save. The text, the output and your correction go to services/ai/data/eval/retours_demo.jsonl, for the future validation set (never the test set).",
+      "method": "Output to correct:",
+      "commaSeparated": "comma-separated",
+      "comment": "Comment (optional)",
+      "privacy": "Saved without personal data: no IP address, account or browser; e-mails and phone numbers in the text are masked.",
+      "submit": "Save the report",
+      "saved": "Thank you, report saved (fixed fields: {{champs}}).",
+      "testRefused": "Reporting disabled: this text belongs to the test set, which must not feed the validation set."
+    },
+    "errors": {
+      "rateLimited": "Too many requests: wait a minute.",
+      "unavailable": "The AI service is not responding. Check that the backend is running, then try again.",
+      "testSet": "Refused: test-set text.",
+      "noChange": "No correction or comment to save.",
+      "unexpected": "Request not processed.",
+      "computation": "The computation failed on the server."
+    }
   }
 }

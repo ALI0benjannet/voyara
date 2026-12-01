@@ -9,6 +9,7 @@ Un **refus de sécurité ne déclenche jamais de bascule** : le contourner avec 
 local irait contre la décision du classifieur. Chaque tentative est journalisée.
 """
 
+import asyncio
 import time
 from typing import Any
 
@@ -54,6 +55,14 @@ class ClientLLM:
         debut = time.perf_counter()
         try:
             reponse = await provider.generer(**params)
+        except asyncio.CancelledError:
+            # Appel coupé par l'appelant (`asyncio.wait_for` du délai de la route) : `CancelledError`
+            # n'est pas une `Exception`, il échappait au journal. Écriture protégée par `shield`
+            # (une seconde annulation ne doit pas la perdre), puis l'annulation continue.
+            await asyncio.shield(self.journal.enregistrer(
+                provider.nom, provider.modele, "delai", usage, latence_ms=_ms_depuis(debut),
+                erreur="appel coupé par le délai de l'appelant", appel_parent_id=parent))
+            raise
         except LLMRefus as exc:
             await self.journal.enregistrer(provider.nom, provider.modele, "refus", usage,
                                            latence_ms=_ms_depuis(debut),
@@ -113,5 +122,6 @@ def creer_client_llm(settings: Any, journal: JournalLLM) -> ClientLLM:
         max_retries=settings.CLAUDE_MAX_RETRIES,
         replis_serveur=settings.CLAUDE_FALLBACKS,
     )
-    ollama = OllamaProvider(settings.OLLAMA_URL, settings.OLLAMA_MODEL, settings.OLLAMA_TIMEOUT_S)
+    ollama = OllamaProvider(settings.OLLAMA_URL, settings.OLLAMA_MODEL, settings.OLLAMA_TIMEOUT_S,
+                            keep_alive=getattr(settings, "OLLAMA_KEEP_ALIVE", None))
     return ClientLLM(settings.LLM_PROVIDER, claude, ollama, journal)

@@ -17,7 +17,7 @@ modèle de données : [docs/mcd.md](docs/mcd.md) · moteur IA : [docs/ia/README.
 | `services/catalog` | 8002 | `voyara_catalog` | Activités, catégories, créneaux (réserve/libère atomiquement), offres de voyage, référentiel `aeroports`, export/recherche internes pour l'IA |
 | `services/booking` | 8003 | `voyara_booking` | Réservations (saga avec catalog), codes promo, QR, expiration des `pending` |
 | `services/payment` | 8004 | `voyara_payment` | Stripe (ou simulation), webhook signé + idempotent |
-| `services/review` | 8005 | `voyara_review` | Avis et favoris |
+| `services/review` | 8005 | `voyara_review` | Avis et favoris ; notes groupées pour l'IA (`/internal/reviews/stats/batch`) |
 | `services/notification` | 8006 | — | E-mails SMTP — interne uniquement |
 | `services/admin` | 8007 | — | BFF de l'espace admin (agrégation `asyncio.gather` + `/batch`) |
 | `services/ai` | 8008 | `voyara_ai` (pgvector, conteneur `postgres-ai` :5435) | Moteur IA (ADR-007) : routes `/api/ai/*` via le gateway, couche LLM hybride Claude / Ollama (`app/llm/`, journal `llm_appels`), client catalog (`app/clients/`), POI dont aéroports, météo |
@@ -70,6 +70,12 @@ cd frontend; npm run dev              # client :5173 + admin :5174/admin
 cd services\auth; ..\..\.venv\Scripts\python -m pytest     # backend (parcours auth)
 cd services\ai; ..\..\.venv\Scripts\python -m pytest       # moteur IA (postgres-ai démarré ; LLM, catalog et réseau simulés)
 cd services\ai; ..\..\.venv\Scripts\python scripts\essai_llm.py --provider auto --mode json   # vrai appel LLM
+cd services\ai; ..\..\.venv\Scripts\python scripts\indexer.py [--complet]     # index de recherche (catalog + postgres-ai démarrés)
+cd services\ai; ..\..\.venv\Scripts\python scripts\evaluer_recherche.py       # BM25 / vecteur / hybride → docs/ia/resultats
+cd services\ai; ..\..\.venv\Scripts\python scripts\evaluer_transport.py       # exactitude du transport (catalog réel)
+cd services\ai; ..\..\.venv\Scripts\python scripts\evaluer_reco.py            # module 3 : précision@5, ablation, Top 1 transport (--capturer-transport : catalog démarré)
+cd services\ai; ..\..\.venv\Scripts\python scripts\evaluer_reco.py --choisir-lambda   # MMR sur reco_validation.jsonl (--final : passage unique sur reco_cas, fait le 01/12/2026)
+cd services\review; ..\..\.venv\Scripts\python -m pytest   # route interne des notes (postgres démarré)
 cd services\catalog; ..\..\.venv\Scripts\python -m pytest  # export interne, tags IA, transport (postgres démarré, migrations add_tags_ia_columns + add_transport_ia appliquées)
 cd frontend; npm run test                                   # vitest (client)
 cd frontend; npm run typecheck                              # TypeScript strict (2 apps)
@@ -81,7 +87,9 @@ Guide d'installation complet pour un nouveau poste : [RUN.md](RUN.md).
 
 **Périmètre (guide v2, avenant ADR-007)** : activités, hébergements, POI (dont aéroports), météo
 **et** vols, voitures de location, transferts. Activités, hébergements et POI → index sémantique
-(étape 5) ; **le transport n'est jamais indexé** : le service ai interroge catalog **en direct**.
+(étape 5 : table `documents_index`, BM25 PostgreSQL + e5 gelé + RRF, `POST /api/ai/rechercher`) ;
+**le transport n'est jamais indexé** : le service ai interroge catalog **en direct**
+(`app/transport/`, `POST /api/ai/transport/rechercher`, cache 5 min, liste vide + avertissement en cas de panne).
 L'agent propose (lien vers la page du site), il ne réserve ni ne paie jamais.
 
 Endpoints internes de catalog pour le moteur IA (`require_internal_key`, paginés, prix en DT,
@@ -104,6 +112,14 @@ puis `add_transport_ia.py` (étape 2-bis). En dev Windows, appeler les services 
 jamais un SDK directement. `LLM_PROVIDER` = `claude` | `ollama` | `auto` ; aucune bascule sur un refus de
 sécurité ; `temperature` n'est jamais envoyée à Claude (version d'API 2026-10-21) ; chaque appel est
 journalisé dans `llm_appels`. Sans clé Anthropic, tout fonctionne avec Ollama (`qwen2.5:3b` sur un poste 8 Go).
+
+**Module 3 (étape 6)** : `POST /api/ai/recommander` (`services/ai/app/recommandation/`) — score pondéré
+explicable sans LLM, poids figés dans `app/recommandation/parametres.toml` (modifiables à l'étape 10), MMR
+(λ = 0,9 depuis le 01/12/2026, choisi sur un jeu de validation ; `parametres_etape06.toml` = copie figée λ = 0,7),
+raisons fr/en/ar par modèles de phrases ; activités et hébergements cherchés séparément (jamais avec les POI) ;
+Top 3 transport par `app/transport/classement.py` (Top 1 imposé par la priorité prix / confort). La
+reformulation des raisons par le LLM est une route séparée (`/recommander/reformuler`, délai 25 s, repli).
+Le site Next en `npm run dev` s'ouvre sur `localhost:5173` (Next 16 bloque ses ressources de dev depuis `127.0.0.1`).
 
 - **Source des étapes** : [AgentIA_Voyara/Guide_Moteur_IA_Voyara.pdf](AgentIA_Voyara/Guide_Moteur_IA_Voyara.pdf)
   (**version 2**, étapes 0 à 13 + 2-bis, un prompt par étape ; la version HTML est la v1) et la présentation

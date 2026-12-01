@@ -75,6 +75,25 @@ def test_regles_exemple_guide_2():
     ("Kairouan en décembre", {"date_debut": None}),  # mois sans jour → null
     ("budget 500 à Sfax", {"budget_montant": 500, "budget_devise": "TND"}),
     ("Hammamet, 900€ par personne, 3 amis", {"budget_devise": "EUR", "budget_base": "par_personne", "nb_voyageurs": 3}),
+    # Signalés en démo sur l'accueil (28/11/2026) : « petites enfants », abréviations « jr » / « jrs », « 5 nhar »
+    ("je besoin de vaccance a tunis;hammemet 4jours avec ma femme et deux petites enfants avec 1200dt",
+     {"destination": "Tunis", "autres_villes": ["Hammamet"], "duree_jours": 4, "nb_voyageurs": 4,
+      "nb_adultes": 2, "nb_enfants": 2, "type_voyage": "famille", "budget_montant": 1200}),
+    ("je suis avec ma femme et je besoin un petit maison pour 4jrs avec 250 dt",
+     {"duree_jours": 4, "nb_voyageurs": 2, "type_voyage": "couple", "budget_montant": 250}),
+    ("4 jr a sousse, 300dt", {"duree_jours": 4}),
+    ("4 journées à Sousse avec ma femme et mes deux petits enfants", {"duree_jours": 4, "nb_enfants": 2, "nb_voyageurs": 4}),
+    ("bech njiw mel Lyon l Djerba, 5 nhar, ena w mrti w zouz sghar, 4500 dt", {"duree_jours": 5, "nb_voyageurs": 4}),
+    ("nemchi nhar wa7ed l kairouan, 100 dt", {"duree_jours": 1, "nb_nuits": 0}),  # excursion inchangée
+    # Grand taxi demandé → transfert (seule offre avec chauffeur) et pas de location (décision du 28/11/2026)
+    ("je besoin de vaccance a tunis;hammemet 4jrs avec ma femme et deux petites enfants avec 1200dt "
+     "avec un grand taxi et jaime la plage",
+     {"besoins_transport": {"vol": "indifferent", "voiture": "non", "transfert": "oui"}, "preferences": ["plage"]}),
+    ("نحب تاكسي كبير من تونس للحمامات", {"besoins_transport": {"vol": "indifferent", "voiture": "non", "transfert": "oui"}}),
+    ("je me déplace en taxi a Tunis, 3 jours, 400 dt",  # taxi en ville : pas de transfert
+     {"besoins_transport": {"vol": "indifferent", "voiture": "non", "transfert": "indifferent"}}),
+    ("on vient de Tunis en louage, weekend Hammamet",
+     {"besoins_transport": {"vol": "non", "voiture": "indifferent", "transfert": "indifferent"}}),
 ])
 def test_regles_cas(texte, attendu):
     b = extraire(texte, REF).brut

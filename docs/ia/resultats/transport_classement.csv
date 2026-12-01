@@ -1,0 +1,21 @@
+cas,type,priorite,nb_offres,top1,top3,acceptables,conforme,regle
+T-01,vol,prix,3,1420,1420 1532 1476,1420,True,prix : l'offre (ou les offres) au prix minimal
+T-02,vol,confort,3,1420,1420 1532 1476,1420 1532 1476,True,"confort vol : moins d'escales, puis horaires corrects, puis durée ≤ la plus courte + 20 min"
+T-03,vol,equilibre,3,1420,1420 1532 1476,1420,True,"équilibre : offres non dominées (prix, durée, escales, horaires), prix ≤ 1,5 × minimum"
+T-04,vol,prix,3,1429,1429 1541 1485,1429,True,prix : l'offre (ou les offres) au prix minimal
+T-05,vol,confort,3,1541,1541 1485 1429,1541 1485,True,"confort vol : moins d'escales, puis horaires corrects, puis durée ≤ la plus courte + 20 min"
+T-06,vol,prix,2,1780,1780 1638+1534,1780,True,prix : l'offre (ou les offres) au prix minimal
+T-07,vol,confort,2,1780,1780 1638+1534,1780,True,"confort vol : moins d'escales, puis horaires corrects, puis durée ≤ la plus courte + 20 min"
+T-08,vol,equilibre,2,1782,1782 1646+1538,1782,True,"équilibre : offres non dominées (prix, durée, escales, horaires), prix ≤ 1,5 × minimum"
+T-09,vol,prix,3,1638,1638 1780+1535 1639,1638,True,prix : l'offre (ou les offres) au prix minimal
+T-10,vol,confort,3,1638,1638 1639 1780+1535,1638 1639,True,"confort vol : moins d'escales, puis horaires corrects, puis durée ≤ la plus courte + 20 min"
+T-11,vol,equilibre,2,1738,1738 1739,1738,True,"équilibre : offres non dominées (prix, durée, escales, horaires), prix ≤ 1,5 × minimum"
+T-12,vol,confort,3,1546,1546 1490 1434,1546 1490 1434,True,"confort vol : moins d'escales, puis horaires corrects, puis durée ≤ la plus courte + 20 min"
+T-13,voiture,prix,6,10,10 11 12,10,True,prix : l'offre (ou les offres) au prix minimal
+T-14,voiture,confort,6,13,13 14 12,13,True,"confort voiture : boîte automatique, puis catégorie (van/SUV d'abord avec des enfants ou à 5+)"
+T-15,voiture,equilibre,6,10,10 11 12,10,True,"équilibre : offres non dominées (prix, durée, escales, horaires), prix ≤ 1,5 × minimum"
+T-16,voiture,confort,6,5,5 4 3,5,True,"confort voiture : boîte automatique, puis catégorie (van/SUV d'abord avec des enfants ou à 5+)"
+T-17,voiture,confort,3,35,35 34 33,35,True,"confort voiture : boîte automatique, puis catégorie (van/SUV d'abord avec des enfants ou à 5+)"
+T-18,transfert,prix,7,1,1 7 2,1,True,prix : l'offre (ou les offres) au prix minimal
+T-19,transfert,confort,7,4,4 1 7,4,True,confort transfert : véhicule van > berline > minibus > taxi
+T-20,transfert,equilibre,5,9,9 10 11,9,True,"équilibre : offres non dominées (prix, durée, escales, horaires), prix ≤ 1,5 × minimum"

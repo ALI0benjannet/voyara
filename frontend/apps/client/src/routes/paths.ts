@@ -18,6 +18,8 @@ export const paths = {
   forbidden: "/403",
   /** TEMPORAIRE : démonstration de la validation Deep Learning. */
   dlTest: "/dl-test",
+  /** TEMPORAIRE : démonstration de la validation LLM (module 1 : règles, Ollama seul, hybride). */
+  llmTest: "/llm-test",
   admin: {
     root: "/admin",
     dashboard: "/admin/dashboard",

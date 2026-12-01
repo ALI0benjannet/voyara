@@ -266,6 +266,10 @@ erDiagram
 
 > `FAVORITES` : contrainte d'unicité `(user_id, activity_id)` — un favori par
 > utilisateur et par activité.
+>
+> Étape 6 (moteur IA, module 3) : aucune table ajoutée ; la moyenne et le nombre d'avis par activité sont
+> lus par le service `ai` via `GET /internal/reviews/stats/batch?ids=` (100 ids au plus, un seul appel).
+> Au 30/11/2026, la table `reviews` est vide : le critère « note » de la recommandation reste inactif.
 
 ## 5 bis. Base `voyara_ai` — moteur IA (conteneur `postgres-ai`, port 5435)
 
@@ -310,7 +314,7 @@ erDiagram
         string provider "claude | ollama"
         string modele
         string usage "essai, nlu, agent..."
-        string statut "succes | erreur | refus | bascule"
+        string statut "succes | erreur | refus | bascule | delai"
         int tokens_entree
         int tokens_sortie
         int latence_ms
@@ -318,12 +322,80 @@ erDiagram
         text erreur "classe + message tronque, nullable"
         int appel_parent_id "index : tentative precedente (bascule)"
     }
+    DOCUMENTS_INDEX {
+        int id PK
+        string source "activite | hebergement | poi (jamais le transport) ; unique (source, source_id)"
+        int source_id "id chez le proprietaire (catalog ou pois), sans FK"
+        string type "categorie, type d'hebergement ou de POI, nullable"
+        string ville "l'une des 29 villes, nullable ; index (source, ville)"
+        float latitude "nullable"
+        float longitude "nullable"
+        float prix "DT : prix, prix_nuit ou prix_moyen, nullable"
+        string titre
+        string titre_en "nullable"
+        string titre_ar "nullable"
+        text texte_indexe "titre + description + tags, fr puis en et ar"
+        text texte_fts "texte_indexe normalise (arabe, apostrophes)"
+        tsvector tsv "genere : to_tsvector('voyara_simple', texte_fts) ; index GIN (BM25)"
+        text texte_embedding "bloc fr + titres en/ar, encode par e5"
+        vector embedding "vector(768), index HNSW cosinus"
+        string modele_embedding "ex. multilingual-e5-base-bf16"
+        string empreinte "sha256(modele + texte_embedding) : reindexation incrementale"
+        json attributs "themes, public, niveau_marche, etoiles, capacite, osm..."
+        datetime maj_le
+    }
+    CONVERSATIONS {
+        uuid id PK "UUID : relue par l'API sans etre devinable"
+        int utilisateur_id "compte auth, sans FK, nullable ; index"
+        string langue "fr | en | ar"
+        datetime cree_le
+        datetime maj_le
+    }
+    MESSAGES {
+        int id PK
+        uuid conversation_id FK "index (conversation_id, id)"
+        string role "utilisateur | assistant | outil"
+        text contenu
+        string outil_nom "nullable"
+        json donnees "resume du resultat d'outil, nullable"
+        datetime cree_le
+    }
+    ITINERAIRES_VERSIONS {
+        int id PK
+        uuid conversation_id FK "unique (conversation_id, numero_version)"
+        int numero_version "1, 2, 3... jamais modifiee"
+        json itineraire "contrat O1 : Itineraire"
+        json contexte "candidats + composantes, Top-3 transport, choix imposes, exclus"
+        string origine "construction | modification"
+        text consigne "nullable"
+        json changements "difference avec la version precedente, nullable"
+        datetime cree_le
+    }
+    CONVERSATIONS ||--o{ MESSAGES : contient
+    CONVERSATIONS ||--o{ ITINERAIRES_VERSIONS : versionne
 ```
 
 `llm_appels` (étape 3) : une ligne par tentative d'appel LLM. Ni prompt, ni réponse, ni clé :
 seulement des métadonnées de coût, de latence et de fiabilité. Une bascule Claude → Ollama donne
-deux lignes chaînées par `appel_parent_id`. L'extension `vector` (pgvector) est activée dans
-`voyara_ai` au démarrage du service ; les tables d'embeddings arrivent à l'étape 5.
+deux lignes chaînées par `appel_parent_id`. Un appel coupé par le délai de l'appelant (route NLU,
+25 s) est journalisé avec `statut = delai` (pistes NLU, 28/11/2026). L'extension `vector` (pgvector) est activée dans
+`voyara_ai` au démarrage du service.
+
+`conversations`, `messages`, `itineraires_versions` (étape 8, module 6, lot A2) : mémoire de l'agent.
+Une conversation a un identifiant **UUID**, car elle sera relue par `GET /api/ai/agent/conversations/{id}`
+avec une authentification facultative (lot A3) ; si elle est liée à un compte (`utilisateur_id`, entier
+sans FK), elle n'est rendue qu'à ce compte. Les clés étrangères sont internes à `voyara_ai` (suppression
+en cascade). Chaque modification de l'itinéraire enregistre la **version suivante** à partir de la
+dernière ; les anciennes ne sont jamais modifiées. `contexte` garde les candidats avec leurs composantes
+de score (étape 6) et les options de transport, pour replanifier et justifier sans changer le contrat
+`Itineraire` ; `changements` est la différence exacte avec la version précédente.
+
+`documents_index` (étape 5, module 2) : index de la recherche hybride. Copie **dérivée** des activités
+publiées et des hébergements actifs (lus via `/internal/activities/export` et `/internal/stays/export`)
+et des POI de `pois` (doublons OSM fusionnés à 200 m). Les vols, voitures et transferts n'y entrent
+jamais : ils sont cherchés en direct dans catalog. La table se reconstruit entièrement avec
+`scripts/indexer.py --complet` ; aucune donnée n'y est saisie à la main. Le démarrage du service crée
+aussi l'extension `unaccent` et la configuration plein texte `voyara_simple` (`simple` + `unaccent`).
 
 ## 6. Vue d'ensemble — relations inter-services (logiques, sans FK)
 

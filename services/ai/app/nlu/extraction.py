@@ -104,8 +104,10 @@ def garder_voyageurs_du_llm(llm: dict[str, Any], texte_norm: str) -> dict[str, i
 
 
 def fusionner(regles: ResultatRegles, llm: dict[str, Any], texte: str, transport: bool = False,
-              garde_voyageurs: bool = True) -> dict[str, Any]:
-    """Champ par champ : règle sûre > LLM > règle non sûre. `transport=True` : variante v2."""
+              garde_voyageurs: bool = True, priorite_regles: bool = False) -> dict[str, Any]:
+    """Champ par champ : règle sûre > LLM > règle non sûre. `transport=True` : variante v2.
+    `priorite_regles=True` (variante B, pistes NLU) : `type_voyage` et `niveau_marche_max` viennent
+    des règles seules, le LLM n'y écrit jamais (pas même quand les règles n'ont rien trouvé)."""
     brut = copy.deepcopy(regles.brut)
     surs = regles.surs
     if brut.get("hors_sujet"):
@@ -121,7 +123,7 @@ def fusionner(regles: ResultatRegles, llm: dict[str, Any], texte: str, transport
         else:
             for cle in ("nb_voyageurs", "nb_adultes", "nb_enfants"):
                 brut[cle] = n.entier_ou_none(llm.get(cle))
-    if "type_voyage" not in surs and llm.get("type_voyage") in jeu_nlu.TYPES_VOYAGE:
+    if not priorite_regles and "type_voyage" not in surs and llm.get("type_voyage") in jeu_nlu.TYPES_VOYAGE:
         brut["type_voyage"] = llm["type_voyage"]
     if "preferences" not in surs and isinstance(llm.get("preferences"), list):
         brut["preferences"] = [p for p in llm["preferences"] if p in jeu_nlu.THEMES]
@@ -135,8 +137,9 @@ def fusionner(regles: ResultatRegles, llm: dict[str, Any], texte: str, transport
     brut["activites_souhaitees"] = activites
 
     if "contraintes" not in surs:
-        niveau = n.entier_ou_none(llm.get("niveau_marche_max"))
-        brut["contraintes"]["niveau_marche_max"] = niveau if niveau in (1, 2, 3) else None
+        if not priorite_regles:
+            niveau = n.entier_ou_none(llm.get("niveau_marche_max"))
+            brut["contraintes"]["niveau_marche_max"] = niveau if niveau in (1, 2, 3) else None
         brut["contraintes"]["mobilite_reduite"] = True if n.booleen_ou_none(llm.get("mobilite_reduite")) else None
     if transport:
         _fusionner_transport(brut, llm, texte_norm)
@@ -229,9 +232,11 @@ async def _appeler_llm(client_llm: Any, texte: str, complet: bool, delai_s: floa
 
 async def comprendre(texte: str, date_reference: date, client_llm: Any | None = None,
                      methode: str = "hybride", delai_s: float | None = None,
-                     transport_llm: bool = False, garde_voyageurs: bool = True) -> ReponseComprendre:
+                     transport_llm: bool = False, garde_voyageurs: bool = True,
+                     priorite_regles: bool = False) -> ReponseComprendre:
     """Texte libre → `ReponseComprendre`. Ne lève pas : toute panne du LLM finit sur les règles.
-    `transport_llm=True` : variante hybride v2 (ablation de l'évaluation, pas utilisée par la route)."""
+    `transport_llm=True` : variante hybride v2 (ablation de l'évaluation, pas utilisée par la route).
+    `priorite_regles=True` : variante B (type de voyage et niveau de marche par les règles seules)."""
     if methode not in METHODES:
         raise ValueError(f"méthode inconnue : {methode!r}")
     debut = time.perf_counter()
@@ -246,7 +251,8 @@ async def comprendre(texte: str, date_reference: date, client_llm: Any | None = 
                 brut = depuis_llm_complet(reponse.donnees, date_reference)
                 brut["langue"] = brut["langue"] if brut["langue"] in jeu_nlu.LANGUES else regles.brut["langue"]
             else:
-                brut = fusionner(regles, reponse.donnees, texte, transport=v2, garde_voyageurs=garde_voyageurs)
+                brut = fusionner(regles, reponse.donnees, texte, transport=v2, garde_voyageurs=garde_voyageurs,
+                                 priorite_regles=priorite_regles)
             provider, methode_eff = reponse.provider, methode
         except LLMRefus:
             # Un refus de sécurité n'est jamais contourné : la demande est traitée comme hors sujet.

@@ -1,0 +1,105 @@
+# Paramètres du module 3 (recommandation, étape 6).
+# Valeurs FIGÉES le 30/11/2026 (λ du MMR : 01/12/2026, voir [mmr]), AVANT toute mesure sur data/eval/reco_cas.jsonl : elles ne sont
+# pas réglées sur le jeu d'évaluation. Modifiables à l'étape 10 (back-office) : même schéma que
+# `app/recommandation/parametres.py`, fichier choisi par RECO_PARAMETRES_FICHIER.
+# Un poids à 0 désactive un critère (c'est ainsi que l'ablation est calculée).
+
+version = "2026-12-01"
+
+[poids_activites]
+pertinence = 0.30   # signal principal, mesuré à l'étape 5 (nDCG@10 activités 0,81)
+themes = 0.15       # préférences explicites du voyageur
+prix = 0.15         # budget restant, contrainte forte du voyageur
+public = 0.10       # famille, couple, solo, groupe
+marche = 0.10       # niveau de marche ↔ contraintes (tags non validés : pénalité, pas d'exclusion)
+distance = 0.08     # temps de trajet sur place
+moment = 0.04       # moment idéal ↔ horaires demandés
+meteo = 0.04        # pluie ↔ intérieur / extérieur
+note = 0.04         # notes des voyageurs (inactif tant qu'aucun avis n'existe)
+
+[poids_hebergements]
+pertinence = 0.35
+prix = 0.25
+profil = 0.20       # équipements ↔ type de voyage
+distance = 0.10     # distance au centre de la ville
+etoiles = 0.10
+
+[budget]
+# Répartition du budget restant (après transport) en attendant le solveur de l'étape 7.
+part_hebergement = 0.45
+part_repas = 0.25
+part_activites = 0.25
+part_deplacements = 0.05
+activites_par_jour = 2
+# Taux indicatifs (DT pour 1 unité), signalés par un avertissement quand ils servent.
+taux_change = { TND = 1.0, EUR = 3.4, USD = 3.1, GBP = 4.0 }
+
+[criteres]
+distance_echelle_km = 5.0     # c = 1 / (1 + d / échelle)
+marche_penalite = 0.1         # valeur du critère quand le niveau dépasse le maximum demandé
+note_lissage_m = 5            # lissage bayésien : (v·R + m·C) / (v + m)
+note_moyenne_a_priori = 4.0   # C quand aucun avis n'existe parmi les candidats
+pluie_mm = 1.0                # jour de pluie : précipitations ≥ 1 mm ou code WMO ≥ 51
+pluie_code_wmo = 51
+plage_temp_min = 20.0         # plage / nautique en extérieur moins conseillés sous 20 °C (max moyen)
+mise_en_garde_seuil = 0.3     # composante faible → phrase de mise en garde
+
+[mmr]
+# 0,9 depuis le 01/12/2026 (sous-tâche ia/etape-06-mmr) : retenu sur reco_validation.jsonl par le critère fixé
+# avant la mesure (meilleure P@5, à 0,04 près la plus diversifiée) ; 0,7 à l'étape 6 (parametres_etape06.toml).
+lambda = 0.9
+poids_themes = 0.4
+poids_categorie = 0.3
+poids_proximite = 0.3
+proximite_km = 1.0
+
+[recherche]
+candidats = 50
+
+[transport]
+nb_options = 3
+heure_depart_min = 6        # un départ avant 6 h est pénalisé
+heure_arrivee_max = 22      # une arrivée après 22 h est pénalisée
+heure_retour_min = 9        # vol retour : départ avant 9 h pénalisé (journée perdue à se lever tôt)
+# Poids par type et par priorité du voyageur (prix | equilibre | confort). Le Top 1 respecte
+# toujours la priorité : prix → l'offre la moins chère ; confort → la meilleure composante confort
+# (vol : escales, durée, horaires ; voiture et transfert : véhicule et place).
+[transport.vol.prix]
+prix = 0.60
+duree = 0.15
+escales = 0.10
+horaires = 0.15
+[transport.vol.equilibre]
+prix = 0.40
+duree = 0.20
+escales = 0.20
+horaires = 0.20
+[transport.vol.confort]
+prix = 0.15
+duree = 0.25
+escales = 0.30
+horaires = 0.30
+[transport.voiture.prix]
+prix = 0.70
+confort = 0.15
+lieu = 0.15
+[transport.voiture.equilibre]
+prix = 0.45
+confort = 0.30
+lieu = 0.25
+[transport.voiture.confort]
+prix = 0.15
+confort = 0.55
+lieu = 0.30
+[transport.transfert.prix]
+prix = 0.70
+duree = 0.15
+confort = 0.15
+[transport.transfert.equilibre]
+prix = 0.45
+duree = 0.25
+confort = 0.30
+[transport.transfert.confort]
+prix = 0.15
+duree = 0.30
+confort = 0.55

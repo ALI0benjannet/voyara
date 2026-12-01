@@ -39,11 +39,15 @@ class OllamaProvider(LLMProvider):
         modele: str,
         timeout_s: float = 180.0,
         transport: httpx.AsyncBaseTransport | None = None,
+        keep_alive: str | None = None,
     ):
         self.url = url.rstrip("/")
         self._modele = modele
         self.timeout_s = timeout_s
         self.transport = transport  # httpx.MockTransport dans les tests
+        # Durée pendant laquelle Ollama garde le modèle en mémoire après un appel (« 30m »).
+        # Envoyée à chaque appel : sinon la requête suivante remet le défaut d'Ollama (5 min).
+        self.keep_alive = keep_alive
 
     @property
     def modele(self) -> str:
@@ -69,6 +73,8 @@ class OllamaProvider(LLMProvider):
             "stream": False,
             "options": options,
         }
+        if self.keep_alive:
+            requete["keep_alive"] = self.keep_alive
         if schema_sortie:
             requete["format"] = schema_sortie
         if outils:
