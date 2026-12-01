@@ -19,6 +19,8 @@ from voyara_common.exceptions import register_exception_handlers
 from voyara_common.limiter import limiter, rate_limit_exceeded_handler
 from voyara_common.logging import setup_logging
 
+from app.agent.planification import SourceCandidatsReelle
+from app.agent.simulation import PlanificateurSimule
 from app.clients.catalog import ClientCatalog
 from app.config import settings
 from app.database import Base, SessionLocal, engine
@@ -74,6 +76,10 @@ async def lifespan(app: FastAPI):
     app.state.recommandation = Recommandeur(
         app.state.recherche, lire_parametres(settings.RECO_PARAMETRES_FICHIER), app.state.transport,
         ClientReview(settings.REVIEW_SERVICE_URL, settings.REVIEW_TIMEOUT_S), SessionLocal)
+    # Module 6 (étape 8, lot A2) : candidats des étapes 5 et 6 pour les modifications de l'agent, et
+    # planificateur simulé en attendant le solveur CP-SAT (lot O2), signalé dans chaque itinéraire.
+    app.state.source_candidats = SourceCandidatsReelle(app.state.recommandation, SessionLocal)
+    app.state.planificateur = PlanificateurSimule()
     if settings.RECHERCHE_PRECHAUFFAGE:
         app.state.encodeur.prechauffer()  # thread : le démarrage ne l'attend pas
     logger.info("Fournisseur LLM : %s (clé Claude %s)", settings.LLM_PROVIDER,

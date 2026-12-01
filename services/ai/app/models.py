@@ -3,15 +3,17 @@
 Étape 1 : points d'intérêt OpenStreetMap et cache météo Open-Meteo.
 Étape 3 : journal des appels LLM (`llm_appels`).
 Étape 5 : index de recherche hybride (`documents_index`, pgvector + plein texte).
+Étape 8 (lot A2) : mémoire de l'agent (`conversations`, `messages`, `itineraires_versions`).
 Aucune référence SQL vers les autres services (database-per-service) : une
 activité du catalogue n'est jamais jointe à un POI, le rapprochement se fait
 par coordonnées GPS côté moteur.
 """
 
+import uuid
 from datetime import date, datetime
 
-from sqlalchemy import (JSON, Computed, Date, DateTime, Float, Index, Integer, String, Text, UniqueConstraint,
-                        func)
+from sqlalchemy import (JSON, Computed, Date, DateTime, Float, ForeignKey, Index, Integer, String, Text,
+                        UniqueConstraint, Uuid, func)
 from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -136,3 +138,63 @@ class DocumentIndex(Base):
     # Attributs pour les modules suivants (thèmes, public, niveau de marche, étoiles, capacité...)
     attributs: Mapped[dict] = mapped_column(JSON, default=dict)
     maj_le: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+# --- Étape 8 : mémoire de l'agent (module 6, lot A2) ----------------------------
+
+ROLES_MESSAGE = ("utilisateur", "assistant", "outil")
+ORIGINES_VERSION = ("construction", "modification")
+
+
+class Conversation(Base):
+    """Une conversation avec l'agent. L'identifiant est un UUID : la conversation sera relue par
+    `GET /api/ai/agent/conversations/{id}` avec une authentification facultative (lot A3), un entier
+    se devinerait. `utilisateur_id` est l'id du compte (service auth) : un simple entier, sans FK."""
+
+    __tablename__ = "conversations"
+    __table_args__ = (Index("ix_conversations_utilisateur", "utilisateur_id"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    utilisateur_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    langue: Mapped[str] = mapped_column(String(5), default="fr")  # fr | en | ar
+    cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    maj_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(),
+                                             onupdate=func.now())
+
+
+class Message(Base):
+    """Un message de la conversation : voyageur, agent, ou résultat d'outil (résumé)."""
+
+    __tablename__ = "messages"
+    __table_args__ = (Index("ix_messages_conversation_id_id", "conversation_id", "id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # Clé étrangère interne à `voyara_ai` (même service) : autorisée par database-per-service.
+    conversation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("conversations.id", ondelete="CASCADE"))
+    role: Mapped[str] = mapped_column(String(20))  # voir ROLES_MESSAGE
+    contenu: Mapped[str] = mapped_column(Text, default="")
+    outil_nom: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    donnees: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
+    cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ItineraireVersion(Base):
+    """Une version de l'itinéraire d'une conversation. Une modification crée toujours la version
+    suivante à partir de la dernière : les anciennes restent consultables, jamais modifiées.
+
+    `itineraire` est le JSON du contrat O1 (`Itineraire`). `contexte` garde ce qu'il faut pour
+    replanifier et justifier sans changer ce contrat : candidats avec leurs composantes de score
+    (étape 6), Top-3 de chaque transport, choix imposés, activités écartées."""
+
+    __tablename__ = "itineraires_versions"
+    __table_args__ = (UniqueConstraint("conversation_id", "numero_version", name="uq_itineraire_version"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    conversation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("conversations.id", ondelete="CASCADE"))
+    numero_version: Mapped[int] = mapped_column(Integer)
+    itineraire: Mapped[dict] = mapped_column(JSON)
+    contexte: Mapped[dict] = mapped_column(JSON, default=dict)
+    origine: Mapped[str] = mapped_column(String(20))  # voir ORIGINES_VERSION
+    consigne: Mapped[str | None] = mapped_column(Text, nullable=True)
+    changements: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
+    cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

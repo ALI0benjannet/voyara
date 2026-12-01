@@ -39,15 +39,20 @@ async def rechercher_transport(
     telles quelles, avec le lien de la page du site : l'agent propose, il ne réserve jamais.
 
     Catalog injoignable, lent ou lieu inconnu : liste vide et avertissement, jamais d'offre inventée."""
+    reponse = await executer_transport(request.app.state.transport, db, corps)
+    logger.info("Transport : %d recherche(s), statuts=%s, latence=%d ms, utilisateur=%s", len(reponse.recherches),
+                [r.statut for r in reponse.recherches], reponse.latence_ms, identite.user_id if identite else "anonyme")
+    return reponse
+
+
+async def executer_transport(service, db: Session, corps: RequeteTransport) -> ReponseTransport:
+    """Logique de la route, partagée avec l'outil `rechercher_transport` de l'agent (étape 8)."""
     debut = time.perf_counter()
     recherches, manquants, avertissements = [], [], []
     if corps.demande is not None:
         recherches, manquants, avertissements = deriver_recherches(corps.demande, aeroports_connus(db),
                                                                    corps.types)
     recherches += recherches_explicites(corps)
-    resultats = await request.app.state.transport.executer(recherches, corps.nb_offres)
-    reponse = ReponseTransport(recherches=resultats, champs_manquants=manquants, avertissements=avertissements,
-                               latence_ms=round((time.perf_counter() - debut) * 1000))
-    logger.info("Transport : %d recherche(s), statuts=%s, latence=%d ms, utilisateur=%s", len(resultats),
-                [r.statut for r in resultats], reponse.latence_ms, identite.user_id if identite else "anonyme")
-    return reponse
+    resultats = await service.executer(recherches, corps.nb_offres)
+    return ReponseTransport(recherches=resultats, champs_manquants=manquants, avertissements=avertissements,
+                            latence_ms=round((time.perf_counter() - debut) * 1000))
