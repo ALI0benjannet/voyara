@@ -90,6 +90,17 @@ class Settings(CommonSettings):
     LLM_TEST_DELAI_OLLAMA_S: float = 240.0
     LLM_TEST_DELAI_PRECHAUFFAGE_S: float = 300.0
 
+    # --- Modules 4 et 5, itinéraire et budget (étape 7) ---------------------
+    # Valeurs indicatives en DT, à ajuster dans .env ; jamais en dur dans le calcul.
+    # Repas sans prix_moyen connu sur le POI (cas le plus courant) : forfait par personne et par repas.
+    ITINERAIRE_REPAS_FORFAIT_DT: float = 25.0
+    # Carburant de la voiture de location : prix du litre × consommation moyenne.
+    ITINERAIRE_CARBURANT_PRIX_LITRE_DT: float = 2.525
+    ITINERAIRE_VOITURE_CONSO_L_100KM: float = 7.0
+    # Déplacements sur place sans voiture : taxi au kilomètre, un véhicule par N voyageurs.
+    ITINERAIRE_TAXI_DT_PAR_KM: float = 0.9
+    ITINERAIRE_TAXI_PLACES: int = 4
+
     @property
     def DATABASE_URL(self) -> str:
         return build_postgres_url(
