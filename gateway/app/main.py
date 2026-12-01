@@ -13,7 +13,7 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
 from app.config import settings
 
@@ -136,6 +136,58 @@ async def index():
     }
 
 
+def _en_flux(path: str) -> bool:
+    """Route dont la réponse est relayée morceau par morceau (SSE de l'agent)."""
+    return any(path == p or path.startswith(p + "/") for p in settings.PROXY_PREFIXES_FLUX)
+
+
+def _indisponible(service_name: str) -> JSONResponse:
+    return JSONResponse(
+        status_code=503,
+        content={
+            "success": False,
+            "detail": f"Le service '{service_name}' est momentanément indisponible",
+        },
+    )
+
+
+async def _relayer_en_flux(request: Request, url: str, headers: dict[str, str], body: bytes,
+                           service_name: str, full_path: str) -> Response:
+    """Relaie la réponse morceau par morceau, sans la mettre en tampon, avec un délai propre :
+    `PROXY_FLUX_DELAI_LECTURE_S` entre deux morceaux et `PROXY_FLUX_DUREE_MAX_S` au total."""
+    client: httpx.AsyncClient = request.app.state.client
+    amont = client.build_request(
+        request.method, url, params=request.url.query, content=body, headers=headers,
+        timeout=httpx.Timeout(settings.PROXY_FLUX_DELAI_LECTURE_S, connect=5.0),
+    )
+    debut = time.perf_counter()
+    try:
+        reponse = await client.send(amont, stream=True)
+    except httpx.HTTPError:
+        logger.exception("Service '%s' injoignable (%s)", service_name, url)
+        return _indisponible(service_name)
+
+    async def corps():
+        try:
+            async for morceau in reponse.aiter_raw():
+                yield morceau
+                if time.perf_counter() - debut > settings.PROXY_FLUX_DUREE_MAX_S:
+                    logger.warning("Flux %s coupé après %.0f s", full_path, settings.PROXY_FLUX_DUREE_MAX_S)
+                    break
+        except httpx.HTTPError:
+            logger.warning("Flux %s interrompu par le service '%s'", full_path, service_name)
+        finally:
+            await reponse.aclose()
+            logger.info("%s %s -> %s [%s] (flux, %.1f ms)", request.method, full_path, reponse.status_code,
+                        service_name, (time.perf_counter() - debut) * 1000)
+
+    entetes = {k: v for k, v in reponse.headers.items() if k.lower() not in HOP_BY_HOP}
+    if not any(k.lower() == "x-accel-buffering" for k in entetes):
+        entetes["X-Accel-Buffering"] = "no"  # nginx : ne pas mettre en tampon
+    return StreamingResponse(corps(), status_code=reponse.status_code, headers=entetes,
+                             media_type=reponse.headers.get("content-type"))
+
+
 def _resolve(path: str) -> tuple[str, str] | None:
     for prefix, upstream, name in ROUTES:
         if path == prefix or path.startswith(prefix + "/"):
@@ -173,6 +225,9 @@ async def proxy(path: str, request: Request):
     headers["x-forwarded-proto"] = request.url.scheme
 
     body = await request.body()
+    if _en_flux(full_path):
+        return await _relayer_en_flux(request, url, headers, body, service_name, full_path)
+
     start = time.perf_counter()
     try:
         upstream_resp = await request.app.state.client.request(
@@ -184,13 +239,7 @@ async def proxy(path: str, request: Request):
         )
     except httpx.HTTPError:
         logger.exception("Service '%s' injoignable (%s)", service_name, url)
-        return JSONResponse(
-            status_code=503,
-            content={
-                "success": False,
-                "detail": f"Le service '{service_name}' est momentanément indisponible",
-            },
-        )
+        return _indisponible(service_name)
 
     duration = (time.perf_counter() - start) * 1000
     logger.info(

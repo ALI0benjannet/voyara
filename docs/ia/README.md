@@ -194,3 +194,4 @@ de PFE (étape 13).
 | 7 · Lot O1 : contrat de l'itinéraire, budget ventilé, solution assouplie (rapport partiel) | [etape-07-o1-modeles-budget.md](rapports/etape-07-o1-modeles-budget.md) |
 | 8 · Lot A1 (partie 1) : contrat des outils de l'agent | [etape-08-a1-contrat-outils.md](rapports/etape-08-a1-contrat-outils.md) |
 | 8 · Lot A2 : mémoire, modifications incrémentales et justifications (rapport partiel) | [etape-08-module6-agent-A2.md](rapports/etape-08-module6-agent-A2.md) |
+| 8 · Lot A3 : conversation avec l'agent en streaming (SSE) et relais en flux du gateway (rapport partiel) | [etape-08-module6-agent-A3.md](rapports/etape-08-module6-agent-A3.md) |
