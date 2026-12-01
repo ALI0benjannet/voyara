@@ -658,6 +658,18 @@ lui-même arrive à l'étape 3 de la phase « Moteur IA » ([plan.md](plan.md)).
     `app/transport/` appelle les routes 2-bis en direct (délai 8 s par recherche, cache 5 min,
     liste vide + avertissement si catalog est indisponible ou le lieu inconnu, post-contrôle des filtres).
     Mesures : [rapport de l'étape 5](ia/rapports/etape-05-module2-recherche-semantique.md).
+  - *Réalisation (étape 6, module 3)* : `POST /api/ai/recommander` — candidats de la recherche de l'étape 5
+    (activités et hébergements séparément, jamais mêlés aux POI), score pondéré explicable de 9 critères
+    pour les activités et 5 pour les hébergements, chacun dans [0, 1] ou « non applicable » (retiré de la
+    moyenne), poids **dans un fichier TOML** (`app/recommandation/parametres.toml`, au lieu de la table
+    `parametres_ia` du guide ; même schéma, prévu pour l'étape 10), diversité MMR, raisons fr/en/ar par
+    modèles de phrases, sans LLM. Filtres durs limités aux faits du catalogue (capacité, « adultes
+    uniquement » avec des enfants, mobilité réduite + marche 3). Données externes : review par la nouvelle
+    route **`/internal/reviews/stats/batch`** (un appel groupé, délai 2 s, critère ignoré si panne),
+    météo lue dans `meteo_cache` sans attendre Open-Meteo (rafraîchissement en arrière-plan), transport
+    en direct (étape 5) classé par `app/transport/classement.py` (Top 3, Top 1 imposé par la priorité).
+    Reformulation des raisons par le LLM sur une route séparée (`/recommander/reformuler`, délai 25 s,
+    rejet si un nombre change). Mesures : [rapport de l'étape 6](ia/rapports/etape-06-module3-recommandation.md).
   - \+ isolation des pannes et des coûts : si `ai` tombe, réservation et paiement continuent ;
     database-per-service respecté ; le moteur s'évalue et se teste isolément ; comparaison
     Claude / Ollama chiffrable sur le même jeu de test ; démo possible hors-ligne.

@@ -66,6 +66,8 @@ export interface ResultatComprendre {
     question_clarification: string | null;
     champs_manquants: string[];
     avertissements: string[];
+    /** DemandeVoyage complète (envoyée telle quelle à la recommandation). */
+    demande: Attendu;
   };
   predit: Attendu;
   repli: boolean;
@@ -110,26 +112,6 @@ export interface ResultatsNlu {
 }
 
 export type EtatOllama = "pret" | "chargement" | "erreur" | "injoignable" | "indisponible";
-
-export interface ActivitePropose {
-  rang: number;
-  titre: string;
-  ville: string | null;
-  categorie: string | null;
-  score: number;
-}
-
-export interface ReponseActivites {
-  requete: string;
-  villes: string[];
-  methodes: Partial<Record<"tfidf" | "e5_gele", {
-    disponible: boolean;
-    en_chargement?: boolean;
-    erreur?: boolean;
-    latence_ms?: number;
-    resultats: ActivitePropose[];
-  }>>;
-}
 
 /** Champs que la page laisse corriger (même liste que `DemandeEditable` côté serveur). */
 export interface DemandeEditable {
@@ -218,13 +200,6 @@ export function useEtatTache(initiale: VueTache | null) {
     initialData: initiale ?? undefined,
     refetchInterval: (q) => (estFinie(q.state.data) ? false : INTERVALLE_SONDAGE_MS),
     retry: 1,
-  });
-}
-
-export function useActivitesLlm() {
-  return useMutation({
-    mutationFn: (demande: DemandeEditable) =>
-      api.post<ReponseActivites>(endpoints.ai.llm.activites, demande, { timeout: 120_000 }).then((r) => r.data),
   });
 }
 

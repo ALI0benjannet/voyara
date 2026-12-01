@@ -56,6 +56,9 @@ export const endpoints = {
   /** Moteur IA (service ai, ADR-007) : préfixe /api/ai, hors /api/v1. */
   ai: {
     comprendre: "/api/ai/comprendre",
+    /** Module 3 (étape 6) : recommandation explicable et reformulation facultative des raisons. */
+    recommander: "/api/ai/recommander",
+    reformuler: "/api/ai/recommander/reformuler",
     /** Démonstration temporaire de la validation Deep Learning (page « DL test »), sans LLM. */
     dl: {
       resultats: "/api/ai/dl/resultats",
@@ -72,7 +75,6 @@ export const endpoints = {
       prechauffer: "/api/ai/llm/prechauffer",
       comprendre: "/api/ai/llm/comprendre",
       tache: (id: string) => `/api/ai/llm/comprendre/${encodeURIComponent(id)}`,
-      activites: "/api/ai/llm/activites",
       signaler: "/api/ai/llm/signaler",
     },
   },

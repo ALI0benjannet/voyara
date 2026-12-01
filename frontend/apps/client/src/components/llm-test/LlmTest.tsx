@@ -8,7 +8,6 @@ import { cn } from "@voyara/ui/lib/utils";
 import {
   CHAMPS_NLU,
   cleErreurLlm,
-  demandeEditable,
   estVide,
   METHODES_LLM,
   useExemplesLlm,
@@ -22,8 +21,8 @@ import {
 } from "@/features/llm-test/api";
 import { useHydratedTranslation } from "@/features/i18n/use-hydrated-language";
 
-import { ActivitesApercu } from "./ActivitesApercu";
 import { Colonne, formaterValeur } from "./Colonne";
+import { Recommandation } from "./Recommandation";
 import { ResultatsMesures } from "./ResultatsMesures";
 import { Signalement } from "./Signalement";
 
@@ -91,17 +90,18 @@ export function LlmTest() {
     return r;
   }, [finies]);
 
-  // Activités : demande comprise par l'hybride, ou par les règles si l'hybride a échoué.
+  // Recommandation (étape 6) : DemandeVoyage complète comprise par l'hybride, ou par les règles si
+  // l'hybride a échoué.
   const hybrideFini = !!finies.hybride || !!erreurs.hybride;
   const sourceActivites: MethodeLlm | null = resultats.hybride ? "hybride" : hybrideFini && resultats.regles ? "regles" : null;
   const demandeActivites = useMemo(
-    () => (sourceActivites ? demandeEditable(resultats[sourceActivites]!.predit) : null),
+    () => (sourceActivites ? resultats[sourceActivites]!.reponse.demande : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sourceActivites, lancement, sourceActivites && resultats[sourceActivites]],
   );
   const libelleSource = sourceActivites
     ? sourceActivites === "hybride" && resultats.hybride?.repli
-      ? t("llmTest.activities.fromFallback")
+      ? t("llmTest.reco.fromFallback")
       : t(`llmTest.methods.${sourceActivites}`)
     : null;
 
@@ -198,8 +198,8 @@ export function LlmTest() {
         )}
       </Carte>
 
-      <Carte titre={t("llmTest.activities.title")}>
-        <ActivitesApercu demande={demandeActivites} source={libelleSource} />
+      <Carte titre={t("llmTest.reco.title")}>
+        <Recommandation demande={demandeActivites} source={libelleSource} />
       </Carte>
 
       <Carte titre={t("llmTest.results.title")}>

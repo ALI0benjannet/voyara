@@ -321,3 +321,28 @@ Les dates sont **relatives** : `"J+7"` (date) ou `"J+7T10:00"` (date-heure), ré
 l'exécution, pour que le jeu reste valable tant que les seeds de catalog couvrent les 28 jours suivants.
 Usage : `scripts/evaluer_transport.py` (catalog réel) ; chaque offre est vérifiée par un contrôle
 indépendant du service (exactitude visée : 100 %).
+
+## 6. Jeux du module 3 (étape 6)
+
+### Recommandation : `reco_cas.jsonl` (22 profils)
+
+Une ligne par profil : `id` (R6-NN), `langue` (fr, en, ar, darija), `description`, `demande` (une
+`DemandeVoyage` complète), `activites_pertinentes` (identifiants catalog des activités qu'un agent local
+compétent proposerait à ce voyageur), `justification`, et facultativement `meteo`
+(`{"jours_pluie", "nb_jours", "temp_max"}`, météo **simulée** pour rendre la mesure reproductible).
+
+Annotation : écrite par Claude d'après le titre, la ville, le prix et la catégorie des activités, **sans
+regarder les classements** du moteur ; les tags IA (thèmes, public, niveau de marche) ne sont pas validés
+(0/117) et n'ont pas servi à décider. Relecture humaine : `docs/ia/relecture/relecture_reco.md`.
+Usage : `scripts/evaluer_reco.py` (postgres-ai et index de l'étape 5 ; ni catalog ni review).
+
+### Classement du transport : `transport_classement_cas.jsonl` (20 cas)
+
+Une ligne par cas : `id` (T-NN), `type` (vol, voiture, transfert), `cle`, `priorite` (prix, confort,
+equilibre), `passagers`, `enfants`, `criteres`, `capture_le`, `offres` (offres **réelles** de catalog,
+figées par `scripts/evaluer_reco.py --capturer-transport`, chacune avec un identifiant `ident`),
+`top1_acceptables` et `regle`. Les Top 1 acceptables sont calculés par des règles écrites dans le script
+d'évaluation, **indépendamment** de `app/transport/classement.py` : prix → prix minimal ; confort →
+moins d'escales, horaires corrects, durée ≤ la plus courte + 20 min (vol), boîte automatique puis
+catégorie (voiture), van > berline > minibus > taxi (transfert) ; équilibre → offres non dominées à
+1,5 fois le prix minimal au plus. Les offres étant figées, le jeu ne dépend plus de l'horizon des seeds.

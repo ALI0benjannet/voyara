@@ -76,6 +76,15 @@ class Settings(CommonSettings):
     TRANSPORT_CACHE_S: float = 300.0  # cache court : prix et places changent
     TRANSPORT_DELAI_S: float = 8.0  # par recherche, en plus du timeout client catalog
 
+    # --- Module 3, recommandation (étape 6) ----------------------------------
+    # Poids et paramètres figés avant toute mesure ; vide = app/recommandation/parametres.toml.
+    RECO_PARAMETRES_FICHIER: str | None = None
+    # Notes des voyageurs (review, route interne groupée). Délai court : sinon critère « note » ignoré.
+    REVIEW_SERVICE_URL: str = "http://127.0.0.1:8005"
+    REVIEW_TIMEOUT_S: float = 2.0
+    # Reformulation facultative des raisons par le LLM, sous les 30 s du gateway.
+    RECO_DELAI_REFORMULATION_S: float = 25.0
+
     # --- Page temporaire « LLM test » (calculs en arrière-plan, hors délai du gateway) -----
     LLM_TEST_DELAI_HYBRIDE_S: float = 90.0
     LLM_TEST_DELAI_OLLAMA_S: float = 240.0

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AxiosError, AxiosHeaders } from "axios";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -37,6 +37,22 @@ const RESULTATS = {
   par_champ_ech30: {},
 };
 
+/** Réponse simulée de POST /api/ai/recommander (module 3). */
+const RAISONS = { fr: ["15 DT par personne, dans votre budget.", "Adapté aux familles."], en: ["15 DT per person, within your budget.", "Suitable for families."], ar: ["15 دينار للشخص، ضمن ميزانيتك.", "مناسب للعائلات."] };
+const COMPOSANTES = { pertinence: { valeur: 1, poids: 0.4, contribution: 0.4, faits: {} }, note: { valeur: null, poids: 0, contribution: 0, faits: {} } };
+const RECO = {
+  requetes: { activites: "plage", hebergements: "hébergement" },
+  activites: [{ rang: 1, source: "activite", source_id: 31, titre: "Stand-up paddle à la plage de la Seguia", ville: "Djerba", type: "Mer",
+    prix: 15, devise: "DT", lien: "/activities/31", score: 0.81, composantes: COMPOSANTES, raisons: RAISONS, rang_recherche: 1, redondance_mmr: 0, attributs: {} }],
+  hebergements: [],
+  transport: [{ cle: "vol_aller", type: "vol", statut: "ok", priorite: "prix", avertissement: null, nb_offres: 1, options: [{ rang: 1, score: 1,
+    score_confort: 1, composantes: {}, raisons: { fr: ["Le moins cher : 192 DT par personne."], en: ["Cheapest."], ar: ["الأرخص."] },
+    offre: { aeroport_depart: "TUN", aeroport_arrivee: "DJE", depart_le: "2026-12-10T07:00:00+01:00", arrivee_le: "2026-12-10T08:05:00+01:00", escales: 0, prix_total: 384 } }] }],
+  budget: { total_dt: 1200, transport_dt: 384, transport_deduit: true, restant_dt: 816, cible_activite_dt: 34, cible_nuit_dt: 122.4, nb_personnes: 2, illimite: false },
+  meteo: null, exclus: { capacite: 0 }, nb_candidats: { activites: 37, hebergements: 6 }, mode_recherche: "hybride",
+  avertissements: ["météo de Djerba pas encore en cache : critère ignoré (chargement lancé)"], parametres_version: "2026-11-30", latence_ms: 240,
+};
+
 function comparaison(juste: boolean | null): LigneComparaison[] {
   return [
     { champ: "destination", predit: "Djerba", attendu: juste === null ? null : "Djerba", juste: juste === null ? null : true },
@@ -51,7 +67,8 @@ function vue(methode: VueTache["methode"], etat: VueTache["etat"], juste: boolea
     resultat: termine
       ? {
           reponse: { methode: methode === "ollama" ? "llm" : methode, provider: "ollama", latence_ms: 1200,
-            question_clarification: "À quelle date partez-vous ?", champs_manquants: ["date_debut"], avertissements: [] },
+            question_clarification: "À quelle date partez-vous ?", champs_manquants: ["date_debut"], avertissements: [],
+            demande: { destination: "Djerba", nb_voyageurs: 4, preferences: ["plage"], langue: "fr" } },
           predit: { destination: "Djerba", nb_voyageurs: 4, autres_villes: [], preferences: ["plage"], besoins_transport: {} },
           repli: false, au_dela_delai_api: false, delai_api_s: 25, comparaison: comparaison(juste),
           exemple: juste === null ? null : { id: "H-001", jeu: "dev" },
@@ -77,9 +94,8 @@ function brancher({ juste = true as boolean | null, postComprendre = {} as Recor
   });
   post.mockImplementation((url: string, corps?: { methode?: VueTache["methode"] }) => {
     if (url.endsWith("/prechauffer")) return Promise.resolve({ data: { ollama: "pret", modele: "qwen2.5:3b" } });
-    if (url.endsWith("/activites")) return Promise.resolve({ data: { requete: "plage Djerba", villes: ["Djerba"], methodes: {
-      tfidf: { disponible: true, resultats: [{ rang: 1, titre: "Plage de Sidi Mahrez", ville: "Djerba", categorie: "Mer", score: 0.5 }] },
-      e5_gele: { disponible: true, resultats: [] } } } });
+    if (url.endsWith("/recommander")) return Promise.resolve({ data: RECO });
+    if (url.endsWith("/recommander/reformuler")) return Promise.resolve({ data: { langue: "fr", phrases: ["Reformulée sans changer 15 DT."], repli: false, motif: null, provider: "ollama", latence_ms: 9000 } });
     if (url.endsWith("/signaler")) return Promise.resolve({ data: { enregistre: true, champs_corriges: ["nb_voyageurs"] } });
     const m = corps!.methode!;
     if (m in postComprendre) {
@@ -133,8 +149,14 @@ describe("LlmTest — page de validation LLM", () => {
     });
     expect(get.mock.calls.some(([u]) => u.endsWith("/comprendre/id-hybride"))).toBe(true);
     expect(within(hybride).getByText(/À quelle date partez-vous/)).toBeTruthy();
-    // Activités lancées à partir de la demande comprise par l'hybride.
-    await screen.findByText("Plage de Sidi Mahrez");
+    // Recommandation (module 3) lancée avec la DemandeVoyage complète comprise par l'hybride.
+    await screen.findByText("Stand-up paddle à la plage de la Seguia");
+    const appel = post.mock.calls.find(([u]) => u.endsWith("/recommander"))!;
+    expect(appel[1]).toEqual({ demande: { destination: "Djerba", nb_voyageurs: 4, preferences: ["plage"], langue: "fr" }, transport: true });
+    expect(screen.getByText("15 DT par personne, dans votre budget.")).toBeTruthy();
+    expect(screen.getByTestId("transport-vol_aller").textContent).toContain("TUN → DJE");
+    expect(screen.getByTestId("reco-avertissements").textContent).toContain("météo");
+    expect(screen.getByTestId("composante-note").textContent).toContain("non applicable");
   });
 
   it("colore chaque champ : vert si juste, rouge si faux, avec la valeur attendue", async () => {
@@ -229,6 +251,34 @@ describe("LlmTest — page de validation LLM", () => {
     expect(tableau.textContent).toContain("[0.810 ; 0.867]");
     expect(tableau.textContent).toContain("20/115 au-delà de 25 s");
     expect(tableau.textContent).toContain("Non mesuré");
+  });
+
+  it("recommandation : reformulation facultative par le LLM", async () => {
+    brancher();
+    afficher();
+    await analyser(PHRASE);
+    await screen.findByText("Stand-up paddle à la plage de la Seguia");
+    fireEvent.click(screen.getAllByRole("button", { name: /Reformuler/ })[0]);
+    await screen.findByText("Reformulée sans changer 15 DT.");
+    expect(screen.getByText("Reformulé par ollama")).toBeTruthy();
+    expect(post.mock.calls.find(([u]) => u.endsWith("/reformuler"))![1]).toEqual({
+      langue: "fr", phrases: RAISONS.fr,
+    });
+  });
+
+  it("recommandation : raisons affichées dans la langue de l'interface (arabe)", async () => {
+    brancher();
+    afficher();
+    await analyser(PHRASE);
+    await screen.findByText("Stand-up paddle à la plage de la Seguia");
+    try {
+      await act(() => i18n.changeLanguage("ar"));
+      await screen.findByText("15 دينار للشخص، ضمن ميزانيتك.");
+      expect(screen.getByText("مناسب للعائلات.")).toBeTruthy();
+      expect(screen.getByText(ar.llmTest.reco.activities)).toBeTruthy();
+    } finally {
+      await i18n.changeLanguage("fr");
+    }
   });
 
   it("valeurs vides comme scripts/evaluer_nlu.py (0 == False en Python)", () => {

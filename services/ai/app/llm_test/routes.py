@@ -4,9 +4,10 @@ Le gateway et le proxy Next coupent à 30 s, et Ollama seul peut dépasser 60 s 
 `POST /llm/comprendre` lance le calcul en arrière-plan et rend un identifiant, la page interroge
 `GET /llm/comprendre/{id}`. Tout passe par `comprendre()` du module 1, donc par
 `ClientLLM.generer` ; chaque méthode LLM a un délai, au-delà duquel la réponse vient des règles.
+L'ancien « aperçu des activités » (`POST /llm/activites`) est remplacé à l'étape 6 par la vraie
+recommandation : la page appelle directement `POST /api/ai/recommander`.
 """
 
-import asyncio
 import logging
 from datetime import date, datetime
 from typing import Any, Literal
@@ -17,8 +18,6 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from voyara_common.limiter import limiter
 
 from app.config import settings
-from app.dl.routes import moteur
-from app.llm_test import activites as act
 from app.llm_test import retours
 from app.llm_test.comparaison import comparer_champs, exemples, trouver_exemple
 from app.llm_test.resultats import resultats_nlu
@@ -194,13 +193,6 @@ def etat_comprendre(request: Request, identifiant: str):
     if tache is None or tache.methode == "prechauffage":
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Calcul inconnu ou expiré.")
     return gestionnaire(request).vue(tache)
-
-
-@router.post("/activites")
-@limiter.limit("30/minute")
-async def proposer_activites(request: Request, demande: DemandeEditable):
-    """Aperçu : top 5 TF-IDF et e5 gelé, filtré sur les villes de la demande (pas la recommandation)."""
-    return await asyncio.to_thread(act.proposer, moteur(request), demande.model_dump())
 
 
 @router.post("/signaler", status_code=status.HTTP_201_CREATED)
