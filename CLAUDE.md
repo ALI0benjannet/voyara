@@ -76,6 +76,7 @@ cd services\ai; ..\..\.venv\Scripts\python scripts\evaluer_transport.py       # 
 cd services\ai; ..\..\.venv\Scripts\python scripts\evaluer_reco.py            # module 3 : précision@5, ablation, Top 1 transport (--capturer-transport : catalog démarré)
 cd services\ai; ..\..\.venv\Scripts\python scripts\evaluer_reco.py --choisir-lambda   # MMR sur reco_validation.jsonl (--final : passage unique sur reco_cas, fait le 01/12/2026)
 cd services\review; ..\..\.venv\Scripts\python -m pytest   # route interne des notes (postgres démarré)
+cd gateway; ..\.venv\Scripts\python -m pytest              # relais en flux (SSE de l'agent) et délais du gateway
 cd services\catalog; ..\..\.venv\Scripts\python -m pytest  # export interne, tags IA, transport (postgres démarré, migrations add_tags_ia_columns + add_transport_ia appliquées)
 cd frontend; npm run test                                   # vitest (client)
 cd frontend; npm run typecheck                              # TypeScript strict (2 apps)

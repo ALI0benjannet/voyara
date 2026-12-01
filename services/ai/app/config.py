@@ -112,6 +112,18 @@ class Settings(CommonSettings):
     # activité, et entre la dernière activité et le décollage.
     AGENT_SIMULATION_MARGE_VOL_MIN: int = 90
 
+    # --- Module 6, agent : conversation en streaming (étape 8, lot A3) ------
+    # Limites d'appels par IP (slowapi) : un tour d'agent coûte plusieurs appels LLM, d'où une limite
+    # plus stricte que /comprendre (20/minute).
+    AGENT_LIMITE_MESSAGES: str = "6/minute"
+    AGENT_LIMITE_LECTURE: str = "30/minute"
+    # Durée maximale d'un tour (boucle complète) ; au-delà, événement `erreur` et fin du flux. Inférieure
+    # au plafond du gateway pour la route en flux (PROXY_FLUX_DUREE_MAX_S = 180 s).
+    AGENT_DELAI_TOUR_S: float = 170.0
+    # Commentaire SSE « : ping » envoyé si rien n'a été émis depuis N secondes (appel Ollama lent) :
+    # aucun intermédiaire (gateway, nginx) ne coupe la connexion pour inactivité.
+    AGENT_SSE_PING_S: float = 15.0
+
     @property
     def DATABASE_URL(self) -> str:
         return build_postgres_url(
