@@ -49,7 +49,11 @@ def test_nb_personnes_suppose_et_signale():
 
 def test_nb_nuits():
     assert nb_nuits(_demande(duree_jours=4)) == 3
-    assert nb_nuits(_demande(duree_jours=4, nb_nuits=4)) == 4
+    # Sortie du module 1 pour « 4 jours » (nuits = jours) : convention N jours = N − 1 nuits, duree_jours prioritaire.
+    assert nb_nuits(_demande(duree_jours=4, nb_nuits=4)) == 3
+    assert nb_nuits(_demande(duree_jours=1)) == 0
+    assert nb_nuits(_demande(duree_jours=None, nb_nuits=5)) == 5
+    assert nb_nuits(_demande(duree_jours=None)) == 0
 
 
 # --- Un test par poste --------------------------------------------------------------

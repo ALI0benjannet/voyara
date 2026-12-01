@@ -67,10 +67,12 @@ def nb_personnes(demande: DemandeVoyage) -> tuple[int, int, list[str]]:
 
 
 def nb_nuits(demande: DemandeVoyage) -> int:
-    if demande.nb_nuits is not None:
-        return demande.nb_nuits
+    """Convention d'équipe « N jours = N − 1 nuits » (01/12/2026), commune avec `transport.criteres.date_retour` :
+    `duree_jours` prioritaire, car le module 1 remplit `nb_nuits = duree_jours` (« 4 jours » → 4 nuits)."""
     if demande.duree_jours is not None:
         return max(demande.duree_jours - 1, 0)
+    if demande.nb_nuits is not None:
+        return demande.nb_nuits
     return 0
 
 
