@@ -344,6 +344,35 @@ erDiagram
         json attributs "themes, public, niveau_marche, etoiles, capacite, osm..."
         datetime maj_le
     }
+    CONVERSATIONS {
+        uuid id PK "UUID : relue par l'API sans etre devinable"
+        int utilisateur_id "compte auth, sans FK, nullable ; index"
+        string langue "fr | en | ar"
+        datetime cree_le
+        datetime maj_le
+    }
+    MESSAGES {
+        int id PK
+        uuid conversation_id FK "index (conversation_id, id)"
+        string role "utilisateur | assistant | outil"
+        text contenu
+        string outil_nom "nullable"
+        json donnees "resume du resultat d'outil, nullable"
+        datetime cree_le
+    }
+    ITINERAIRES_VERSIONS {
+        int id PK
+        uuid conversation_id FK "unique (conversation_id, numero_version)"
+        int numero_version "1, 2, 3... jamais modifiee"
+        json itineraire "contrat O1 : Itineraire"
+        json contexte "candidats + composantes, Top-3 transport, choix imposes, exclus"
+        string origine "construction | modification"
+        text consigne "nullable"
+        json changements "difference avec la version precedente, nullable"
+        datetime cree_le
+    }
+    CONVERSATIONS ||--o{ MESSAGES : contient
+    CONVERSATIONS ||--o{ ITINERAIRES_VERSIONS : versionne
 ```
 
 `llm_appels` (étape 3) : une ligne par tentative d'appel LLM. Ni prompt, ni réponse, ni clé :
@@ -351,6 +380,15 @@ seulement des métadonnées de coût, de latence et de fiabilité. Une bascule C
 deux lignes chaînées par `appel_parent_id`. Un appel coupé par le délai de l'appelant (route NLU,
 25 s) est journalisé avec `statut = delai` (pistes NLU, 28/11/2026). L'extension `vector` (pgvector) est activée dans
 `voyara_ai` au démarrage du service.
+
+`conversations`, `messages`, `itineraires_versions` (étape 8, module 6, lot A2) : mémoire de l'agent.
+Une conversation a un identifiant **UUID**, car elle sera relue par `GET /api/ai/agent/conversations/{id}`
+avec une authentification facultative (lot A3) ; si elle est liée à un compte (`utilisateur_id`, entier
+sans FK), elle n'est rendue qu'à ce compte. Les clés étrangères sont internes à `voyara_ai` (suppression
+en cascade). Chaque modification de l'itinéraire enregistre la **version suivante** à partir de la
+dernière ; les anciennes ne sont jamais modifiées. `contexte` garde les candidats avec leurs composantes
+de score (étape 6) et les options de transport, pour replanifier et justifier sans changer le contrat
+`Itineraire` ; `changements` est la différence exacte avec la version précédente.
 
 `documents_index` (étape 5, module 2) : index de la recherche hybride. Copie **dérivée** des activités
 publiées et des hébergements actifs (lus via `/internal/activities/export` et `/internal/stays/export`)
