@@ -121,6 +121,15 @@ découpée de bout en bout :
 | `/api/ai/*` (moteur IA — hors `/api/v1`, ADR-007) | ai |
 | tout chemin contenant `/internal` | **bloqué (404)** |
 
+**Relais en flux (étape 8, lot A3).** Le gateway met d'ordinaire toute la réponse du service en
+tampon avant de la renvoyer, avec un délai global de 30 s (`PROXY_TIMEOUT_SECONDS`). Les préfixes de
+`PROXY_PREFIXES_FLUX` (aujourd'hui `/api/ai/agent/messages`, l'agent en Server-Sent Events) sont au
+contraire relayés **morceau par morceau** (`client.send(..., stream=True)` + `StreamingResponse`),
+avec leurs propres délais : `PROXY_FLUX_DELAI_LECTURE_S` = 60 s entre deux morceaux (le service ai
+envoie un `: ping` toutes les 15 s) et `PROXY_FLUX_DUREE_MAX_S` = 180 s au total. nginx
+(`infra/nginx/web.conf`) désactive aussi la mise en tampon pour cette route (`proxy_buffering off`,
+`proxy_read_timeout 180s`). Les autres routes ne changent pas. Tests : `gateway/tests/test_proxy_flux.py`.
+
 ### Endpoints principaux (publics)
 
 - **auth** : `register`, `verify-email`, `resend-verification`, `login`,

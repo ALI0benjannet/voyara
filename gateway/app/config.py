@@ -26,6 +26,14 @@ class Settings(BaseSettings):
 
     PROXY_TIMEOUT_SECONDS: float = 30.0
 
+    # Routes relayées EN FLUX (Server-Sent Events) au lieu d'être mises en tampon : la réponse de
+    # l'agent (étape 8, lot A3) arrive morceau par morceau et peut durer plus de 30 s.
+    PROXY_PREFIXES_FLUX: List[str] = ["/api/ai/agent/messages"]
+    # Délai maximal entre deux morceaux (le service ai envoie un « : ping » toutes les 15 s).
+    PROXY_FLUX_DELAI_LECTURE_S: float = 60.0
+    # Durée maximale d'un flux complet (au-delà, le gateway coupe) ; le service ai s'arrête à 170 s.
+    PROXY_FLUX_DUREE_MAX_S: float = 180.0
+
 
 @lru_cache
 def get_settings() -> Settings:
