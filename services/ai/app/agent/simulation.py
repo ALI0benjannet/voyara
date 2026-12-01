@@ -32,6 +32,7 @@ AVERTISSEMENT_SIMULATION = "itinéraire construit par le planificateur simulé (
 _HEURES = {"matin": time(9, 0), "midi": time(12, 30), "apres_midi": time(14, 30), "soir": time(19, 30)}
 _DUREE_REPAS_MIN = 60
 _DUREE_ACTIVITE_DEFAUT_MIN = 120
+_DUREE_PRISE_VOITURE_MIN = 30
 _RAYON_TERRE_KM = 6371.0
 
 
@@ -103,9 +104,24 @@ class PlanificateurSimule:
 
         arrivee = _horodatage(vol_aller.get("arrivee_le")) if vol_aller else None
         depart = _horodatage(vol_retour.get("depart_le")) if vol_retour else None
-        premier_jour = arrivee.date() if arrivee else debut
-        jours = [premier_jour + timedelta(days=i) for i in range(nb_jours)]
-        plus_tot = arrivee + marge if arrivee else None
+        # Le planning va du jour où part le vol aller au jour où part le vol retour : un vol n'est jamais
+        # recalé sur un autre jour (vol retour à ± 1 jour, séjour plus court ou plus long que demandé).
+        depart_aller = _horodatage(vol_aller.get("depart_le")) if vol_aller else None
+        premier_jour = depart_aller.date() if depart_aller else (arrivee.date() if arrivee else debut)
+        dernier_jour = depart.date() if depart else premier_jour + timedelta(days=nb_jours - 1)
+        nb_jours_plan = min(max((dernier_jour - premier_jour).days + 1, 1), DUREE_PLANNING_MAX + 1)
+        jours = [premier_jour + timedelta(days=i) for i in range(nb_jours_plan)]
+        # Transfert d'arrivée puis prise de la voiture, l'un après l'autre (jamais à la même heure) ; les
+        # activités commencent après les deux. Transfert retour 150 min avant le décollage.
+        debut_logistique = arrivee + timedelta(minutes=30) if arrivee else None
+        fin_logistique = debut_logistique
+        if debut_logistique is not None:
+            fin_logistique += sum((timedelta(minutes=int(o.get("duree_min") or 0)) for o in transferts[:1]),
+                                  timedelta(0))
+            if voiture:
+                fin_logistique += timedelta(minutes=_DUREE_PRISE_VOITURE_MIN)
+        transfert_retour = depart - timedelta(minutes=150) if depart and transferts[1:2] else None
+        plus_tot = max(arrivee + marge, fin_logistique) if arrivee else None
         plus_tard = depart - marge if depart else None
 
         maximum = demande.contraintes.niveau_marche_max
@@ -128,17 +144,16 @@ class PlanificateurSimule:
                 duree_min=int(duree or 0), cout_estime_dt=float(offre.get("prix_total") or 0.0)), None))
 
         if vol_aller and arrivee:
-            offre_etape(jours[0], "vol", "catalog.vol", vol_aller, _horodatage(vol_aller["depart_le"]),
-                        vol_aller.get("duree_totale_min"))
+            offre_etape(jours[0], "vol", "catalog.vol", vol_aller, depart_aller, vol_aller.get("duree_totale_min"))
+            heure = debut_logistique
             for o in transferts[:1]:
-                offre_etape(jours[0], "transfert", "catalog.transfert", o, arrivee + timedelta(minutes=30),
-                            o.get("duree_min"))
+                offre_etape(jours[0], "transfert", "catalog.transfert", o, heure, o.get("duree_min"))
+                heure += timedelta(minutes=int(o.get("duree_min") or 0))
             if voiture:
-                offre_etape(jours[0], "location_voiture", "catalog.voiture", voiture, arrivee + timedelta(minutes=30), 30)
+                offre_etape(jours[0], "location_voiture", "catalog.voiture", voiture, heure, _DUREE_PRISE_VOITURE_MIN)
         if vol_retour and depart:
             for o in transferts[1:2]:
-                offre_etape(jours[-1], "transfert", "catalog.transfert", o, depart - timedelta(minutes=150),
-                            o.get("duree_min"))
+                offre_etape(jours[-1], "transfert", "catalog.transfert", o, transfert_retour, o.get("duree_min"))
             offre_etape(jours[-1], "vol", "catalog.vol", vol_retour, depart, vol_retour.get("duree_totale_min"))
 
         places: list[dict[str, Any]] = []

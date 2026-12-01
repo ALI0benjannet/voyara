@@ -76,9 +76,7 @@ def demandes(draw, budget_min: float = 50.0, budget_max: float = 3000.0) -> Dema
     }
     if avec_vol:
         voiture = draw(st.sampled_from(["oui", "non", "indifferent"]))
-        # Voiture « oui » ET transfert « oui » : défaut connu de PlanificateurSimule (lot A2), documenté par
-        # `test_defaut_connu_voiture_et_transfert` ; combinaison exclue ici tant qu'il n'est pas corrigé.
-        transfert = "indifferent" if voiture == "oui" else draw(st.sampled_from(["oui", "indifferent"]))
+        transfert = draw(st.sampled_from(["oui", "indifferent"]))
         champs |= {"ville_depart": "Tunis", "budget_inclut_transport": draw(st.booleans()),
                    "besoins_transport": BesoinsTransport(vol="oui", voiture=voiture, transfert=transfert)}
     return DemandeVoyage(**champs)
@@ -180,12 +178,12 @@ def test_verificateurs_detectent_les_violations():
         verifier_fenetre(avion)
 
 
-@pytest.mark.xfail(strict=True, reason="défaut connu de PlanificateurSimule (lot A2) : voiture « oui » et "
-                                       "transfert « oui » → transfert et prise de voiture à la même heure")
-def test_defaut_connu_voiture_et_transfert():
-    """Contre-exemple trouvé par hypothesis (01/12/2026). `strict=True` : dès que la simulation ou le solveur
-    O2 corrige ce cas, ce test échoue et rappelle de retirer l'exclusion dans `demandes()`."""
+def test_voiture_et_transfert_demandes_sans_chevauchement(fabrique_planificateur):
+    """Contre-exemple trouvé par hypothesis le 01/12/2026 (voiture « oui » et transfert « oui » : transfert et
+    prise de voiture à la même heure), corrigé dans `PlanificateurSimule` : les deux s'enchaînent."""
     from agent_donnees import demande_avion_voiture
     demande = demande_avion_voiture(besoins_transport=BesoinsTransport(vol="oui", voiture="oui", transfert="oui"))
-    resultat = asyncio.run(construire(demande, PLANIFICATEURS[0][1](), source_complete(demande)))
-    verifier_chevauchements(resultat.itineraire)
+    resultat = asyncio.run(construire(demande, fabrique_planificateur(), source_complete(demande)))
+    types = {e.type for e in etapes(resultat.itineraire)}
+    assert {"transfert", "location_voiture"} <= types
+    verifier_tout(resultat.itineraire, demande, resultat.contexte)
