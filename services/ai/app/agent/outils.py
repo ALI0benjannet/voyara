@@ -15,8 +15,8 @@ Les outils appellent les modules existants **sans dupliquer leur logique** :
 | rechercher_transport   | étape 5 — `transport.routes.executer_transport` | disponible   |
 | recommander            | étape 6 — recommandation Top-5 / Top-3          | à brancher   |
 | construire_itineraire  | étape 7 — solveur (lot O2)                      | à brancher   |
-| modifier_itineraire    | étapes 7 et 8 — solveur + versions (lot A2)     | à brancher   |
-| justifier_choix        | étapes 6 et 7 — composantes de score            | à brancher   |
+| modifier_itineraire    | lot A2 — `outils_memoire.executer_modification` | disponible   |
+| justifier_choix        | lot A2 — `outils_memoire.executer_justification`| disponible   |
 | obtenir_meteo          | étape 1 — `meteo.obtenir_meteo`                 | disponible   |
 | proposer_reservation   | site client — lien vers la page de l'offre      | disponible   |
 
@@ -261,6 +261,18 @@ async def _proposer_reservation(args: ArgsProposerReservation, ctx: ContexteOuti
                "Lien vers la page de réservation : le voyageur réserve et paie lui-même sur le site.")
 
 
+async def _modifier_itineraire(args: ArgsModifierItineraire, ctx: ContexteOutils) -> ResultatOutil:
+    from app.agent.outils_memoire import executer_modification  # lot A2 : mémoire et versions
+
+    return await executer_modification(args, ctx)
+
+
+async def _justifier_choix(args: ArgsJustifierChoix, ctx: ContexteOutils) -> ResultatOutil:
+    from app.agent.outils_memoire import executer_justification  # lot A2 : composantes enregistrées
+
+    return await executer_justification(args, ctx)
+
+
 async def _indisponible(args: BaseModel, ctx: ContexteOutils) -> ResultatOutil:  # pragma: no cover — remplacé
     raise NotImplementedError
 
@@ -298,13 +310,12 @@ OUTILS: dict[str, DefinitionOutil] = {d.nom: d for d in [
         "modifier_itineraire",
         "Modifie le dernier itinéraire selon une consigne (moins marcher, pas de voiture, vol plus tôt…) "
         "et liste les changements.",
-        ArgsModifierItineraire, _indisponible, disponible=False,
-        module_attendu="étapes 7 et 8 (solveur et versions, lot A2)"),
+        ArgsModifierItineraire, _modifier_itineraire),
     DefinitionOutil(
         "justifier_choix",
         "Explique pourquoi un élément a été choisi, à partir des composantes réelles de son score "
         "(budget, distance, thème, durée, escales…).",
-        ArgsJustifierChoix, _indisponible, disponible=False, module_attendu="étapes 6 et 7 (scores)"),
+        ArgsJustifierChoix, _justifier_choix),
     DefinitionOutil(
         "obtenir_meteo",
         "Prévisions météo journalières d'une ville (jusqu'à 7 jours) : températures et pluie.",

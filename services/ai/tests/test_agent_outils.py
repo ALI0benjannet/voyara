@@ -78,8 +78,9 @@ def test_registre_des_9_outils_et_outils_proposes_au_llm():
                               "construire_itineraire", "modifier_itineraire", "justifier_choix", "obtenir_meteo",
                               "proposer_reservation"]
     proposes = [d.nom for d in o.definitions_llm()]
-    assert proposes == ["analyser_demande", "rechercher", "rechercher_transport", "obtenir_meteo",
-                        "proposer_reservation"]
+    # modifier_itineraire et justifier_choix branchés par le lot A2 (mémoire et versions).
+    assert proposes == ["analyser_demande", "rechercher", "rechercher_transport", "modifier_itineraire",
+                        "justifier_choix", "obtenir_meteo", "proposer_reservation"]
     assert len(o.definitions_llm(seulement_disponibles=False)) == 9
     for outil in o.definitions_llm(seulement_disponibles=False):
         assert outil.schema["type"] == "object" and outil.schema["additionalProperties"] is False
@@ -87,7 +88,7 @@ def test_registre_des_9_outils_et_outils_proposes_au_llm():
 
 
 def test_outils_a_brancher_disent_quel_module_les_fournira():
-    for nom in ("recommander", "construire_itineraire", "modifier_itineraire", "justifier_choix"):
+    for nom in ("recommander", "construire_itineraire"):
         r = lancer(nom, {}, contexte())
         assert r.statut == "indisponible" and "étape" in r.message
         assert not o.OUTILS[nom].disponible and o.OUTILS[nom].module_attendu
