@@ -3,7 +3,8 @@
 Étape 3 : socle (configuration, base `voyara_ai` + pgvector, logs, limiteur, santé),
 couche LLM hybride et client catalog. Étape 4 : module 1, compréhension du voyageur
 (`POST /api/ai/comprendre`). Étape 5 : module 2, recherche hybride (`POST /api/ai/rechercher`,
-`/internal/reindexer`) et transport en direct (`POST /api/ai/transport/rechercher`).
+`/internal/reindexer`) et transport en direct (`POST /api/ai/transport/rechercher`). Étape 6 : module 3,
+recommandation explicable (`POST /api/ai/recommander`) et classement du transport.
 Endpoints métier sous le préfixe `/api/ai` routé par le gateway.
 """
 
@@ -33,6 +34,10 @@ from app.recherche.internes import router as router_internes
 from app.recherche.moteur import MoteurRecherche
 from app.recherche.routes import router as router_recherche
 from app.recherche.sql import preparer_base
+from app.clients.review import ClientReview
+from app.recommandation.moteur import Recommandeur
+from app.recommandation.parametres import lire_parametres
+from app.recommandation.routes import router as router_recommandation
 from app.routes import router
 from app.transport.cache import CacheTTL
 from app.transport.routes import router as router_transport
@@ -65,6 +70,10 @@ async def lifespan(app: FastAPI):
     app.state.indexation = EtatIndexation()
     app.state.transport = ServiceTransport(app.state.catalog, CacheTTL(settings.TRANSPORT_CACHE_S),
                                            settings.TRANSPORT_DELAI_S)
+    # Module 3 (étape 6) : paramètres lus une fois au démarrage (fichier TOML, étape 10 : back-office).
+    app.state.recommandation = Recommandeur(
+        app.state.recherche, lire_parametres(settings.RECO_PARAMETRES_FICHIER), app.state.transport,
+        ClientReview(settings.REVIEW_SERVICE_URL, settings.REVIEW_TIMEOUT_S), SessionLocal)
     if settings.RECHERCHE_PRECHAUFFAGE:
         app.state.encodeur.prechauffer()  # thread : le démarrage ne l'attend pas
     logger.info("Fournisseur LLM : %s (clé Claude %s)", settings.LLM_PROVIDER,
@@ -81,7 +90,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.PROJECT_NAME,
     description="Moteur IA : compréhension, recherche, recommandation, itinéraire, agent.",
-    version="0.5.0",
+    version="0.6.0",
     docs_url="/docs",
     redoc_url=None,
     openapi_url=f"{settings.API_AI_PREFIX}/openapi.json",
@@ -103,6 +112,7 @@ app.include_router(router, prefix=settings.API_AI_PREFIX)
 app.include_router(router_nlu, prefix=settings.API_AI_PREFIX)
 app.include_router(router_recherche, prefix=settings.API_AI_PREFIX)
 app.include_router(router_transport, prefix=settings.API_AI_PREFIX)
+app.include_router(router_recommandation, prefix=settings.API_AI_PREFIX)
 # Routes /internal/* : appels service → service (clé interne), bloquées par le gateway.
 app.include_router(router_internes)
 # Démonstration temporaire de la validation DL (page « DL test » du site client), sans LLM.

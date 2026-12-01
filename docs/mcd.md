@@ -266,6 +266,10 @@ erDiagram
 
 > `FAVORITES` : contrainte d'unicité `(user_id, activity_id)` — un favori par
 > utilisateur et par activité.
+>
+> Étape 6 (moteur IA, module 3) : aucune table ajoutée ; la moyenne et le nombre d'avis par activité sont
+> lus par le service `ai` via `GET /internal/reviews/stats/batch?ids=` (100 ids au plus, un seul appel).
+> Au 30/11/2026, la table `reviews` est vide : le critère « note » de la recommandation reste inactif.
 
 ## 5 bis. Base `voyara_ai` — moteur IA (conteneur `postgres-ai`, port 5435)
 

@@ -1133,16 +1133,78 @@
       "submit": "Comprendre avec les 3 méthodes",
       "help": "Les règles répondent tout de suite. Ollama seul et l'hybride tournent en arrière-plan sur le serveur, l'un après l'autre (15 s à plusieurs minutes sur ce poste). Pour un exemple annoté, chaque champ est vert s'il est juste et rouge s'il est faux (mêmes règles que scripts/evaluer_nlu.py)."
     },
-    "activities": {
-      "title": "2. Activités proposées (aperçu)",
-      "preview": "Aperçu : la recommandation complète (budget, créneaux) arrive aux étapes 5 et 6. Ici, seulement le moteur de recherche de la validation DL (TF-IDF et e5 gelé), filtré sur les villes de la demande.",
-      "waiting": "Les activités s'affichent quand l'hybride (ou les règles, en repli) a compris la demande.",
+    "reco": {
+      "title": "2. Recommandation (module 3)",
+      "intro": "Top 5 activités et hébergements classés par un score explicable et pondéré (pertinence, envies, budget, public, marche, distance, moment, météo, notes), diversifiés par MMR, et Top 3 transport. Aucun LLM : les faits viennent des bases ; le LLM peut seulement reformuler les raisons.",
+      "waiting": "La recommandation s'affiche quand l'hybride (ou les règles, en repli) a compris la demande.",
       "source": "Demande comprise par : {{source}}",
       "fromFallback": "Règles (repli de l'hybride)",
-      "query": "requête",
-      "cities": "villes :",
-      "empty": "Rien à chercher : ni activité, ni envie, ni destination comprise.",
-      "none": "Aucune activité du catalogue de démonstration dans ces villes."
+      "loading": "Calcul de la recommandation…",
+      "activities": "Activités",
+      "stays": "Hébergements",
+      "transport": "Transport",
+      "score": "score",
+      "details": "Détail du score",
+      "notApplicable": "non applicable",
+      "perNight": "la nuit",
+      "none": "Aucun résultat.",
+      "rephrase": "Reformuler (Ollama)",
+      "rephrasing": "Reformulation…",
+      "rephrased": "Reformulé par {{provider}}",
+      "rephraseFallback": "Phrases d'origine conservées : {{motif}}",
+      "budgetLine": "Budget {{total}} DT · transport déduit {{transport}} DT · reste {{reste}} DT",
+      "noBudget": "Aucun budget exprimé : critère prix ignoré",
+      "meta": "{{ms}} ms · recherche {{mode}} · paramètres {{version}}",
+      "direct": "direct",
+      "stops": "escales : {{n}}",
+      "priority": "priorité : {{p}}",
+      "priorities": {
+        "prix": "prix",
+        "confort": "confort",
+        "equilibre": "équilibrée"
+      },
+      "transportKeys": {
+        "vol_aller": "Vol aller",
+        "vol_retour": "Vol retour",
+        "voiture": "Voiture de location",
+        "transfert_arrivee": "Transfert à l'arrivée",
+        "transfert_depart": "Transfert au départ"
+      },
+      "noBooking": "L'agent propose seulement : la réservation se fait sur la page du site.",
+      "criteria": {
+        "pertinence": "pertinence",
+        "themes": "envies",
+        "prix": "prix",
+        "public": "public",
+        "marche": "marche",
+        "distance": "distance",
+        "moment": "moment",
+        "meteo": "météo",
+        "note": "notes",
+        "profil": "équipements",
+        "etoiles": "étoiles",
+        "duree": "durée",
+        "escales": "escales",
+        "horaires": "horaires",
+        "confort": "confort",
+        "lieu": "lieu"
+      },
+      "gearbox": {
+        "manuelle": "boîte manuelle",
+        "automatique": "boîte automatique"
+      },
+      "vehicles": {
+        "taxi": "taxi",
+        "berline": "berline",
+        "van": "van",
+        "minibus": "minibus"
+      },
+      "capacity": "{{n}} places",
+      "modes": {
+        "hybride": "hybride",
+        "bm25": "lexicale (BM25)",
+        "vecteur": "vectorielle"
+      }
     },
     "results": {
       "title": "3. Résultats mesurés (étape 4)",

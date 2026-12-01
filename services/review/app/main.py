@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from voyara_common.auth import TokenIdentity, get_current_identity
 from voyara_common.exceptions import register_exception_handlers
-from voyara_common.internal import ServiceClient
+from voyara_common.internal import ServiceClient, require_internal_key
 from voyara_common.logging import setup_logging
 
 from app.config import settings
@@ -85,6 +85,31 @@ def review_stats(activity_ids: str = Query(...), db: Session = Depends(get_db)):
         str(activity_id): {"average": round(float(avg), 1), "count": int(count)}
         for activity_id, avg, count in rows
     }
+
+
+BATCH_MAX_IDS = 100
+
+
+@app.get("/internal/reviews/stats/batch", tags=["Interne"], include_in_schema=False,
+         dependencies=[Depends(require_internal_key)])
+def review_stats_batch(ids: str = Query(..., max_length=1000), db: Session = Depends(get_db)):
+    """Notes de plusieurs activités en un seul appel (moteur IA, module 3) :
+    `{"<id>": {"moyenne": 4.3, "nb_avis": 12}}`. Une activité sans avis est absente de la réponse
+    (moyenne exacte, non arrondie : le lissage bayésien est fait par l'appelant)."""
+    try:
+        identifiants = sorted({int(x) for x in ids.split(",") if x.strip()})
+    except ValueError:
+        raise HTTPException(status_code=422, detail="ids : entiers séparés par des virgules")
+    if len(identifiants) > BATCH_MAX_IDS:
+        raise HTTPException(status_code=422, detail=f"au plus {BATCH_MAX_IDS} identifiants")
+    if not identifiants:
+        return {}
+    lignes = db.execute(
+        select(Review.activity_id, func.avg(Review.note), func.count(Review.id))
+        .where(Review.activity_id.in_(identifiants))
+        .group_by(Review.activity_id)
+    ).all()
+    return {str(a): {"moyenne": float(m), "nb_avis": int(n)} for a, m, n in lignes}
 
 
 @app.get(f"{settings.API_V1_PREFIX}/reviews", tags=["Avis"])

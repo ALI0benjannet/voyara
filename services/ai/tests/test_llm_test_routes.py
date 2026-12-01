@@ -20,7 +20,6 @@ from app.llm.base import LLMIndisponible, ReponseLLM
 from app.llm.ollama import OllamaProvider
 from app.llm_test import comparaison as cmp
 from app.llm_test import retours
-from app.llm_test.activites import construire_requete, villes_demandees
 from app.llm_test.resultats import resultats_nlu
 from app.llm_test.taches import FilePleine, GestionnaireTaches
 from app.main import app
@@ -315,36 +314,6 @@ def test_keep_alive_envoye_a_chaque_appel_ollama():
     assert corps[0]["keep_alive"] == "30m"
     sans = OllamaProvider("http://ollama", "qwen2.5:3b").construire_requete([], None, None, None, 10, None)
     assert "keep_alive" not in sans
-
-
-# --- Activités (aperçu) -----------------------------------------------------------------
-
-def test_requete_et_villes_construites_depuis_la_demande():
-    demande = {"destination": "Sidi Bou Saïd", "autres_villes": ["Hammamet", "Tunis"],
-               "preferences": ["plage", "nautique"], "activites_souhaitees": ["jet ski"]}
-    assert construire_requete(demande) == "jet ski plage activités nautiques Sidi Bou Saïd"
-    assert villes_demandees(demande) == ["Tunis", "Hammamet"]
-
-
-def test_activites_filtrees_sur_les_villes(client):
-    corps = client.post("/api/ai/llm/activites", json={
-        "destination": "Tunis", "autres_villes": ["Hammamet"], "preferences": ["plage"]}).json()
-    tfidf = corps["methodes"]["tfidf"]
-    villes = {r["ville"] for r in tfidf["resultats"]}
-    assert villes <= {"Tunis", "Hammamet"} and len(tfidf["resultats"]) == 3
-    assert [r["rang"] for r in tfidf["resultats"]] == [1, 2, 3]
-    # e5 se charge en arrière-plan : réponse immédiate, puis classement une fois prêt
-    fin = time.monotonic() + 5
-    while not corps["methodes"]["e5_gele"]["resultats"]:
-        assert time.monotonic() < fin
-        time.sleep(0.02)
-        corps = client.post("/api/ai/llm/activites", json={
-            "destination": "Tunis", "autres_villes": ["Hammamet"], "preferences": ["plage"]}).json()
-    assert corps["methodes"]["e5_gele"]["resultats"][0]["titre"] in {"Plage de Yasmine Hammamet", "Plage de Gammarth"}
-
-
-def test_activites_demande_vide(client):
-    assert client.post("/api/ai/llm/activites", json={}).json() == {"requete": "", "villes": [], "methodes": {}}
 
 
 # --- Signalement ---------------------------------------------------------------------------
