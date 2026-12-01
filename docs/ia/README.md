@@ -192,3 +192,4 @@ de PFE (étape 13).
 | Validation DL · Interface « DL test » (résultats + tests en direct, sans LLM) | [etape-dl-interface-test.md](rapports/etape-dl-interface-test.md) |
 | Validation LLM · Interface « LLM test » (module 1 en direct : règles, Ollama seul, hybride) | [etape-llm-interface-test.md](rapports/etape-llm-interface-test.md) |
 | 7 · Lot O1 : contrat de l'itinéraire, budget ventilé, solution assouplie (rapport partiel) | [etape-07-o1-modeles-budget.md](rapports/etape-07-o1-modeles-budget.md) |
+| 8 · Lot A1 (partie 1) : contrat des outils de l'agent | [etape-08-a1-contrat-outils.md](rapports/etape-08-a1-contrat-outils.md) |

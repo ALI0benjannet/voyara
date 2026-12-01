@@ -31,6 +31,16 @@ async def rechercher(
 
     Tant que le modèle e5 se charge (> 30 s sur CPU), la réponse vient de BM25 seul
     (`mode_effectif = "bm25"` et un avertissement) : jamais de 504."""
+    reponse = await executer_recherche(request.app.state.recherche, db, corps)
+    logger.info("Recherche : mode=%s effectif=%s resultats=%d latence=%d ms utilisateur=%s", corps.mode,
+                reponse.mode_effectif, len(reponse.resultats), reponse.latence_ms,
+                identite.user_id if identite else "anonyme")
+    return reponse
+
+
+async def executer_recherche(moteur, db: Session, corps: RequeteRecherche) -> ReponseRecherche:
+    """Logique de la route, partagée avec l'outil `rechercher` de l'agent (étape 8) : la demande
+    donne le texte, les villes et la langue ; le moteur hybride fait le reste."""
     filtres = corps.filtres
     if corps.demande is not None:
         texte = texte_depuis_demande(corps.demande)
@@ -39,9 +49,5 @@ async def rechercher(
         langue = corps.langue or langue_affichage(corps.demande)
     else:
         texte, langue = corps.texte.strip(), corps.langue or "fr"
-    moteur = request.app.state.recherche
     resultat = await asyncio.to_thread(moteur.rechercher, db, texte, filtres, corps.k, corps.mode, langue)
-    logger.info("Recherche : mode=%s effectif=%s resultats=%d latence=%d ms utilisateur=%s", corps.mode,
-                resultat["mode_effectif"], len(resultat["resultats"]), resultat["latence_ms"],
-                identite.user_id if identite else "anonyme")
     return ReponseRecherche(filtres=filtres, **resultat)
