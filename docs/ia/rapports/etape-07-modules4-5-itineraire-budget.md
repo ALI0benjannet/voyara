@@ -194,6 +194,36 @@ est vide (0 ligne, pour 95 activités) et l'index `documents_index` de l'étape 
 Ruff sur les nouveaux fichiers : une seule alerte, `B008` (`Depends` en valeur par défaut). C'est le
 modèle de toutes les routes du service, elle est donc conservée.
 
+### Correctifs après le premier appel réel (01/12/2026, données complètes sur le poste d'équipe)
+
+Premier appel réel du cas Tunis → Djerba : HTTP 200 en 8,6 s, mais sans aucun vol ni voiture.
+
+- **Cause : `tzdata` absent du `.venv`.** `GET /internal/flights/search` de catalog renvoyait 500
+  (`ZoneInfoNotFoundError: 'No time zone found with key Africa/Tunis'`, `recherche_transport.py:22`).
+  Windows ne fournit pas de base de fuseaux IANA. `tzdata==2026.5` figurait dans
+  `services/catalog/requirements.txt` (Docker) mais pas dans `requirements-dev.txt`. Correction : ajouté
+  à `requirements-dev.txt`, installé, catalog redémarré ; la route répond 200 (3 vols Tunis → Djerba le
+  5 décembre).
+- **Défaut du lot O3 corrigé : motif perdu.** Une recherche marquée `indisponible` par le service
+  transport apparaissait comme `sources.transport = "aucun_resultat"`, avec « aucune offre de vol
+  trouvée ». Nouvelle sous-classe `SourceCandidatsItineraire` (O3, hérite de `SourceCandidatsReelle`
+  d'A2 sans la modifier) : sa méthode `transport_detaille` garde le statut et le motif de chaque
+  recherche. Désormais `sources.transport = "indisponible"`, et l'avertissement reprend le vrai motif,
+  par exemple « transport indisponible (vol_aller) : catalog indisponible : vols non vérifiés ». Les
+  statuts `lieu_inconnu` et `requete_invalide` sont signalés de la même façon.
+- **Réponse enrichie.** `ReponseItineraire.hebergement` donne `source_id`, `titre`, `prix_nuit`,
+  `capacite` et `lien`. `offres_transport` donne pour chaque offre retenue la clé, le type, l'id, le nom
+  (compagnie, agence ou véhicule), le numéro de vol, la catégorie, les horaires et le prix total.
+  Avant, seul le coût de l'hébergement était visible.
+
+Tests ajoutés (5) : état `indisponible` + vrai motif ; `vide` reste `aucun_resultat` ;
+`transport_detaille` garde les statuts (étape 5 simulée) ; noms de l'hébergement et des offres dans la
+réponse ; réponse sans hébergement ni transport.
+```
+cd services\ai; ..\..\.venv\Scripts\python -m pytest -q
+639 passed, 1 xfailed, 22 warnings in 56.26s
+```
+
 ## 5. Métriques
 
 **Jeu de données** :

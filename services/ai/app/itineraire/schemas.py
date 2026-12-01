@@ -24,8 +24,31 @@ class RequeteItineraire(BaseModel):
     k_hebergements: int = Field(3, ge=1, le=10)
 
 
+class HebergementRetenu(BaseModel):
+    source_id: int | None = None
+    titre: str | None = None
+    prix_nuit: float | None = None
+    capacite: int | None = None
+    lien: str | None = None
+
+
+class OffreTransportRetenue(BaseModel):
+    cle: str  # vol_aller, vol_retour, voiture, transfert_arrivee, transfert_depart
+    type: Literal["vol", "voiture", "transfert"]
+    id: int | None = None
+    nom: str | None = None  # compagnie (vol), agence (voiture) ou type de véhicule (transfert)
+    numero_vol: str | None = None  # « UG101 », ou « TU660 + TU702 » avec une correspondance
+    categorie: str | None = None
+    depart_le: str | None = None
+    arrivee_le: str | None = None
+    prix_total: float | None = None
+
+
 class ReponseItineraire(BaseModel):
     itineraire: Itineraire
+    # Hébergement retenu (None : aucun, ou non demandé) et offres de transport retenues, avec leur nom.
+    hebergement: HebergementRetenu | None = None
+    offres_transport: list[OffreTransportRetenue] = Field(default_factory=list)
     # Nom du planificateur qui a produit l'itinéraire (PlanificateurSimule tant que le solveur O2 n'est pas branché).
     planificateur: str
     temps_calcul_ms: int

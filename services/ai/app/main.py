@@ -21,14 +21,13 @@ from voyara_common.exceptions import register_exception_handlers
 from voyara_common.limiter import limiter, rate_limit_exceeded_handler
 from voyara_common.logging import setup_logging
 
-from app.agent.planification import SourceCandidatsReelle
 from app.agent.routes import router as router_agent
 from app.agent.simulation import PlanificateurSimule
 from app.clients.catalog import ClientCatalog
 from app.config import settings
 from app.database import Base, SessionLocal, engine
 from app.dl.routes import router as router_dl
-from app.itineraire.construction import SourceHebergementReelle
+from app.itineraire.construction import SourceCandidatsItineraire, SourceHebergementReelle
 from app.itineraire.routes import router as router_itineraire
 from app.llm.fabrique import creer_client_llm
 from app.llm.journal import JournalLLM
@@ -83,7 +82,8 @@ async def lifespan(app: FastAPI):
         ClientReview(settings.REVIEW_SERVICE_URL, settings.REVIEW_TIMEOUT_S), SessionLocal)
     # Module 6 (étape 8, lot A2) : candidats des étapes 5 et 6 pour les modifications de l'agent, et
     # planificateur simulé en attendant le solveur CP-SAT (lot O2), signalé dans chaque itinéraire.
-    app.state.source_candidats = SourceCandidatsReelle(app.state.recommandation, SessionLocal)
+    # Sous-classe O3 de SourceCandidatsReelle (A2) : ajoute `transport_detaille` (statut de chaque recherche).
+    app.state.source_candidats = SourceCandidatsItineraire(app.state.recommandation, SessionLocal)
     # Modules 4 et 5 (étape 7, lot O3) : Top-3 des hébergements de la recommandation pour POST /itineraire.
     app.state.source_hebergement = SourceHebergementReelle(app.state.recommandation, SessionLocal)
     # Lot O2 : remplacer cette seule ligne par le solveur CP-SAT (même interface `Planificateur`).

@@ -320,3 +320,106 @@ def test_endpoint_corps_invalide_422(etat):
 def test_endpoint_limite_d_appels_429(etat):
     codes = [client.post(URL, json=_corps(avec_hebergement=False)).status_code for _ in range(11)]
     assert codes[:10] == [200] * 10 and codes[10] == 429
+
+
+# --------------------------------------------------------------------------- corrections après l'appel réel
+
+MOTIF_VOLS = "catalog indisponible : vols non vérifiés"
+
+
+class SourceTransportDetaille(SourceDemo):
+    """Source dont le service transport a marqué les vols « indisponible » (catalog en erreur 500) ; la voiture
+    est trouvée. Reproduit l'appel réel du 01/12/2026 (tzdata absent du .venv)."""
+
+    async def transport_detaille(self, demande, types):
+        options = {c: o for c, o in self._transport.items() if c == "voiture"}
+        etats = [{"cle": "vol_aller", "type": "vol", "statut": "indisponible", "avertissement": MOTIF_VOLS},
+                 {"cle": "vol_retour", "type": "vol", "statut": "indisponible", "avertissement": MOTIF_VOLS},
+                 {"cle": "voiture", "type": "voiture", "statut": "ok", "avertissement": None}]
+        return options, etats
+
+
+def test_transport_indisponible_etat_et_vrai_motif():
+    demande = demande_avion_voiture()
+    source = SourceTransportDetaille(candidats(demande), source_complete(demande)._transport)
+    resultat = asyncio.run(construire(demande, PLANIFICATEURS[0][1](), source, None, SANS_HEBERGEMENT))
+    avert = resultat.itineraire.avertissements
+    assert resultat.sources["transport"] == "indisponible"
+    assert f"transport indisponible (vol_aller) : {MOTIF_VOLS}" in avert
+    assert f"transport indisponible (vol_retour) : {MOTIF_VOLS}" in avert
+    assert not any(a.startswith("aucune offre de vol") for a in avert), "motif réel remplacé par « aucune offre »"
+    assert set(resultat.itineraire.transport) == {"voiture"}  # la voiture trouvée reste utilisée
+
+
+def test_transport_vide_reste_aucun_resultat():
+    class SourceVide(SourceDemo):
+        async def transport_detaille(self, demande, types):
+            return {}, [{"cle": "vol_aller", "type": "vol", "statut": "vide", "avertissement": None}]
+
+    demande = demande_avion_voiture()
+    resultat = asyncio.run(construire(demande, PLANIFICATEURS[0][1](), SourceVide(candidats(demande)), None,
+                                      SANS_HEBERGEMENT))
+    assert resultat.sources["transport"] == "aucun_resultat"
+    assert "aucune offre de vol trouvée : non incluse dans l'itinéraire" in resultat.itineraire.avertissements
+
+
+def test_source_reelle_transport_detaille_garde_les_statuts(monkeypatch):
+    """`SourceCandidatsItineraire.transport_detaille` : statut et motif de l'étape 5 conservés, options classées."""
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+
+    import app.transport.routes as routes_transport
+    from agent_donnees import PARAMETRES, VOITURES
+    from app.itineraire.construction import SourceCandidatsItineraire
+    from app.transport.criteres import ReponseTransport, ResultatRechercheTransport
+
+    async def faux_executer(service, db, corps):
+        return ReponseTransport(latence_ms=1, recherches=[
+            ResultatRechercheTransport(cle="vol_aller", type="vol", criteres={}, statut="indisponible",
+                                       avertissement=MOTIF_VOLS),
+            ResultatRechercheTransport(cle="voiture", type="voiture", criteres={}, statut="ok", source="catalog",
+                                       total=2, offres=VOITURES)])
+
+    monkeypatch.setattr(routes_transport, "executer_transport", faux_executer)
+
+    @contextmanager
+    def fabrique():
+        yield None
+
+    recommandeur = SimpleNamespace(transport=object(), parametres=SimpleNamespace(transport=PARAMETRES.transport))
+    source = SourceCandidatsItineraire(recommandeur, fabrique)
+    options, etats = asyncio.run(source.transport_detaille(demande_avion_voiture(), ["vol", "voiture"]))
+    assert list(options) == ["voiture"] and len(options["voiture"]) == 2
+    assert etats == [{"cle": "vol_aller", "type": "vol", "statut": "indisponible", "avertissement": MOTIF_VOLS},
+                     {"cle": "voiture", "type": "voiture", "statut": "ok", "avertissement": None}]
+    # Sans service transport : chaque type demandé est signalé indisponible, sans exception.
+    sans = SourceCandidatsItineraire(SimpleNamespace(transport=None), fabrique)
+    _, etats = asyncio.run(sans.transport_detaille(demande_avion_voiture(), ["vol"]))
+    assert etats[0]["statut"] == "indisponible"
+
+
+def test_endpoint_nom_de_l_hebergement_et_des_offres(etat):
+    r = client.post(URL, json=_corps())
+    assert r.status_code == 200, r.text
+    corps = r.json()
+    studio = sejour("Studio du Souk")
+    assert corps["hebergement"] == {"source_id": studio["source_id"], "titre": "Studio du Souk", "prix_nuit": 95.0,
+                                    "capacite": 2, "lien": studio["lien"]}
+    offres = {o["cle"]: o for o in corps["offres_transport"]}
+    assert set(offres) == set(corps["itineraire"]["transport"]) == {"vol_aller", "vol_retour", "voiture"}
+    for cle in ("vol_aller", "vol_retour"):
+        offre = corps["itineraire"]["transport"][cle]
+        segment = offre["segments"][0]
+        assert offres[cle]["type"] == "vol" and offres[cle]["nom"] == segment["compagnie"]
+        assert offres[cle]["id"] == segment["id"] and offres[cle]["numero_vol"] == segment["numero_vol"]
+        assert offres[cle]["prix_total"] == offre["prix_total"] and offres[cle]["depart_le"] == offre["depart_le"]
+    voiture = corps["itineraire"]["transport"]["voiture"]
+    assert offres["voiture"]["nom"] == voiture["agence"] and offres["voiture"]["id"] == voiture["id"]
+    assert offres["voiture"]["categorie"] == voiture["categorie"]
+
+
+def test_endpoint_sans_hebergement_ni_transport(etat):
+    corps = _corps(avec_hebergement=False, avec_transport=False)
+    r = client.post(URL, json=corps)
+    assert r.status_code == 200
+    assert r.json()["hebergement"] is None and r.json()["offres_transport"] == []

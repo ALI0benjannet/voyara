@@ -34,6 +34,9 @@ Jinja2==3.1.6
 
 # Divers
 python-dotenv==1.2.2
+# Fuseaux horaires IANA pour zoneinfo : Windows n'en fournit pas (sans lui, /internal/flights/search
+# de catalog lève ZoneInfoNotFoundError 'Africa/Tunis' → 500) ; déjà dans services/catalog/requirements.txt
+tzdata==2026.5
 qrcode==8.2
 stripe==15.5.0
 
