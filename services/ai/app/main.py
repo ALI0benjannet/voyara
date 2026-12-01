@@ -4,7 +4,8 @@
 couche LLM hybride et client catalog. Étape 4 : module 1, compréhension du voyageur
 (`POST /api/ai/comprendre`). Étape 5 : module 2, recherche hybride (`POST /api/ai/rechercher`,
 `/internal/reindexer`) et transport en direct (`POST /api/ai/transport/rechercher`). Étape 6 : module 3,
-recommandation explicable (`POST /api/ai/recommander`) et classement du transport.
+recommandation explicable (`POST /api/ai/recommander`) et classement du transport. Étape 8 : module 6,
+agent conversationnel (`POST /api/ai/agent/messages` en SSE, `GET /api/ai/agent/conversations/{id}`).
 Endpoints métier sous le préfixe `/api/ai` routé par le gateway.
 """
 
@@ -20,6 +21,7 @@ from voyara_common.limiter import limiter, rate_limit_exceeded_handler
 from voyara_common.logging import setup_logging
 
 from app.agent.planification import SourceCandidatsReelle
+from app.agent.routes import router as router_agent
 from app.agent.simulation import PlanificateurSimule
 from app.clients.catalog import ClientCatalog
 from app.config import settings
@@ -80,6 +82,9 @@ async def lifespan(app: FastAPI):
     # planificateur simulé en attendant le solveur CP-SAT (lot O2), signalé dans chaque itinéraire.
     app.state.source_candidats = SourceCandidatsReelle(app.state.recommandation, SessionLocal)
     app.state.planificateur = PlanificateurSimule()
+    # Boucle agentique (lot A1, Ons) : pas encore livrée. Sans elle, POST /agent/messages répond par un
+    # événement `erreur` « agent_indisponible » (jamais de conversation scriptée présentée comme réelle).
+    app.state.boucle = None
     if settings.RECHERCHE_PRECHAUFFAGE:
         app.state.encodeur.prechauffer()  # thread : le démarrage ne l'attend pas
     logger.info("Fournisseur LLM : %s (clé Claude %s)", settings.LLM_PROVIDER,
@@ -119,6 +124,8 @@ app.include_router(router_nlu, prefix=settings.API_AI_PREFIX)
 app.include_router(router_recherche, prefix=settings.API_AI_PREFIX)
 app.include_router(router_transport, prefix=settings.API_AI_PREFIX)
 app.include_router(router_recommandation, prefix=settings.API_AI_PREFIX)
+# Module 6 (étape 8, lot A3) : conversation avec l'agent en Server-Sent Events.
+app.include_router(router_agent, prefix=settings.API_AI_PREFIX)
 # Routes /internal/* : appels service → service (clé interne), bloquées par le gateway.
 app.include_router(router_internes)
 # Démonstration temporaire de la validation DL (page « DL test » du site client), sans LLM.

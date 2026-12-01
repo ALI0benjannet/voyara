@@ -219,3 +219,40 @@ class SourceCandidatsSimulee:
     async def transport(self, demande: DemandeVoyage, types: list[TypeTransport]) -> dict[str, list[dict[str, Any]]]:
         self.appels.append(("transport", list(types)))
         return {cle: list(options) for cle, options in self._transport.items() if type_de_cle(cle) in types}
+
+
+class BoucleSimulee:
+    """Boucle agentique scriptée (tests du lot A3), en attendant la boucle réelle du lot A1.
+
+    Chaque étape du scénario est :
+    - un `str` : texte de l'agent, émis tel quel ;
+    - un tuple `("outil", nom, arguments)` : appel du VRAI outil via `executer_outil` (mémoire,
+      modifications, justifications…), encadré par `OutilDebut` / `OutilFin` ;
+    - un appelable sans argument renvoyant un awaitable : attente (synchronisation dans les tests).
+
+    Elle se termine toujours par `Fin` avec le texte complet. Aucun appel LLM."""
+
+    def __init__(self, scenario: list[Any]):
+        self.scenario = list(scenario)
+        self.messages_recus: list[Any] = []
+
+    async def executer(self, messages: list[Any], ctx: Any):
+        from app.agent.flux import Fin, OutilDebut, OutilFin, Texte
+        from app.agent.outils import executer_outil
+
+        self.messages_recus = list(messages)
+        textes: list[str] = []
+        iterations = 1
+        for etape in self.scenario:
+            if isinstance(etape, str):
+                textes.append(etape)
+                yield Texte(etape)
+            elif isinstance(etape, tuple) and etape[0] == "outil":
+                _, nom, arguments = etape
+                iterations += 1
+                yield OutilDebut(nom, dict(arguments))
+                resultat = await executer_outil(nom, arguments, ctx)
+                yield OutilFin(nom, resultat.statut, resultat.duree_ms, resultat.message)
+            else:
+                await etape()
+        yield Fin("".join(textes), iterations)

@@ -31,5 +31,7 @@ def test_routes_exposees():
     module2 = {"/api/ai/rechercher", "/api/ai/transport/rechercher"}
     # Module 3 (étape 6) : recommandation et reformulation facultative des raisons.
     module3 = {"/api/ai/recommander", "/api/ai/recommander/reformuler"}
-    assert chemins == {"/health", "/api/ai/health", "/api/ai/comprendre"} | module2 | module3 | dl | llm
+    # Module 6 (étape 8, lot A3) : conversation avec l'agent en SSE et relecture.
+    module6 = {"/api/ai/agent/messages", "/api/ai/agent/conversations/{conversation_id}"}
+    assert chemins == {"/health", "/api/ai/health", "/api/ai/comprendre"} | module2 | module3 | module6 | dl | llm
     assert not any("/internal" in c for c in chemins)
