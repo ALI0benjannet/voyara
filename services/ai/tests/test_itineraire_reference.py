@@ -31,6 +31,7 @@ from app.itineraire.construction import (
     choix_depuis_itineraire,
     construire,
     etapes,
+    reserve_activites,
 )
 from app.itineraire.modeles import Itineraire
 from app.main import app
@@ -127,13 +128,33 @@ def test_tunis_djerba_avec_studio_du_souk_assoupli_et_respecte(fabrique_planific
 # --------------------------------------------------------------------------- choix de l'hébergement
 
 
-def test_hebergement_le_mieux_classe_qui_laisse_le_budget_atteignable():
-    # Classement de la recommandation : Dunes (320), Studio (95), Lagune (520) → Studio, seul atteignable.
-    sejours = [sejour("Hôtel Les Dunes de Midoun"), sejour("Studio du Souk"), sejour("Hôtel Lagune d'Aghir")]
-    resultat, _ = _construire(PLANIFICATEURS[0][1], demande_avion_voiture(), sejours, OptionsConstruction())
+def test_hebergement_le_mieux_classe_qui_laisse_une_activite_par_jour():
+    """Règle d'équipe : le mieux classé compatible qui laisse dans le budget au moins une activité par jour.
+
+    Tunis → Djerba, 1 400 DT, 4 jours. Sans activité payante : vols 300 + voiture 327,71 + repas 250 = 877,71.
+    Réserve : 4 jours × prix médian des candidates (20 DT) × 2 personnes = 160 DT.
+    - Dar Fresques d'Erriadh (1er, 450) : 877,71 + 450 + 160 = 1 487,71 > 1 400 → écarté
+      (l'ancienne règle « budget atteignable » le retenait : 1 327,71 ≤ 1 400) ;
+    - Studio du Souk (2e, 285) : 877,71 + 285 + 160 = 1 322,71 ≤ 1 400 → retenu."""
+    demande = demande_avion_voiture(budget_montant=1400)
+    sejours = [sejour("Dar Fresques d'Erriadh"), sejour("Studio du Souk"), sejour("Hôtel Lagune d'Aghir")]
+    resultat, _ = _construire(PLANIFICATEURS[0][1], demande, sejours, OptionsConstruction())
+    it = resultat.itineraire
+    assert reserve_activites(it, resultat.contexte, 2, 0) == 160.0
     assert resultat.contexte.hebergement["titre"] == "Studio du Souk"
-    assert resultat.itineraire.budget.hebergement == 285.0
-    assert AVERT_HEBERGEMENT_MOINS_CHER not in resultat.itineraire.avertissements
+    assert it.budget.hebergement == 285.0
+    assert AVERT_HEBERGEMENT_MOINS_CHER not in it.avertissements
+    jours_avec_activite = sum(any(e.type == "activite" for c in j.creneaux for e in c.etapes) for j in it.jours)
+    assert jours_avec_activite == len(it.jours)
+    verifier_budget_strict(it, demande)
+
+
+def test_hebergement_classement_respecte_si_budget_large():
+    # 2 200 DT : Dar Fresques (1er) laisse largement une activité par jour → retenu malgré un Studio moins cher.
+    demande = demande_avion_voiture(budget_montant=2200)
+    sejours = [sejour("Dar Fresques d'Erriadh"), sejour("Studio du Souk")]
+    resultat, _ = _construire(PLANIFICATEURS[0][1], demande, sejours, OptionsConstruction())
+    assert resultat.contexte.hebergement["titre"] == "Dar Fresques d'Erriadh"
 
 
 def test_hebergement_aucun_atteignable_le_moins_cher_et_avertissement():
@@ -320,3 +341,106 @@ def test_endpoint_corps_invalide_422(etat):
 def test_endpoint_limite_d_appels_429(etat):
     codes = [client.post(URL, json=_corps(avec_hebergement=False)).status_code for _ in range(11)]
     assert codes[:10] == [200] * 10 and codes[10] == 429
+
+
+# --------------------------------------------------------------------------- corrections après l'appel réel
+
+MOTIF_VOLS = "catalog indisponible : vols non vérifiés"
+
+
+class SourceTransportDetaille(SourceDemo):
+    """Source dont le service transport a marqué les vols « indisponible » (catalog en erreur 500) ; la voiture
+    est trouvée. Reproduit l'appel réel du 01/12/2026 (tzdata absent du .venv)."""
+
+    async def transport_detaille(self, demande, types):
+        options = {c: o for c, o in self._transport.items() if c == "voiture"}
+        etats = [{"cle": "vol_aller", "type": "vol", "statut": "indisponible", "avertissement": MOTIF_VOLS},
+                 {"cle": "vol_retour", "type": "vol", "statut": "indisponible", "avertissement": MOTIF_VOLS},
+                 {"cle": "voiture", "type": "voiture", "statut": "ok", "avertissement": None}]
+        return options, etats
+
+
+def test_transport_indisponible_etat_et_vrai_motif():
+    demande = demande_avion_voiture()
+    source = SourceTransportDetaille(candidats(demande), source_complete(demande)._transport)
+    resultat = asyncio.run(construire(demande, PLANIFICATEURS[0][1](), source, None, SANS_HEBERGEMENT))
+    avert = resultat.itineraire.avertissements
+    assert resultat.sources["transport"] == "indisponible"
+    assert f"transport indisponible (vol_aller) : {MOTIF_VOLS}" in avert
+    assert f"transport indisponible (vol_retour) : {MOTIF_VOLS}" in avert
+    assert not any(a.startswith("aucune offre de vol") for a in avert), "motif réel remplacé par « aucune offre »"
+    assert set(resultat.itineraire.transport) == {"voiture"}  # la voiture trouvée reste utilisée
+
+
+def test_transport_vide_reste_aucun_resultat():
+    class SourceVide(SourceDemo):
+        async def transport_detaille(self, demande, types):
+            return {}, [{"cle": "vol_aller", "type": "vol", "statut": "vide", "avertissement": None}]
+
+    demande = demande_avion_voiture()
+    resultat = asyncio.run(construire(demande, PLANIFICATEURS[0][1](), SourceVide(candidats(demande)), None,
+                                      SANS_HEBERGEMENT))
+    assert resultat.sources["transport"] == "aucun_resultat"
+    assert "aucune offre de vol trouvée : non incluse dans l'itinéraire" in resultat.itineraire.avertissements
+
+
+def test_source_reelle_transport_detaille_garde_les_statuts(monkeypatch):
+    """`SourceCandidatsItineraire.transport_detaille` : statut et motif de l'étape 5 conservés, options classées."""
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+
+    import app.transport.routes as routes_transport
+    from agent_donnees import PARAMETRES, VOITURES
+    from app.itineraire.construction import SourceCandidatsItineraire
+    from app.transport.criteres import ReponseTransport, ResultatRechercheTransport
+
+    async def faux_executer(service, db, corps):
+        return ReponseTransport(latence_ms=1, recherches=[
+            ResultatRechercheTransport(cle="vol_aller", type="vol", criteres={}, statut="indisponible",
+                                       avertissement=MOTIF_VOLS),
+            ResultatRechercheTransport(cle="voiture", type="voiture", criteres={}, statut="ok", source="catalog",
+                                       total=2, offres=VOITURES)])
+
+    monkeypatch.setattr(routes_transport, "executer_transport", faux_executer)
+
+    @contextmanager
+    def fabrique():
+        yield None
+
+    recommandeur = SimpleNamespace(transport=object(), parametres=SimpleNamespace(transport=PARAMETRES.transport))
+    source = SourceCandidatsItineraire(recommandeur, fabrique)
+    options, etats = asyncio.run(source.transport_detaille(demande_avion_voiture(), ["vol", "voiture"]))
+    assert list(options) == ["voiture"] and len(options["voiture"]) == 2
+    assert etats == [{"cle": "vol_aller", "type": "vol", "statut": "indisponible", "avertissement": MOTIF_VOLS},
+                     {"cle": "voiture", "type": "voiture", "statut": "ok", "avertissement": None}]
+    # Sans service transport : chaque type demandé est signalé indisponible, sans exception.
+    sans = SourceCandidatsItineraire(SimpleNamespace(transport=None), fabrique)
+    _, etats = asyncio.run(sans.transport_detaille(demande_avion_voiture(), ["vol"]))
+    assert etats[0]["statut"] == "indisponible"
+
+
+def test_endpoint_nom_de_l_hebergement_et_des_offres(etat):
+    r = client.post(URL, json=_corps())
+    assert r.status_code == 200, r.text
+    corps = r.json()
+    studio = sejour("Studio du Souk")
+    assert corps["hebergement"] == {"source_id": studio["source_id"], "titre": "Studio du Souk", "prix_nuit": 95.0,
+                                    "capacite": 2, "lien": studio["lien"]}
+    offres = {o["cle"]: o for o in corps["offres_transport"]}
+    assert set(offres) == set(corps["itineraire"]["transport"]) == {"vol_aller", "vol_retour", "voiture"}
+    for cle in ("vol_aller", "vol_retour"):
+        offre = corps["itineraire"]["transport"][cle]
+        segment = offre["segments"][0]
+        assert offres[cle]["type"] == "vol" and offres[cle]["nom"] == segment["compagnie"]
+        assert offres[cle]["id"] == segment["id"] and offres[cle]["numero_vol"] == segment["numero_vol"]
+        assert offres[cle]["prix_total"] == offre["prix_total"] and offres[cle]["depart_le"] == offre["depart_le"]
+    voiture = corps["itineraire"]["transport"]["voiture"]
+    assert offres["voiture"]["nom"] == voiture["agence"] and offres["voiture"]["id"] == voiture["id"]
+    assert offres["voiture"]["categorie"] == voiture["categorie"]
+
+
+def test_endpoint_sans_hebergement_ni_transport(etat):
+    corps = _corps(avec_hebergement=False, avec_transport=False)
+    r = client.post(URL, json=corps)
+    assert r.status_code == 200
+    assert r.json()["hebergement"] is None and r.json()["offres_transport"] == []

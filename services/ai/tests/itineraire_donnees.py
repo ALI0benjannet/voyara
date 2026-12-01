@@ -87,10 +87,12 @@ def _decaler(offre: dict[str, Any], jours: int) -> dict[str, Any]:
     return copie
 
 
-def options_transport_duree(demande: DemandeVoyage) -> dict[str, list[dict[str, Any]]]:
-    """Comme `agent_donnees.options_transport`, mais vols retour le dernier jour du séjour demandé."""
+def options_transport_duree(demande: DemandeVoyage, decalage_retour: int = 0) -> dict[str, list[dict[str, Any]]]:
+    """Comme `agent_donnees.options_transport`, mais vols retour le dernier jour du séjour demandé
+    (convention « N jours = N − 1 nuits »), décalés de `decalage_retour` jours (option à ± 1 jour, séjour
+    plus court ou plus long : les vols ne tombent pas toujours le dernier jour)."""
     options = options_transport(demande, avec_transferts=True)
-    fin = DATE_DEBUT + timedelta(days=(demande.duree_jours or 4) - 1)
+    fin = DATE_DEBUT + timedelta(days=(demande.duree_jours or 4) - 1 + decalage_retour)
     ecart = (fin - date.fromisoformat(VOLS_RETOUR[0]["depart_le"][:10])).days
     if ecart:
         retours = [_decaler(v, ecart) for v in VOLS_RETOUR]
@@ -98,6 +100,6 @@ def options_transport_duree(demande: DemandeVoyage) -> dict[str, list[dict[str, 
     return options
 
 
-def source_complete(demande: DemandeVoyage) -> SourceDemo:
+def source_complete(demande: DemandeVoyage, decalage_retour: int = 0) -> SourceDemo:
     """Activités reclassées pour la demande + vols, voitures et transferts (filtrés par type demandé)."""
-    return SourceDemo(candidats(demande), options_transport_duree(demande))
+    return SourceDemo(candidats(demande), options_transport_duree(demande, decalage_retour))

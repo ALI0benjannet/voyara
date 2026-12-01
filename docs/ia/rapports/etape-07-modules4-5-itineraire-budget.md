@@ -40,7 +40,8 @@ Exposer le niveau 4 et prouver par des tests qu'il respecte toujours ses contrai
 | `services/ai/app/config.py` | modifié | `ITINERAIRE_DELAI_SOURCES_S` (20 s), `ITINERAIRE_DELAI_PLANIFICATION_S` (5 s), `ITINERAIRE_TOURS_ASSOUPLISSEMENT` (3). |
 | `services/ai/tests/itineraire_proprietes.py` | créé | Les 5 vérificateurs de propriétés, valables pour tout planificateur. |
 | `services/ai/tests/itineraire_donnees.py` | créé | Liste des planificateurs testés (simulation, et solveur O2 dès qu'il existe), 6 hébergements du seed de Djerba, sources simulées, vols retour décalés selon la durée. |
-| `services/ai/tests/test_itineraire_proprietes.py` | créé | 3 tests hypothesis (60 exemples chacun), un test qui vérifie que les vérificateurs détectent bien les violations, un `xfail` strict qui documente le défaut trouvé (§6). |
+| `services/ai/tests/test_itineraire_proprietes.py` | créé | 3 tests hypothesis (60 exemples chacun, vols retour décalés de −1 / 0 / +1 jour), un test qui vérifie que les vérificateurs détectent les violations, le test du cas voiture + transfert (ancien `xfail`, défaut corrigé). |
+| `services/ai/tests/test_agent_simulation.py` | créé | 3 tests des corrections de `PlanificateurSimule` (vols à leur vraie date, voiture et transfert enchaînés). |
 | `services/ai/tests/test_itineraire_reference.py` | créé | 2 cas du guide, cas Studio du Souk, règle de choix de l'hébergement, fidélité de l'adaptateur, 12 tests de l'endpoint. |
 | `services/ai/tests/test_main.py` | modifié | Ajoute `/api/ai/itineraire` à la liste des routes exposées. |
 | `requirements-dev.txt` | modifié | `hypothesis==6.170.27` (à côté de `pytest` ; le `requirements.txt` du service sert à l'image Docker). |
@@ -69,26 +70,37 @@ Fichiers des lots O1 et A2 réutilisés **sans modification** : `modeles.py`, `b
   car le planning (horaires, distances) ne viendrait plus du planificateur et deviendrait incohérent
   après un changement de vol.
 
-- **Hébergement : Top-3 de la recommandation, règle de choix décidée en équipe.**
+- **Hébergement : Top-3 de la recommandation, règle de choix décidée en équipe (révisée le 01/12/2026).**
   `SourceHebergementReelle` appelle le `Recommandeur` (étape 6) avec `k_hebergements=3`. On écarte les
   hébergements dont la capacité est inférieure au groupe (la recommandation le fait déjà ; on le
-  revérifie). Parmi les restants, on retient **le mieux classé qui laisse le budget atteignable**.
-  « Atteignable » veut dire : l'itinéraire déjà planifié, sans aucune activité payante (le mieux que la
-  relaxation puisse obtenir), avec cet hébergement, ne dépasse pas le plafond. Ce calcul est pur, sans
-  nouvelle planification. Si aucun ne convient, on prend **le moins cher**, avec l'avertissement
-  « aucun des hébergements proposés ne permet de respecter le budget », et la relaxation chiffre le
+  revérifie). Parmi les restants, dans l'ordre du classement, on retient **le premier qui laisse dans
+  le budget au moins une activité par jour**. Le test se fait sur l'itinéraire déjà planifié, sans
+  aucune activité payante, avec cet hébergement, plus une **réserve** égale à
+  `jours × prix médian des activités candidates × personnes`. Ce total ne doit pas dépasser le plafond.
+  Le calcul est pur, sans nouvelle planification (`choisir_hebergement`, `reserve_activites`). Si aucun
+  ne convient, on prend **le moins cher**, avec l'avertissement « aucun des hébergements proposés ne
+  laisse dans le budget au moins une activité par jour », et la relaxation chiffre un éventuel
   dépassement. Sans plafond (budget illimité ou en devise étrangère), on prend le mieux classé.
+
+  **Raison de la révision.** La première règle (« le mieux classé qui laisse le budget atteignable »,
+  c'est-à-dire tenable sans aucune activité) retenait l'hôtel le mieux classé même quand il ne laissait
+  de place à aucune activité. En appel réel, la famille de 4 à 1 500 DT obtenait Les Dunes de Midoun
+  (640 DT) et la relaxation ne gardait que 2 activités en 3 jours. Le prix médian sert de référence
+  pour une activité « typique » : il ne dépend pas d'une activité exceptionnellement chère ou gratuite.
+
   Alternatives :
   - Top-1 seul : écarté après l'analyse de sensibilité (§5), car le mieux classé rend souvent le budget
     impossible ;
-  - le moins cher systématiquement : écarté, car il ignore le classement de l'étape 6.
+  - le moins cher systématiquement : écarté, car il ignore le classement de l'étape 6 même quand le
+    budget est large (à 2 200 DT, le mieux classé est bien retenu) ;
+  - réserver une activité par créneau libre : écarté, car c'est trop exigeant (deux activités par jour)
+    et cela dépend du planificateur.
 
   `SourceCandidats` (A2) n'étant pas modifiée, l'hébergement passe par une seconde interface,
   `SourceHebergement`.
 
 - **Transport : seuls les besoins à « oui » sont recherchés**, comme à l'étape 6. Alternative : chercher
-  aussi les besoins « indifférent ». Écartée pour rester cohérent avec `/recommander`. Cela évite aussi
-  le défaut de la simulation décrit au §6.
+  aussi les besoins « indifférent ». Écartée pour rester cohérent avec `/recommander`.
 
 - **Dégradation au lieu d'une erreur 500.**
   - Activités indisponibles ou trop lentes (20 s, sous les 30 s du gateway) → **503**, avec le message
@@ -194,6 +206,84 @@ est vide (0 ligne, pour 95 activités) et l'index `documents_index` de l'étape 
 Ruff sur les nouveaux fichiers : une seule alerte, `B008` (`Depends` en valeur par défaut). C'est le
 modèle de toutes les routes du service, elle est donc conservée.
 
+### Correctifs après le premier appel réel (01/12/2026, données complètes sur le poste d'équipe)
+
+Premier appel réel du cas Tunis → Djerba : HTTP 200 en 8,6 s, mais sans aucun vol ni voiture.
+
+- **Cause : `tzdata` absent du `.venv`.** `GET /internal/flights/search` de catalog renvoyait 500
+  (`ZoneInfoNotFoundError: 'No time zone found with key Africa/Tunis'`, `recherche_transport.py:22`).
+  Windows ne fournit pas de base de fuseaux IANA. `tzdata==2026.5` figurait dans
+  `services/catalog/requirements.txt` (Docker) mais pas dans `requirements-dev.txt`. Correction : ajouté
+  à `requirements-dev.txt`, installé, catalog redémarré ; la route répond 200 (3 vols Tunis → Djerba le
+  5 décembre).
+- **Défaut du lot O3 corrigé : motif perdu.** Une recherche marquée `indisponible` par le service
+  transport apparaissait comme `sources.transport = "aucun_resultat"`, avec « aucune offre de vol
+  trouvée ». Nouvelle sous-classe `SourceCandidatsItineraire` (O3, hérite de `SourceCandidatsReelle`
+  d'A2 sans la modifier) : sa méthode `transport_detaille` garde le statut et le motif de chaque
+  recherche. Désormais `sources.transport = "indisponible"`, et l'avertissement reprend le vrai motif,
+  par exemple « transport indisponible (vol_aller) : catalog indisponible : vols non vérifiés ». Les
+  statuts `lieu_inconnu` et `requete_invalide` sont signalés de la même façon.
+- **Réponse enrichie.** `ReponseItineraire.hebergement` donne `source_id`, `titre`, `prix_nuit`,
+  `capacite` et `lien`. `offres_transport` donne pour chaque offre retenue la clé, le type, l'id, le nom
+  (compagnie, agence ou véhicule), le numéro de vol, la catégorie, les horaires et le prix total.
+  Avant, seul le coût de l'hébergement était visible.
+
+Tests ajoutés (5) : état `indisponible` + vrai motif ; `vide` reste `aucun_resultat` ;
+`transport_detaille` garde les statuts (étape 5 simulée) ; noms de l'hébergement et des offres dans la
+réponse ; réponse sans hébergement ni transport.
+```
+cd services\ai; ..\..\.venv\Scripts\python -m pytest -q
+639 passed, 1 xfailed, 22 warnings in 56.26s
+```
+
+### Convention jours / nuits, propriété des vols et corrections de la simulation (01/12/2026)
+
+Le deuxième appel réel a montré un vol retour du **9 décembre** affiché le **8** à 08:45, suivi de
+repas, pour un séjour de 4 jours (du 5 au 8). Trois modules suivaient trois règles différentes. Décision
+d'équipe : **un séjour de N jours = N − 1 nuits, vol retour le dernier jour.**
+
+| Commit | Module (relecteur) | Correction |
+|---|---|---|
+| `fix(ia, étape 5): date de retour = dernier jour du séjour…` | étape 5, `transport/criteres.py` (**Ali**) | `date_retour` = `date_debut + duree_jours − 1` dès que `duree_jours` est connu, sinon `date_debut + nb_nuits` ; test paramétré (6 cas) |
+| `fix(ia, étape 7 O1): nuits d'hébergement selon la convention…` | O1, `itineraire/budget.py` | `nb_nuits` = `duree_jours − 1` dès que `duree_jours` est connu, sinon `nb_nuits` |
+| `fix(ia, étape 8 A2): planificateur simulé — vols à leur vraie date…` | A2, `agent/simulation.py` (**Ghayth**) | (1) planning du jour du vol aller au jour du vol retour, aucun vol recalé ; (2) transfert d'arrivée puis prise de voiture enchaînés (fin du chevauchement trouvé par hypothesis) |
+
+`duree_jours` est prioritaire parce que le module 1 (`normalisation.completer_duree`, Ali) remplit
+`nb_nuits = duree_jours` (« 4 jours » → 4 nuits). Ni le module 1 ni les jeux d'évaluation NLU ne sont
+modifiés. **Limite connue** : « 4 nuits » est compris par le module 1 comme 4 jours et 4 nuits, et
+donne donc 3 nuits. La décision côté NLU revient à Ali.
+
+**Tests :**
+- *propriété 6* (`verifier_vols`) : chaque vol est à la date et à l'heure de son offre, et aucune étape
+  ne commence après le vol retour ;
+- les vols retour de test sont décalés de −1, 0 ou +1 jour par rapport au dernier jour du séjour, dans
+  les 3 tests hypothesis ;
+- `tests/test_agent_simulation.py` : 3 tests, qui échouent tous sur l'ancien `simulation.py` ;
+- l'ancien `xfail` voiture + transfert est devenu un test normal, et la combinaison n'est plus exclue
+  des demandes générées.
+
+Une troisième correction de la simulation (borner les activités par le transfert retour) a été essayée
+puis retirée : le transfert retour occupe déjà son créneau, que la simulation saute, donc l'ancien code
+ne pouvait pas produire ce chevauchement. Aucun défaut réel n'était corrigé.
+
+**Message pour Ali** (relecture du commit étape 5) : « Convention d'équipe : un séjour de N jours =
+N − 1 nuits, retour le dernier jour. `date_retour` utilise maintenant `duree_jours − 1` en priorité. Ton
+module 1 remplit `nb_nuits = duree_jours`, donc « 4 nuits » donne 3 nuits. À toi de voir s'il faut
+changer `completer_duree` (attention aux annotations `nb_nuits` des jeux NLU et aux scores déjà
+publiés). »
+
+**Message pour Ghayth** (relecture du commit A2) : « Deux corrections dans `PlanificateurSimule` :
+(1) un vol retour postérieur au dernier jour planifié était recalé en silence sur ce jour, suivi de
+repas ; le planning va maintenant du jour du vol aller au jour du vol retour. (2) Avec voiture « oui »
+et transfert « oui », le transfert et la prise de voiture étaient à la même heure ; ils s'enchaînent
+maintenant. 3 tests dans `tests/test_agent_simulation.py`. »
+
+```
+cd services\ai; ..\..\.venv\Scripts\python -m pytest -q
+650 passed, 22 warnings in 21.87s
+```
+Passage ponctuel de 500 exemples aléatoires sur chacun des 3 tests hypothesis : `3 passed`.
+
 ## 5. Métriques
 
 **Jeu de données** :
@@ -236,7 +326,28 @@ Lecture : les postes fixes (vols 300 + voiture ≈ 320 + repas 250 = 870 DT) ne 
 330 DT pour 3 nuits et les activités. Les leviers 1 et 2 de la relaxation ne trouvent pas de vol moins
 cher (le Top-1 est déjà le moins cher, à 150 DT). Le levier 3 ne s'applique pas, puisque la voiture est
 demandée. Seul un hébergement à moins de 110 DT la nuit environ rend le voyage possible. C'est ce qui a
-motivé la règle « Top-3, le mieux classé qui laisse le budget atteignable ».
+motivé la règle « Top-3 » (révisée ensuite : le mieux classé qui laisse une activité par jour, voir §3).
+
+**Appels réels** (01/12/2026, poste d'équipe : 27 séjours, 632 vols, 35 voitures, 32 transferts dans
+catalog, `documents_index` avec 95 activités et 27 hébergements ; départ le 5 décembre ; planificateur :
+simulation ; temps mesuré par le gateway) :
+
+| Cas | Hébergement | Vols | Voiture | Total (budget) | Activités par jour | Temps |
+|---|---|---|---|---|---|---|
+| Tunis → Djerba, couple, **2 200 DT** (démo) | Dar Fresques d'Erriadh, 150 DT/nuit | UG101 5 déc. 07:00 (432) + UG104 8 déc. 14:15 (380) | Voyara Location (285 + carburant) | **2 187,13** ✅ sans assouplir | 1 · 2 · 2 · 1 | 1,4 s |
+| Tunis → Djerba, couple, 1 200 DT | Dar Fresques d'Erriadh (le moins cher) | UG101 (432) + UG102 8 déc. 08:45 (368) | 285 | 1 835 ❌ 635 DT de trop | 0 · 0 · 0 · 0 | 11,7 s |
+| Djerba, famille de 4, 1 500 DT | Dar El Menzel, 240 DT/nuit (capacité 5, le moins cher) | — | — | **1 442,39** ✅ assoupli (2 retirées) | 2 · 2 · 0 | 1,7 s |
+| Djerba, famille de 4, 300 DT | Dar El Menzel | — | — | 1 080 ❌ 780 DT de trop | 0 · 0 · 0 | 1,5 s |
+
+Ventilation (vols / transferts / voiture / hébergement / restaurants / activités / déplacements) :
+- 2 200 DT : 812 / 0 / 295,13 / 450 / 300 / 330 / 0 ;
+- 1 200 DT : 800 / 0 / 285 / 450 / 300 / 0 / 0 ;
+- famille 1 500 DT : 0 / 0 / 0 / 480 / 600 / 320 / 42,39 ;
+- famille 300 DT : 0 / 0 / 0 / 480 / 600 / 0 / 0.
+
+Le vol retour est maintenant le 8 décembre, dernier jour du séjour. Le premier appel du cas à
+2 200 DT, juste après le rechargement du service ai, a répondu **503 au bout de 20,4 s** (encodeur en
+cours de rechargement, délai des sources dépassé) ; les deux suivants ont répondu 200 en 1,4 et 1,5 s.
 
 **Tests de propriétés** :
 - 3 × 60 exemples reproductibles : aucun contre-exemple après l'exclusion du défaut connu ;
@@ -249,22 +360,23 @@ motivé la règle « Top-3, le mieux classé qui laisse le budget atteignable »
   jours, ni le coût du transport. Le critère de qualité du niveau 4 (et la comparaison solveur /
   glouton) dépend du lot O2. Les temps mesurés ici (quelques ms) ne disent rien du temps du solveur
   (limité à 2 s).
-- **Défaut trouvé par hypothesis dans `PlanificateurSimule`** (fichier du lot A2, non modifié ici).
-  Quand la demande dit voiture = « oui » **et** transfert = « oui », le transfert et la prise de la
-  voiture sont placés à la même heure (arrivée + 30 min), donc ils se chevauchent. La même chose arrive
-  si on lui passe des options de voiture avec voiture = « indifférent » et transfert = « oui ».
-  `construire` évite le second cas (il ne cherche que les besoins à « oui »), mais pas le premier. Pour
-  l'instant, la combinaison est exclue de la génération ; `test_defaut_connu_voiture_et_transfert`
-  (`xfail` strict) échouera dès que le défaut sera corrigé, pour rappeler de retirer l'exclusion.
-  **À signaler à Ghayth (A2) et à Ons (O2)**, pour que le solveur ne reproduise pas ce défaut.
+- **Défauts de `PlanificateurSimule` corrigés** (voiture + transfert à la même heure, vol recalé sur
+  un autre jour) dans un commit séparé, à relire par Ghayth. **À signaler à Ons (O2)**, pour que le
+  solveur ne les reproduise pas. La propriété 6 le vérifiera automatiquement.
+- **La simulation remplit les jours dans l'ordre** : après la relaxation, la famille à 1 500 DT a
+  4 activités sur les 2 premiers jours et aucune le 3e. La réserve « une activité par jour » sert au
+  choix de l'hébergement, mais la répartition entre les jours relève du planificateur : c'est le terme
+  « écart d'équilibre entre les jours » du solveur O2.
+- **Limite « 4 nuits »** de la convention jours / nuits (voir ci-dessus) : décision NLU laissée à Ali.
+- **Avec les vrais prix, Tunis → Djerba à 1 200 DT est infaisable** (vols 800 + voiture 285 = 1 085 DT
+  avant l'hébergement et les repas). Le cas de démo est donc à 2 200 DT.
+- **Démarrage à froid** : juste après un rechargement du service ai, le premier appel peut dépasser le
+  délai des sources (20 s) et renvoyer 503. Avant une démo, faire un appel de préchauffage.
 - **Djerba 300 DT est infaisable** avec le forfait repas de 25 DT (critère du guide non tenu tel quel,
   décision d'équipe : solution assouplie + avertissement). Le forfait est une valeur indicative d'O1 ;
   l'ajuster est une décision d'équipe, pas un réglage pour faire passer un test.
-- **Aucun itinéraire réel construit sur ce poste** : pas d'index étape 5, pas d'hébergement dans
-  catalog, catalog arrêté. Le chemin `SourceCandidatsReelle` / `SourceHebergementReelle` n'est donc
-  vérifié que par le 503 propre. `SourceHebergementReelle` appelle `recommander(..., k_activites=0)`,
-  qui calcule quand même la recherche d'activités : c'est un appel de trop, à optimiser si la latence
-  pose problème.
+- **`SourceHebergementReelle` appelle `recommander(..., k_activites=0)`**, qui calcule quand même la
+  recherche d'activités : c'est un appel de trop, à optimiser si la latence pose problème.
 - **Choix de l'hébergement fondé sur le premier planning.** Le coût minimal est estimé sur
   l'itinéraire planifié avec l'hébergement le mieux classé. Si le solveur place les activités selon
   l'emplacement de l'hébergement, les distances (donc le taxi ou le carburant) changent un peu après le
@@ -283,18 +395,18 @@ motivé la règle « Top-3, le mieux classé qui laisse le budget atteignable »
 1. `docker compose up -d postgres postgres-ai`, puis `.venv\Scripts\pip install -r requirements-dev.txt`
    (installe hypothesis).
 2. `cd services\ai; ..\..\.venv\Scripts\python -m pytest -q tests/test_itineraire_proprietes.py tests/test_itineraire_reference.py`
-   → `25 passed, 1 xfailed`.
-3. `cd services\ai; ..\..\.venv\Scripts\python -m pytest -q` → `634 passed, 1 xfailed` (avec le lot A3 fusionné).
-4. Lire le contre-exemple : retirer temporairement l'exclusion dans `demandes()`
-   (`test_itineraire_proprietes.py`) et relancer. Hypothesis doit réduire l'exemple à voiture = « oui »,
-   transfert = « oui ».
+   et `tests/test_agent_simulation.py` → tout vert, sans `xfail`.
+3. `cd services\ai; ..\..\.venv\Scripts\python -m pytest -q` → `650 passed`.
+4. Relire les trois commits séparés (étape 5 → Ali, O1, A2 → Ghayth) et leur transmettre les messages
+   ci-dessus.
 5. Sur un poste où les étapes 5 et 6 sont prêtes (seed catalog avec `seed_offres_voyage_demo.py`,
    réindexation de l'étape 5, catalog sur :8002) : `.\scripts\dev.ps1`, puis
    `POST http://localhost:8000/api/ai/itineraire` avec le corps du cas Tunis → Djerba
    (`tests/agent_donnees.py::demande_avion_voiture`). Vérifier :
    - `planificateur = "PlanificateurSimule"`, l'avertissement de simulation et `sources.hebergement = "ok"` ;
-   - un total ≤ 1 200 DT, ou un avertissement chiffré ;
-   - l'hébergement retenu (le mieux classé du Top-3 qui laisse le budget atteignable).
+   - à 2 200 DT : un total ≤ budget, au moins une activité chaque jour, le vol retour le dernier jour ;
+   - à 1 200 DT : un avertissement chiffré ;
+   - l'hébergement retenu : le mieux classé du Top-3 qui laisse une activité par jour, sinon le moins cher.
 6. Avec Ons : valider la convention `app/itineraire/solveur.py` + `PlanificateurCPSAT` (§3) et la ligne
    à changer dans `main.py`.
 
@@ -302,7 +414,7 @@ motivé la règle « Top-3, le mieux classé qui laisse le budget atteignable »
 
 - **Lot O2 (Ons)** : brancher le solveur CP-SAT et le glouton derrière l'interface `Planificateur`, dans
   `app/itineraire/solveur.py`. Les tests de ce lot le testeront automatiquement : 2 cas de référence en
-  moins de 3 s et 5 propriétés. Ajouter la comparaison `docs/ia/resultats/itineraire_solveur_vs_glouton.csv`.
+  moins de 3 s et 6 propriétés. Ajouter la comparaison `docs/ia/resultats/itineraire_solveur_vs_glouton.csv`.
   Ne pas reproduire le défaut voiture + transfert.
 - **Lot A1 (Ons)** : brancher l'outil `construire_itineraire` sur `app.itineraire.construction.construire`
   et enregistrer la version 1 avec `memoire.enregistrer_version(..., origine="construction")` (A2).

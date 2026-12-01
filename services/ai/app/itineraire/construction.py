@@ -5,7 +5,8 @@ Enchaîne les modules existants sans recopier leur logique :
 1. candidats : activités classées (étape 6) et Top-3 de chaque transport demandé (étape 6), via une
    `SourceCandidats` (lot A2) ; Top-3 des hébergements de la recommandation (étape 6), via une
    `SourceHebergement`. Hébergement retenu : le mieux classé qui est compatible avec le groupe ET qui
-   laisse le budget atteignable ; si aucun ne convient, le moins cher (`choisir_hebergement`) ;
+   laisse dans le budget au moins une activité par jour ; si aucun ne convient, le moins cher
+   (`choisir_hebergement`) ;
 2. planning : `Planificateur.planifier` (solveur O2, ou `PlanificateurSimule` en attendant) ;
 3. budget : si le plafond est dépassé, `relaxation.assouplir` (lot O1) choisit les leviers, puis le
    planificateur est rappelé avec ces choix (vol imposé, voiture retirée, activités retirées), pour
@@ -18,6 +19,7 @@ FastAPI : l'outil `construire_itineraire` de l'agent (lot A1) peut l'appeler tel
 
 import asyncio
 import logging
+import statistics
 import time
 from collections.abc import Callable
 from contextlib import AbstractContextManager
@@ -28,8 +30,10 @@ from app.agent.planification import (
     ContextePlanification,
     Planificateur,
     SourceCandidats,
+    SourceCandidatsReelle,
     TypeTransport,
     id_offre,
+    nom_offre,
     type_de_cle,
 )
 from app.agent.simulation import PlanificateurSimule
@@ -52,12 +56,14 @@ from app.nlu.schemas import DemandeVoyage
 logger = logging.getLogger(__name__)
 
 PREFIXE_INSUFFISANT = "budget insuffisant même assoupli"
+# Statuts d'une recherche de l'étape 5 qui empêchent de proposer ce transport (motif repris en avertissement).
+STATUTS_TRANSPORT_EN_ECHEC = ("indisponible", "lieu_inconnu", "requete_invalide")
 AVERT_TRANSPORT_INDISPONIBLE = "transport indisponible : itinéraire construit sans vols, voiture ni transferts"
 AVERT_HEBERGEMENT_INDISPONIBLE = "hébergement indisponible : non inclus dans l'itinéraire ni dans le budget"
 AVERT_HEBERGEMENT_AUCUN = ("aucun hébergement compatible avec la taille du groupe : non inclus dans "
                            "l'itinéraire ni dans le budget")
-AVERT_HEBERGEMENT_MOINS_CHER = ("aucun des hébergements proposés ne permet de respecter le budget : "
-                                "le moins cher est retenu")
+AVERT_HEBERGEMENT_MOINS_CHER = ("aucun des hébergements proposés ne laisse dans le budget au moins une "
+                                "activité par jour : le moins cher est retenu")
 
 
 class SourceIndisponible(Exception):
@@ -83,6 +89,30 @@ class SourceHebergementReelle:
             resultat = await self.recommandeur.recommander(db, demande, {}, k_activites=0, k_hebergements=k,
                                                            avec_transport=False)
         return list(resultat["hebergements"])
+
+
+class SourceCandidatsItineraire(SourceCandidatsReelle):
+    """`SourceCandidatsReelle` (lot A2) + `transport_detaille`, qui garde le statut et le motif de chaque
+    recherche de transport (`indisponible`, `vide`, `lieu_inconnu`…). `transport` reste celle d'A2 :
+    l'agent n'est pas touché. Même logique que la classe parente (étape 5 puis classement de l'étape 6)."""
+
+    async def transport_detaille(self, demande: DemandeVoyage, types: list[TypeTransport]
+                                 ) -> tuple[dict[str, list[dict[str, Any]]], list[dict[str, Any]]]:
+        from app.transport.classement import classer_transport
+        from app.transport.criteres import RequeteTransport
+        from app.transport.routes import executer_transport
+
+        if self.recommandeur.transport is None:
+            return {}, [{"cle": t, "type": t, "statut": "indisponible",
+                         "avertissement": "service transport non configuré"} for t in types]
+        with self.fabrique_session() as db:
+            reponse = await executer_transport(self.recommandeur.transport, db,
+                                               RequeteTransport(demande=demande, types=list(types)))
+        classement = classer_transport(reponse.recherches, demande, self.recommandeur.parametres.transport)
+        options = {c["cle"]: c["options"] for c in classement if c["options"]}
+        etats = [{"cle": c["cle"], "type": c["type"], "statut": c["statut"], "avertissement": c["avertissement"]}
+                 for c in classement]
+        return options, etats
 
 
 @dataclass
@@ -145,10 +175,15 @@ def choisir_hebergement(itineraire: Itineraire, contexte: ContextePlanification,
                         ) -> tuple[dict[str, Any] | None, bool]:
     """(hébergement retenu, vrai s'il a fallu prendre le moins cher).
 
-    Parcourt les hébergements compatibles dans l'ordre de la recommandation et retient le premier qui
-    laisse le budget atteignable : l'itinéraire déjà planifié, sans aucune activité payante (ce que la
-    relaxation peut au mieux atteindre), avec cet hébergement, ne dépasse pas le plafond. Sans plafond,
-    le mieux classé. Si aucun ne convient, le moins cher (la relaxation avertira du dépassement)."""
+    Règle d'équipe (01/12/2026) : parmi les hébergements compatibles, dans l'ordre de la recommandation,
+    le premier qui laisse dans le budget **au moins une activité par jour**. Test : l'itinéraire déjà
+    planifié, sans aucune activité payante, avec cet hébergement, + une réserve de `jours × coût d'une
+    activité au prix médian des candidates` (pour tout le groupe) ne dépasse pas le plafond. Sans
+    plafond, le mieux classé. Si aucun ne convient, le moins cher (la relaxation avertira).
+
+    Raison : la règle précédente (« laisse le budget atteignable ») retenait l'hôtel le mieux classé
+    même quand il ne laissait de place à aucune activité : à 1 500 DT, famille de 4, l'appel réel
+    gardait 2 activités en 3 jours."""
     if not hebergements:
         return None, False
     plafond, _ = plafond_budget(demande)
@@ -157,11 +192,43 @@ def choisir_hebergement(itineraire: Itineraire, contexte: ContextePlanification,
     adultes, enfants, _ = nb_personnes(demande)
     base = choix_depuis_itineraire(itineraire, contexte, demande)
     gratuites = [a for a in base.activites if cout_activite(a, adultes, enfants) <= 0]
+    reserve = reserve_activites(itineraire, contexte, adultes, enfants)
     for h in hebergements:
         minimal, _ = calculer_budget(demande, replace(base, sejour=sejour_de(h), activites=gratuites), config)
-        if depassement(minimal, demande) <= 0:
+        if minimal.montant_soumis_au_budget + reserve <= plafond:
             return h, False
     return min(hebergements, key=lambda h: float(h.get("prix") or 0.0)), True
+
+
+def reserve_activites(itineraire: Itineraire, contexte: ContextePlanification, adultes: int, enfants: int) -> float:
+    """Budget d'une activité par jour au prix médian des activités candidates, pour tout le groupe."""
+    prix = [float(c.get("prix") or 0.0) for c in contexte.candidats_activites]
+    if not prix:
+        return 0.0
+    return round(len(itineraire.jours) * cout_activite({"prix": statistics.median(prix)}, adultes, enfants), 2)
+
+
+def resume_hebergement(hebergement: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Hébergement retenu, tel qu'affiché au voyageur (nom, id, prix par nuit, lien de la page)."""
+    if not hebergement:
+        return None
+    return {"source_id": hebergement.get("source_id"), "titre": hebergement.get("titre"),
+            "prix_nuit": hebergement.get("prix"), "capacite": (hebergement.get("attributs") or {}).get("capacite"),
+            "lien": hebergement.get("lien")}
+
+
+def resume_transport(transport: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """Offres de transport retenues (clé, type, id, nom, numéro de vol, horaires, prix total)."""
+    sortie = []
+    for cle in sorted(transport):
+        offre = transport[cle]
+        segments = offre.get("segments") or []
+        numeros = [s.get("numero_vol") for s in segments if s.get("numero_vol")]
+        sortie.append({"cle": cle, "type": type_de_cle(cle), "id": id_offre(offre), "nom": nom_offre(offre),
+                       "numero_vol": " + ".join(numeros) or None, "categorie": offre.get("categorie"),
+                       "depart_le": offre.get("depart_le"), "arrivee_le": offre.get("arrivee_le"),
+                       "prix_total": offre.get("prix_total")})
+    return sortie
 
 
 def choix_depuis_itineraire(itineraire: Itineraire, contexte: ContextePlanification,
@@ -229,6 +296,11 @@ async def _avec_delai(appel, delai_s: float):
     return await asyncio.wait_for(appel, timeout=delai_s)
 
 
+async def _sans_etats(appel) -> tuple[dict[str, list[dict[str, Any]]], list[dict[str, Any]]]:
+    """Source sans `transport_detaille` (doublures, A2) : options seules, aucun état de recherche."""
+    return await appel, []
+
+
 async def _collecter(demande: DemandeVoyage, options: OptionsConstruction, source: SourceCandidats | None,
                      source_hebergement: SourceHebergement | None, config: Settings
                      ) -> tuple[ContextePlanification, list[dict[str, Any]], dict[str, EtatSource], list[str]]:
@@ -240,7 +312,8 @@ async def _collecter(demande: DemandeVoyage, options: OptionsConstruction, sourc
     types = types_transport(demande) if options.avec_transport else []
     taches = {"activites": source.activites(demande, options.k_activites)}
     if types:
-        taches["transport"] = source.transport(demande, types)
+        detaille = getattr(source, "transport_detaille", None)
+        taches["transport"] = detaille(demande, types) if detaille else _sans_etats(source.transport(demande, types))
     if options.avec_hebergement and source_hebergement is not None and nb_nuits(demande) > 0:
         taches["hebergement"] = source_hebergement.hebergements(demande, options.k_hebergements)
     resultats = await asyncio.gather(*(_avec_delai(t, config.ITINERAIRE_DELAI_SOURCES_S) for t in taches.values()),
@@ -263,10 +336,21 @@ async def _collecter(demande: DemandeVoyage, options: OptionsConstruction, sourc
         sources["transport"] = "indisponible"
         avertissements.append(AVERT_TRANSPORT_INDISPONIBLE)
     else:
-        transport = obtenu["transport"] or {}
-        sources["transport"] = "ok" if transport else "aucun_resultat"
+        transport, etats = obtenu["transport"]
+        transport = transport or {}
+        # Une recherche marquée « indisponible » par le service transport n'est pas une absence d'offre :
+        # l'état de la source le dit et l'avertissement reprend le vrai motif (ex. « catalog indisponible »).
+        indisponibles = [e for e in etats if e.get("statut") == "indisponible"]
+        sources["transport"] = "indisponible" if indisponibles else ("ok" if transport else "aucun_resultat")
+        signales: set[str] = set()
+        for e in etats:
+            if e.get("statut") in STATUTS_TRANSPORT_EN_ECHEC:
+                motif = e.get("avertissement") or f"recherche {e['statut']}"
+                prefixe = "transport indisponible" if e["statut"] == "indisponible" else "transport"
+                avertissements.append(f"{prefixe} ({e['cle']}) : {motif}")
+                signales.add(e.get("type") or type_de_cle(e["cle"]))
         for t in types:
-            if not any(type_de_cle(c) == t for c in transport):
+            if t not in signales and not any(type_de_cle(c) == t for c in transport):
                 avertissements.append(f"aucune offre de {t} trouvée : non incluse dans l'itinéraire")
 
     compatibles: list[dict[str, Any]] = []

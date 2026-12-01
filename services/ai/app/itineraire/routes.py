@@ -11,6 +11,8 @@ from app.itineraire.construction import (
     OptionsConstruction,
     SourceIndisponible,
     construire,
+    resume_hebergement,
+    resume_transport,
 )
 from app.itineraire.schemas import ReponseItineraire, RequeteItineraire
 
@@ -44,6 +46,9 @@ async def construire_itineraire(
     logger.info("Itinéraire : %s, %d jour(s), %d ms, assoupli=%s, sources=%s, utilisateur=%s", resultat.planificateur,
                 len(resultat.itineraire.jours), resultat.temps_calcul_ms, resultat.assoupli, resultat.sources,
                 identite.user_id if identite else "anonyme")
-    return ReponseItineraire(itineraire=resultat.itineraire, planificateur=resultat.planificateur,
+    return ReponseItineraire(itineraire=resultat.itineraire,
+                             hebergement=resume_hebergement(resultat.contexte.hebergement),
+                             offres_transport=resume_transport(resultat.itineraire.transport),
+                             planificateur=resultat.planificateur,
                              temps_calcul_ms=resultat.temps_calcul_ms, assoupli=resultat.assoupli,
                              leviers=resultat.leviers, sources=resultat.sources)

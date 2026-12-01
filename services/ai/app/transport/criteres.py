@@ -3,8 +3,11 @@
 Le transport n'est jamais indexé : ces critères deviennent des appels directs aux routes 2-bis de
 catalog. Conventions de dérivation (sans LLM) :
 - passagers = `nb_adultes + nb_enfants`, sinon `nb_voyageurs`, sinon 1 (avec un avertissement) ;
-- aller = `date_debut` ; retour = `date_debut + nb_nuits`, sinon `date_debut + duree_jours` (règle unique du
-  module 1, `normalisation.completer_duree` : « 4 jours » → 4 nuits, retour le matin du 5e jour) ;
+- aller = `date_debut` ; retour = le dernier jour du séjour, convention d'équipe « N jours = N − 1 nuits »
+  (01/12/2026, commune à l'étape 5, au budget O1 et aux planificateurs) : `date_debut + duree_jours − 1`
+  dès que `duree_jours` est connu, sinon `date_debut + nb_nuits`. `duree_jours` est prioritaire parce que
+  le module 1 (`normalisation.completer_duree`) remplit `nb_nuits = duree_jours` (« 4 jours » → 4 nuits) ;
+  limite connue : « 4 nuits » (compris 4 j / 4 n par le module 1) donne donc 3 nuits ;
 - vol : origine = `ville_depart`, destination = aéroport le plus proche de la destination
   (l'aéroport d'Enfidha pour Hammamet) ; `vol_direct` → `escales_max = 0` ;
 - voiture : prise à l'aéroport si un vol est demandé, sinon en ville, à 10 h le jour d'arrivée,
@@ -149,10 +152,10 @@ def nombre_passagers(demande: DemandeVoyage) -> tuple[int, str | None]:
 def date_retour(demande: DemandeVoyage) -> date | None:
     if demande.date_debut is None:
         return None
+    if demande.duree_jours is not None:  # N jours = N − 1 nuits : retour le dernier jour (docstring du module)
+        return demande.date_debut + timedelta(days=max(demande.duree_jours - 1, 0))
     if demande.nb_nuits is not None:
         return demande.date_debut + timedelta(days=demande.nb_nuits)
-    if demande.duree_jours is not None:  # même règle que completer_duree : nuits = jours
-        return demande.date_debut + timedelta(days=demande.duree_jours)
     return None
 
 

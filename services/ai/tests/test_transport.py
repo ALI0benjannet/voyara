@@ -16,7 +16,7 @@ from app.main import app
 from app.nlu.schemas import DemandeVoyage
 from app.transport.cache import CacheTTL
 from app.transport.criteres import (AVERT_AUCUN_BESOIN, AVERT_PASSAGERS, CriteresTransfert, CriteresVol,
-                                    RechercheTransport, aeroports_par_ville, deriver_recherches)
+                                    RechercheTransport, aeroports_par_ville, date_retour, deriver_recherches)
 from app.transport.service import ServiceTransport
 from scripts.evaluer_transport import Controleur
 
@@ -47,12 +47,13 @@ def test_derivation_vol_aller_retour_et_passagers():
     assert (aller.cle, aller.criteres.origine, aller.criteres.destination, aller.criteres.date) == \
         ("vol_aller", "TUN", "DJE", date(2026, 12, 10))
     assert (retour.criteres.origine, retour.criteres.destination, retour.criteres.date) == \
-        ("DJE", "TUN", date(2026, 12, 14))  # 4 jours = 4 nuits (règle du module 1) : retour le 14
+        ("DJE", "TUN", date(2026, 12, 13))  # 4 jours = 3 nuits (convention d'équipe) : retour le 13
     assert aller.criteres.nb_passagers == 3 and aller.criteres.escales_max == 0 and aller.criteres.tri == "prix"
 
 
 def test_derivation_nb_nuits_ville_etrangere_voiture_et_transferts():
-    d = demande(destination="Hammamet", ville_depart="Paris", nb_nuits=5, nb_adultes=None, nb_enfants=None,
+    d = demande(destination="Hammamet", ville_depart="Paris", duree_jours=None, nb_nuits=5, nb_adultes=None,
+                nb_enfants=None,
                 nb_voyageurs=2, besoins_transport={"vol": "oui", "voiture": "oui", "transfert": "oui"},
                 preferences_transport={"boite_auto": True})
     recherches, _, _ = deriver_recherches(d, AEROPORTS)
@@ -63,6 +64,18 @@ def test_derivation_nb_nuits_ville_etrangere_voiture_et_transferts():
     assert par_cle["voiture"].retour_le == datetime(2026, 12, 15, 10, 0) and par_cle["voiture"].nb_places == 2
     assert (par_cle["transfert_arrivee"].depart, par_cle["transfert_arrivee"].arrivee) == ("NBE", "Hammamet")
     assert par_cle["transfert_depart"].date_heure == datetime(2026, 12, 15, 10, 0)
+
+
+@pytest.mark.parametrize("duree_jours, nb_nuits, retour", [
+    (4, None, date(2026, 12, 13)),   # séjour de 4 jours, du 10 au 13 : retour le dernier jour
+    (4, 4, date(2026, 12, 13)),      # sortie du module 1 pour « 4 jours » (nuits = jours) : duree_jours prioritaire
+    (4, 3, date(2026, 12, 13)),
+    (1, None, date(2026, 12, 10)),   # aller-retour dans la journée
+    (None, 5, date(2026, 12, 15)),   # nuits seules : retour après N nuits
+    (None, None, None),
+])
+def test_date_retour_convention_n_jours_n_moins_1_nuits(duree_jours, nb_nuits, retour):
+    assert date_retour(demande(duree_jours=duree_jours, nb_nuits=nb_nuits)) == retour
 
 
 def test_derivation_champs_manquants_et_avertissements():
