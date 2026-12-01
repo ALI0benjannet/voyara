@@ -60,4 +60,6 @@ tabulate==0.9.0
 
 # Tests & qualité
 pytest~=8.3
+# Tests de propriétés de l'itinéraire (services/ai, étape 7, lot O3)
+hypothesis==6.170.27
 ruff~=0.9

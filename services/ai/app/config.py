@@ -100,6 +100,12 @@ class Settings(CommonSettings):
     # Déplacements sur place sans voiture : taxi au kilomètre, un véhicule par N voyageurs.
     ITINERAIRE_TAXI_DT_PAR_KM: float = 0.9
     ITINERAIRE_TAXI_PLACES: int = 4
+    # Endpoint POST /api/ai/itineraire (lot O3) : délais sous les 30 s du gateway. Sources = étapes 5 et 6
+    # (activités, transport, hébergement) ; planification = solveur O2 (limité à 2 s) ou simulation.
+    ITINERAIRE_DELAI_SOURCES_S: float = 20.0
+    ITINERAIRE_DELAI_PLANIFICATION_S: float = 5.0
+    # Nombre maximal de passages « assouplir puis replanifier » quand le budget est dépassé.
+    ITINERAIRE_TOURS_ASSOUPLISSEMENT: int = 3
 
     # --- Module 6, agent : mémoire et modifications (étape 8, lot A2) -------
     # « Je préfère moins marcher » : de combien baisse niveau_marche_max (échelle 1 à 3 du catalogue).
