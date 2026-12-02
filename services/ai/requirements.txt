@@ -15,3 +15,5 @@ transformers==5.23.0
 torch==2.15.0
 peft==0.21.3
 scikit-learn==1.9.1
+# Solveur de l'itinéraire (étape 7, lot O2)
+ortools==9.15.6755
