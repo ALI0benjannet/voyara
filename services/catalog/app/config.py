@@ -28,7 +28,8 @@ class Settings(CommonSettings):
     COLLECTE_DELAI_REQUETES_S: float = 5.0
     COLLECTE_DELAI_HTTP_S: float = 20.0
     # Robot identifié (nom + page de contact), envoyé à chaque requête de scraping.
-    COLLECTE_USER_AGENT: str = "VoyaraBot/1.0 (+https://voyara.tn/robot ; collecte autorisée par l'agence)"
+    # ASCII uniquement : un en-tête HTTP n'accepte pas les accents.
+    COLLECTE_USER_AGENT: str = "VoyaraBot/1.0 (+https://voyara.tn/robot; collecte d'offres pour Voyara)"
 
     @property
     def DATABASE_URL(self) -> str:

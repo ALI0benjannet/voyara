@@ -258,3 +258,30 @@ def test_connecteur_enregistre_au_demarrage():
     import app.main  # noqa: F401 — l'import enregistre les connecteurs
 
     assert isinstance(connecteur_pour("scraping"), ConnecteurScraping)
+
+
+def test_user_agent_par_defaut_en_ascii():
+    """Un en-tête HTTP n'accepte pas les accents : bogue trouvé lors de la première collecte réelle."""
+    from app.config import settings
+
+    settings.COLLECTE_USER_AGENT.encode("ascii")
+    assert ConnecteurScraping().user_agent.startswith("VoyaraBot/")
+
+
+def test_configuration_traveltodo_sur_une_page_enregistree():
+    """La configuration livrée pour Traveltodo extrait bien les cartes (structure relevée le 02/12/2026)."""
+    import json
+
+    cfg = json.loads((Path(__file__).parent.parent / "app" / "collecte" / "sources" / "traveltodo.json")
+                     .read_text(encoding="utf-8"))["configuration"]
+    verifier_configuration(cfg)
+    offres, trouves, ecartes = extraire_offres(page("traveltodo_carte.html"), "https://www.traveltodo.com/", cfg, 1,
+                                               maintenant())
+    assert (trouves, len(offres), ecartes) == (2, 2, [])
+    promo, simple = offres
+    assert (promo.ref_externe, promo.titre, promo.ville) == ("1110", "Djerba Plaza Thalasso & Spa", "Djerba")
+    assert (promo.prix_dt, promo.prix_promo_dt) == (135.0, 96.0)  # prix barré = prix normal, prix affiché = promo
+    assert promo.details["etoiles"] == 4 and promo.details["capacite"] == 2
+    assert promo.source_url == "https://www.traveltodo.com/hotels-tunisie/djerba/djerba-plaza-thalasso-spa-1110.html"
+    assert (simple.prix_dt, simple.prix_promo_dt) == (161.0, None)
+    assert "Sousse" in simple.details["description"]

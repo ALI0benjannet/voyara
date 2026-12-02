@@ -29,6 +29,17 @@ muettes ne valent pas un accord : la voie recommandée reste le courriel de l'ag
 - **Wikivoyage** (CC BY-SA, citer la source) : descriptions de villes et d'activités.
 - **Duffel** (vols, mode test) et programmes partenaires (TUI Musement, Civitatis) : lot 2 (Boutheina).
 
+## Décision du 02/12/2026
+
+L'équipe a demandé de collecter sans attendre les accords (l'établissement s'en charge). Résultat :
+
+- **Traveltodo : source active** (`services/catalog/app/collecte/sources/traveltodo.json`) — 4 pages, 77 hôtels
+  distincts en file d'attente, mention « EN ATTENTE » dans `preuve_autorisation`, photos non reprises.
+- **Tunisie Promo : écarté techniquement** — les prix ne sont pas dans la page (chargés par le moteur de réservation).
+- **Compagnies aériennes (Tunisair, Nouvelair, Tunisair Express) : écartées techniquement** — aucun prix dans
+  le HTML (Tunisair : `data-price=""` rempli en JavaScript) ; les vols passent par une API (lot 2, Duffel).
+- Les sites dont les conditions ou le `robots.txt` interdisent l'extraction restent exclus.
+
 ## Prochaines étapes
 
 1. Envoyer une demande d'accord à **Traveltodo** et **Tunisie Promo** : projet étudiant, robot identifié

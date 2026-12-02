@@ -37,7 +37,13 @@ Configuration d'une source (JSON, sans secret) :
     }
 
 Un champ se décrit par un sélecteur CSS (texte de l'élément), par `{"css", "attr", "type"}` ou par une
-valeur fixe `{"valeur": ...}`. Types : `texte` (défaut), `prix`, `entier`, `nombre`, `url`, `date`.
+valeur fixe `{"valeur": ...}`. Types : `texte` (défaut), `prix`, `entier`, `nombre`, `url`, `date`,
+`compter` (nombre d'éléments trouvés, ex. les étoiles). Options :
+- `"regex"` : garde le 1er groupe capturé (ex. l'identifiant dans une URL) ;
+- `"si"` : sélecteur qui doit exister dans l'offre, sinon le champ est vide (ex. un prix barré) ;
+- une **liste** de descriptions : la première qui donne une valeur l'emporte (repli) ;
+- `{"modele": "Hôtel {etoiles} étoiles à {ville}"}` : texte composé avec les champs déjà extraits
+  (champs du contrat puis `details`), calculé en dernier.
 """
 
 import logging
@@ -152,10 +158,22 @@ def _convertir(valeur: str, type_champ: str, page: str) -> Any:
 
 def extraire_champ(element: Tag, spec: Any, page: str) -> Any:
     """Valeur d'un champ dans l'élément d'une offre ; None si absent."""
+    if isinstance(spec, list):  # repli : la première description qui donne une valeur
+        for variante in spec:
+            valeur = extraire_champ(element, variante, page)
+            if valeur is not None:
+                return valeur
+        return None
     if isinstance(spec, dict) and "valeur" in spec:
         return spec["valeur"]
+    if isinstance(spec, dict) and "modele" in spec:
+        return None  # composé après coup (voir `_composer`)
     css, attr, type_champ = (spec, None, "texte") if isinstance(spec, str) else (
         spec.get("css"), spec.get("attr"), spec.get("type", "texte"))
+    if isinstance(spec, dict) and spec.get("si") and element.select_one(spec["si"]) is None:
+        return None
+    if type_champ == "compter":
+        return len(element.select(css)) or None
     cible = element.select_one(css) if css else element
     if cible is None:
         return None
@@ -164,7 +182,28 @@ def extraire_champ(element: Tag, spec: Any, page: str) -> Any:
         brut = " ".join(brut)
     if brut in (None, ""):
         return None
+    if isinstance(spec, dict) and spec.get("regex"):
+        trouve = re.search(spec["regex"], str(brut))
+        if trouve is None:
+            return None
+        brut = trouve.group(1) if trouve.groups() else trouve.group(0)
     return _convertir(str(brut), type_champ, page)
+
+
+def _composer(specs: dict[str, Any], cible: dict[str, Any], connus: dict[str, Any]) -> None:
+    """Remplit les champs `{"modele": ...}` avec les valeurs déjà extraites (absentes → champ vide)."""
+    valeurs = {k: v for k, v in connus.items() if v is not None}
+    for nom, spec in specs.items():
+        if cible.get(nom) is not None:
+            continue  # déjà trouvé par un sélecteur (repli de liste)
+        variantes = spec if isinstance(spec, list) else [spec]
+        for variante in variantes:
+            if isinstance(variante, dict) and "modele" in variante:
+                try:
+                    cible[nom] = variante["modele"].format(**valeurs)
+                    break
+                except (KeyError, IndexError, ValueError):
+                    cible[nom] = None  # un champ du modèle manque : variante suivante
 
 
 def extraire_offres(html: str, page: str, configuration: dict[str, Any], source_id: int,
@@ -179,6 +218,8 @@ def extraire_offres(html: str, page: str, configuration: dict[str, Any], source_
             valeurs = {nom: extraire_champ(element, spec, page) for nom, spec in configuration["champs"].items()}
             details = {nom: extraire_champ(element, spec, page)
                        for nom, spec in (configuration.get("details") or {}).items()}
+            _composer(configuration["champs"], valeurs, valeurs)
+            _composer(configuration.get("details") or {}, details, valeurs | details)
             valeurs = {k: v for k, v in valeurs.items() if v is not None}
             valeurs.setdefault("source_url", page)
             offres.append(OffreNormalisee(type_offre=configuration["type_offre"], source_id=source_id,
