@@ -38,19 +38,26 @@ Configuration d'une source (JSON, sans secret) :
 
 Un champ se décrit par un sélecteur CSS (texte de l'élément), par `{"css", "attr", "type"}` ou par une
 valeur fixe `{"valeur": ...}`. Types : `texte` (défaut), `prix`, `entier`, `nombre`, `url`, `date`,
-`compter` (nombre d'éléments trouvés, ex. les étoiles). Options :
+`compter` (nombre d'éléments trouvés, ex. les étoiles), `nom_propre` (texte en capitales remis en casse
+normale). Options :
 - `"regex"` : garde le 1er groupe capturé (ex. l'identifiant dans une URL) ;
 - `"si"` : sélecteur qui doit exister dans l'offre, sinon le champ est vide (ex. un prix barré) ;
 - une **liste** de descriptions : la première qui donne une valeur l'emporte (repli) ;
 - `{"modele": "Hôtel {etoiles} étoiles à {ville}"}` : texte composé avec les champs déjà extraits
-  (champs du contrat puis `details`), calculé en dernier.
+  (champs du contrat puis `details`), calculé en dernier ;
+- `"correspondance": "nom_table"` : la valeur trouvée est traduite par une table construite sur la page
+  entière (`"tables": {"nom_table": "regex à 2 groupes : clé, valeur"}`), ex. la ville d'un hôtel tirée
+  d'une liste JSON de la page ;
+- type `fin_jj_mm` : « 31/12 » → fin de journée ISO, année déduite (l'année suivante si la date est passée
+  depuis plus d'un mois).
 """
 
+import json
 import logging
 import re
 import time
 from collections.abc import Callable
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 from urllib.parse import urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
@@ -153,14 +160,23 @@ def _convertir(valeur: str, type_champ: str, page: str) -> Any:
         return lire_prix(valeur)
     if type_champ == "url":
         return urljoin(page, valeur)
+    if type_champ == "nom_propre":  # « HOTEL LE CORAIL » → « Hotel Le Corail » ; le reste inchangé
+        return valeur.title() if valeur.isupper() else valeur
+    if type_champ == "fin_jj_mm":
+        jour, mois = (int(x) for x in re.search(r"(\d{1,2})/(\d{1,2})", valeur).groups())
+        aujourd_hui = maintenant().date()
+        annee = aujourd_hui.year
+        if date(annee, mois, jour) < aujourd_hui - timedelta(days=31):  # « 15/01 » lu en décembre → janvier suivant
+            annee += 1
+        return f"{annee}-{mois:02d}-{jour:02d}T23:59:59+01:00"
     return valeur  # texte, date (ISO laissée au contrat)
 
 
-def extraire_champ(element: Tag, spec: Any, page: str) -> Any:
+def extraire_champ(element: Tag, spec: Any, page: str, tables: dict[str, dict[str, str]] | None = None) -> Any:
     """Valeur d'un champ dans l'élément d'une offre ; None si absent."""
     if isinstance(spec, list):  # repli : la première description qui donne une valeur
         for variante in spec:
-            valeur = extraire_champ(element, variante, page)
+            valeur = extraire_champ(element, variante, page, tables)
             if valeur is not None:
                 return valeur
         return None
@@ -187,7 +203,26 @@ def extraire_champ(element: Tag, spec: Any, page: str) -> Any:
         if trouve is None:
             return None
         brut = trouve.group(1) if trouve.groups() else trouve.group(0)
+    if isinstance(spec, dict) and spec.get("correspondance"):
+        brut = (tables or {}).get(spec["correspondance"], {}).get(str(brut))
+        if brut is None:
+            return None
     return _convertir(str(brut), type_champ, page)
+
+
+def construire_tables(html: str, configuration: dict[str, Any]) -> dict[str, dict[str, str]]:
+    """Tables de correspondance de la page : {nom: {clé: valeur}} (échappements JSON décodés)."""
+    tables: dict[str, dict[str, str]] = {}
+    for nom, motif in (configuration.get("tables") or {}).items():
+        table: dict[str, str] = {}
+        for cle, valeur in re.findall(motif, html):
+            try:
+                valeur = json.loads(f'"{valeur}"')
+            except ValueError:
+                pass
+            table.setdefault(cle, valeur)
+        tables[nom] = table
+    return tables
 
 
 def _composer(specs: dict[str, Any], cible: dict[str, Any], connus: dict[str, Any]) -> None:
@@ -211,12 +246,14 @@ def extraire_offres(html: str, page: str, configuration: dict[str, Any], source_
     """Offres d'une page → (offres valides, nombre d'éléments trouvés, motifs des éléments écartés)."""
     soupe = BeautifulSoup(html, "html.parser")
     elements = soupe.select(configuration["element"])
+    tables = construire_tables(html, configuration)
     offres: list[OffreNormalisee] = []
     ecartes: list[str] = []
     for i, element in enumerate(elements, start=1):
         try:
-            valeurs = {nom: extraire_champ(element, spec, page) for nom, spec in configuration["champs"].items()}
-            details = {nom: extraire_champ(element, spec, page)
+            valeurs = {nom: extraire_champ(element, spec, page, tables)
+                       for nom, spec in configuration["champs"].items()}
+            details = {nom: extraire_champ(element, spec, page, tables)
                        for nom, spec in (configuration.get("details") or {}).items()}
             _composer(configuration["champs"], valeurs, valeurs)
             _composer(configuration.get("details") or {}, details, valeurs | details)
@@ -244,7 +281,7 @@ class ConnecteurScraping:
         self._attendre = attendre
         self.user_agent = user_agent or settings.COLLECTE_USER_AGENT
         self.delai_s = settings.COLLECTE_DELAI_REQUETES_S if delai_s is None else delai_s
-        self._derniere_requete: float | None = None
+        self._dernieres: dict[str, float] = {}  # par site : le délai vaut aussi entre deux sources du même site
         self.requetes: list[str] = []  # adresses demandées lors du dernier passage (contrôle, tests)
 
     # ---- HTTP poli
@@ -255,8 +292,9 @@ class ConnecteurScraping:
         return self._client
 
     def _get(self, url: str, delai_s: float) -> httpx.Response:
-        if self._derniere_requete is not None:
-            reste = delai_s - (time.monotonic() - self._derniere_requete)
+        hote = urlsplit(url).netloc
+        if hote in self._dernieres:
+            reste = delai_s - (time.monotonic() - self._dernieres[hote])
             if reste > 0:
                 self._attendre(reste)
         self.requetes.append(url)
@@ -264,7 +302,7 @@ class ConnecteurScraping:
             reponse = self._http().get(url, headers={"User-Agent": self.user_agent,
                                                      "Accept": "text/html,text/plain;q=0.9"})
         finally:
-            self._derniere_requete = time.monotonic()
+            self._dernieres[hote] = time.monotonic()
         if reponse.status_code in (403, 429):
             raise ScrapingBloque(f"le site a répondu {reponse.status_code} sur {url} : collecte arrêtée, "
                                  "rien n'est réessayé")
@@ -309,7 +347,6 @@ class ConnecteurScraping:
         pages_max = max(1, min(int(configuration.get("pages_max", 5)), 50))
 
         self.requetes = []
-        self._derniere_requete = None
         robots = self._robots(origine)
         delai = max(self.delai_s, float(robots.crawl_delay(self.user_agent) or 0))
         instant = maintenant()
@@ -326,7 +363,10 @@ class ConnecteurScraping:
                 raise InterditParRobots(f"robots.txt interdit {page} au robot : collecte arrêtée")
             reponse = self._get(page, delai)
             if reponse.status_code != 200:
-                raise ErreurScraping(f"HTTP {reponse.status_code} sur {page}")
+                if page == pages[0]:  # la page principale doit répondre
+                    raise ErreurScraping(f"HTTP {reponse.status_code} sur {page}")
+                ecartes.append(f"page ignorée : HTTP {reponse.status_code} sur {page}")  # page secondaire
+                continue
             if "html" not in reponse.headers.get("content-type", "text/html"):
                 raise PageModifiee(f"{page} ne renvoie plus de HTML ({reponse.headers.get('content-type')})")
             trouvees, nb, motifs = extraire_offres(reponse.text, page, configuration, source.id, instant)

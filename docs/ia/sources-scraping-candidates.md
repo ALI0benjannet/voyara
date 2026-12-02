@@ -40,6 +40,22 @@ L'équipe a demandé de collecter sans attendre les accords (l'établissement s'
   le HTML (Tunisair : `data-price=""` rempli en JavaScript) ; les vols passent par une API (lot 2, Duffel).
 - Les sites dont les conditions ou le `robots.txt` interdisent l'extraction restent exclus.
 
+## Deuxième vague du 02/12/2026 : 45 sites tunisiens relevés
+
+Relevé poli (`robots.txt` + page d'accueil, User-Agent `VoyaraBot`, pauses entre requêtes) :
+
+| Site | Catégorie | Constat | Décision |
+|---|---|---|---|
+| promohotel.tn | agence (hôtels) | 274 cartes avec prix et dates de promo ; `robots.txt` vide ; conditions : propriété des contenus, rien sur la lecture | **Source active** (148 hôtels) |
+| tickets.inthemedina.com.tn (Carthage Land) | activités | billets en HTML (prix barré / prévente) ; seuls panier et paiement fermés | **2 sources actives** (Hammamet, Tunis : 8 billets) |
+| djerbaexplore.com | activités | tarifs publics (37 DT adulte, 24 DT enfant) | **Source active** (1 billet) |
+| tn.tunisiebooking.com | agence | défi anti-robot Cloudflare (403) | **Exclu** : on ne contourne pas une protection |
+| sixt.tn | voitures | « Access Blocked » | **Exclu** (même raison) |
+| tunisairexpress.net | vols | prix uniquement dans des commentaires HTML (offres retirées) | Exclu (prix non affichés) |
+| liberta.travel | agence | voyages à l'étranger (Omra, circuits) | Hors périmètre du catalogue |
+| marhabahotels.tn, goldenyasmin.com, elmouradi.com, thalassa-hotels.com, medplaya.com, darbengacem.com, darfatma.com, europcar.com/fr-tn, voyages2000.com.tn, nouvelair.com | hôtels, voitures, agences, vols | aucun prix dans le HTML (moteur de réservation) | Exclus techniquement |
+| ~25 autres domaines (loueurs, agences, maisons d'hôtes, excursions) | — | injoignables, en vente ou « bientôt en ligne » | — |
+
 ## Prochaines étapes
 
 1. Envoyer une demande d'accord à **Traveltodo** et **Tunisie Promo** : projet étudiant, robot identifié

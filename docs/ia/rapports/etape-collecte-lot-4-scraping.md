@@ -19,8 +19,10 @@ publiques seulement, aucune donnée personnelle. Critère de « fini » : connec
 | `services/catalog/app/config.py` | modifié | `COLLECTE_USER_AGENT` (robot identifié), délais déjà prévus au lot 1 |
 | `services/catalog/requirements.txt`, `requirements-dev.txt` | modifiés | `beautifulsoup4==4.15.0` (version déjà présente dans le `.venv`) |
 | `services/catalog/tests/pages/*.html` | créés | 3 pages enregistrées fictives : liste page 1, page 2, site refondu |
-| `services/catalog/tests/test_collecte_scraping.py` | créé | 35 tests, transport httpx simulé, aucune attente réelle |
-| `services/catalog/app/collecte/sources/traveltodo.json` | créé | 1re source réelle : 4 pages d'hôtels en promotion de Traveltodo |
+| `services/catalog/tests/test_collecte_scraping.py` | créé | 39 tests, transport httpx simulé, aucune attente réelle |
+| `services/catalog/app/collecte/sources/*.json` | créés | 5 sources réelles : Traveltodo, Promohotel (hôtels), Carthage Land Hammamet et Tunis, parc Djerba Explore (activités) |
+| `services/catalog/scripts/valider_offres.py` | créé | Valide les offres en attente d'une source (même fonction que le bouton admin) |
+| `services/catalog/app/collecte/pipeline.py` | modifié | `nom_hebergement` : le même hôtel sous deux noms (« HOTEL MARHABA CLUB » / « Marhaba Club ») est reconnu comme doublon |
 | `services/catalog/scripts/sources_scraping.py` | créé | Enregistre les sources `sources/*.json` (mêmes règles que la route admin) et `--lancer` collecte |
 | `services/catalog/tests/pages/traveltodo_carte.html` | créé | Extrait réduit de la structure des cartes Traveltodo pour tester la configuration |
 
@@ -58,6 +60,20 @@ publiques seulement, aucune donnée personnelle. Critère de « fini » : connec
   JavaScript), Nouvelair et Tunisair Express n'affichent aucun tarif ; leurs prix ne sortent que du moteur
   de réservation (API privée), et un « à partir de » par route n'est pas un vol (numéro, horaire) → lot 2
   (Duffel). Les sites qui interdisent l'extraction (Active Travel, pages de prix de Discover Cars) restent exclus.
+- **Deuxième vague (02/12/2026, « le maximum de sites tunisiens »)** : relevé automatique poli de 45 sites
+  (agences, chaînes d'hôtels, maisons d'hôtes, loueurs, parcs, compagnies) : `robots.txt` + 1 page d'accueil
+  chacun. Retenus : **Promohotel** (148 hôtels, dates de promotion → `valide_jusqu_au`, la ville vient d'une
+  liste JSON de la page via l'option `correspondance`), **Carthage Land** (billetterie officielle, prix
+  barré / prévente) et **Djerba Explore** (tarifs publics). Écartés : sites protégés par un anti-robot
+  (Tunisie Booking : défi Cloudflare ; Sixt : « Access Blocked ») — on ne contourne jamais une protection ;
+  prix seulement dans des commentaires HTML périmés (Tunisair Express) ou dans des avis de visiteurs
+  (données personnelles) ; voyages à l'étranger (Liberta) hors périmètre ; prix chargés en JavaScript
+  (Tunisie Promo, pages villes de Promohotel et Traveltodo, compagnies aériennes) ; ~25 domaines injoignables.
+- **Robustesse ajoutée après les vraies collectes** : une page secondaire en échec (302, 404) est ignorée et
+  journalisée au lieu de faire échouer la source ; délai de 5 s **par site** et partagé entre deux sources du
+  même site (les deux billetteries Carthage Land) ; packs « famille 4 tickets » exclus (le prix d'une
+  activité est par personne).
+- **Durées indicatives** des parcs (3 h, 4 h) : le site ne les donne pas ; la description dit « estimation Voyara ».
 - **Photos non reprises** : ce sont des œuvres de l'agence ; une ligne de configuration les activera après accord.
 - **Preuve d'autorisation honnête** : le champ indique « EN ATTENTE — demande portée par l'établissement »
   avec la date de relecture du `robots.txt` et des conditions, jamais un faux accord.
@@ -70,7 +86,7 @@ publiques seulement, aucune donnée personnelle. Critère de « fini » : connec
 cd services\catalog; ..\..\.venv\Scripts\python -m pytest tests\test_collecte_scraping.py
 ```
 ```
-35 passed, 6 warnings in 2.98s
+39 passed (fichier de tests du scraping)
 ```
 Première collecte réelle (Traveltodo, 02/12/2026) :
 ```powershell
@@ -92,9 +108,22 @@ cd services\catalog; ..\..\.venv\Scripts\python -m pytest
 cd gateway; ..\.venv\Scripts\python -m pytest
 ```
 ```
-172 passed, 25 warnings in 10.57s
+176 passed, 25 warnings in 15.70s
 4 passed in 6.68s
 ```
+Collecte réelle des 5 sources (02/12/2026, `scripts\sources_scraping.py --lancer`) puis validation
+(`scripts\valider_offres.py --toutes-scraping`) :
+```
+Carthage Land Hammamet : statut ok · lues 5 · en attente 5 · rejetées 0 · doublons 0 · 12.3 s
+Carthage Land Tunis    : statut ok · lues 3 · en attente 3 · rejetées 0 · doublons 0 · 5.6 s
+Parc Djerba Explore    : statut ok · lues 1 · en attente 1 · rejetées 0 · doublons 0 · 7.0 s
+Promohotel             : statut ok · lues 148 · mises à jour 122 · rejetées 0 · doublons 26 · 26.1 s
+Traveltodo             : statut ok · lues 77 · mises à jour 77 · rejetées 0 · doublons 0 · 23.1 s
+hébergements : 226 — dont collectés 199
+activités : 124 — dont collectées 9
+```
+Un test d'expiration comptait toutes les offres de la base (et donc les vraies promos Promohotel) : il
+vérifie désormais ses propres lignes.
 `ruff check` sur `app/collecte` et les deux fichiers de tests : « All checks passed! ».
 
 ## 5. Métriques
@@ -108,9 +137,13 @@ cd gateway; ..\.venv\Scripts\python -m pytest
   7 configurations refusées, pages d'un autre site refusées, puis dans le pipeline sur la base réelle :
   3 offres en file d'attente, et une collecte bloquée (429) journalisée en erreur sans rien publier.
 - Jeu de données des tests : 3 pages HTML fictives (agence-exemple.test) + un extrait réduit de la structure Traveltodo.
-- Collecte réelle : 4 pages Traveltodo → 126 cartes (55 + 37 + 7 + 27), **77 hôtels distincts** dans 10 villes
-  (Djerba, Douz, Hammamet, Korba, Korbous, Mahdia, Monastir, Sousse, Tabarka, Tozeur), 0 rejet aux contrôles,
-  5 requêtes en 22,8 s.
+- Collecte réelle : 4 pages Traveltodo → 126 cartes (55 + 37 + 7 + 27), **77 hôtels distincts** dans 10 villes,
+  0 rejet, 5 requêtes en 22,8 s.
+- Promohotel : 274 cartes → **148 hôtels** dans 16 villes, dont 26 reconnus comme doublons de Traveltodo →
+  **122 nouveaux** ; 0 rejet.
+- Activités : **9 billets** (Carthage Land Hammamet 5, Tunis 3, Djerba Explore 1), prix normal et prévente.
+- Catalogue après validation : **199 hébergements collectés** (226 au total, 27 avant), **9 activités collectées**
+  (124 au total) ; 45 sites relevés, 5 retenus.
 
 ## 6. Limites, dette technique, risques
 
@@ -119,7 +152,11 @@ cd gateway; ..\.venv\Scripts\python -m pytest
   dès réception ; en cas de refus, désactiver la source (`actif = false`) et rejeter ses offres.
 - Prix « à partir de », par personne et par nuit en chambre double (convention du site) : enregistré en
   `prix_nuit` avec `capacite = 2` ; ce n'est pas le prix d'une chambre à une date précise (dit dans la description).
-- Pas de vols par scraping (voir §3) ni de location de voitures (aucun loueur tunisien direct exploitable).
+- Pas de vols par scraping (voir §3) ni de location de voitures (loueurs tunisiens injoignables, en « bientôt
+  en ligne », ou derrière un anti-robot) : ces offres viendront des lots 2 (API) et 3 (partenaires).
+- Le moteur IA ne voit les nouveaux hébergements qu'après réindexation (`services\ai\scripts\indexer.py`).
+- Toutes les sources sont en « EN ATTENTE » d'accord : en cas de refus d'un site, `actif = false` et rejet
+  de ses offres (désactivation des lignes publiées à prévoir dans la page admin du lot 5).
 - Pages rendues par JavaScript non prises en charge (choix assumé : pas de navigateur sans tête).
 - Le délai est respecté **par collecte** ; deux sources configurées sur le même site et lancées en même
   temps ne partagent pas ce délai. À éviter dans le registre (une source par site).

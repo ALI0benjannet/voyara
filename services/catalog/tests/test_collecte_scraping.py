@@ -285,3 +285,50 @@ def test_configuration_traveltodo_sur_une_page_enregistree():
     assert promo.source_url == "https://www.traveltodo.com/hotels-tunisie/djerba/djerba-plaza-thalasso-spa-1110.html"
     assert (simple.prix_dt, simple.prix_promo_dt) == (161.0, None)
     assert "Sousse" in simple.details["description"]
+
+
+def test_page_secondaire_en_echec_ignoree():
+    """Une page secondaire qui redirige ou disparaît n'empêche pas de lire les autres (bogue de la 1re collecte
+    Promohotel : une page thématique en 302) ; la page principale, elle, doit répondre."""
+    site = Site(pages={"/sejours?page=2": httpx.Response(302, headers={"location": "/"})})
+    offres = connecteur(site).collecter(source())
+    assert sorted(o.ref_externe for o in offres) == ["SJ-101", "SJ-102"]
+
+
+def test_meme_hotel_sous_deux_noms():
+    from app.collecte.pipeline import nom_hebergement
+
+    assert nom_hebergement("HOTEL MARHABA CLUB", "Sousse") == nom_hebergement("Marhaba Club", "Sousse")
+    assert nom_hebergement("Hôtel Nesrine Hammamet", "Hammamet") == nom_hebergement("Nesrine", "Hammamet")
+    assert nom_hebergement("The Russelior Hotel & Spa") == nom_hebergement("Hotel The Russelior Hotel Spa")
+    assert nom_hebergement("Iberostar Kuriat Palace") != nom_hebergement("Iberostar Selection Kuriat Palace")
+
+
+def test_doublon_entre_sites_de_scraping(db):
+    """Un hôtel publié depuis un site n'est pas recréé quand un autre site le propose sous un autre nom."""
+    from app.collecte.contrat import OffreNormalisee
+    from app.collecte.pipeline import traiter
+
+    a = SourceDonneesModele(nom="Site A (test)", canal="scraping", confiance="auto")
+    b = SourceDonneesModele(nom="Site B (test)", canal="scraping", confiance="auto")
+    db.add_all([a, b])
+    db.flush()
+
+    def offre(src, titre):
+        return OffreNormalisee(type_offre="sejour", source_id=src.id, ref_externe="x", titre=titre, ville="Sousse",
+                               prix_dt=90.0, collecte_le=maintenant(),
+                               details={"type": "hotel", "description": "Hôtel test.", "localisation": "Sousse - Tunisie",
+                                        "capacite": 2})
+
+    assert traiter(db, a, [offre(a, "Marhaba Club Test")]).creees == 1
+    bilan = traiter(db, b, [offre(b, "HOTEL MARHABA CLUB TEST")])
+    assert (bilan.creees, bilan.doublons) == (0, 1)
+
+
+def test_delai_partage_entre_deux_sources_du_meme_site():
+    """Deux sources sur le même site lancées l'une après l'autre : le robots.txt de la 2e attend aussi 5 s."""
+    site, attentes = Site(), []
+    c = connecteur(site, attentes)
+    c.collecter(source(CONFIG | {"pages_max": 1}))
+    c.collecter(source(CONFIG | {"pages_max": 1}))
+    assert len(attentes) == 3 and all(4.9 < a <= 5.0 for a in attentes)

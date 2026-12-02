@@ -16,6 +16,8 @@ canal (partenaire, API, scraping) :
 """
 
 import hashlib
+import re
+import unicodedata
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Any
@@ -93,6 +95,22 @@ def _aware(dt: datetime) -> datetime:
 # =========================================================================== 2. empreinte
 
 
+MOTS_VIDES_HEBERGEMENT = {"hotel", "hotels", "le", "la", "les", "l", "the", "et", "and", "by", "residence"}
+
+
+def nom_hebergement(nom: str | None, ville: str | None = None) -> str:
+    """Forme comparable d'un nom d'hébergement d'une source à l'autre : « HOTEL MARHABA CLUB », « Marhaba
+    Club » et « Hôtel Marhaba Club Sousse » (à Sousse) → « marhabaclub »."""
+    sans_accents = unicodedata.normalize("NFKD", nom or "").encode("ascii", "ignore").decode().lower()
+    mots = [m for m in re.split(r"[^a-z0-9]+", sans_accents) if m and m not in MOTS_VIDES_HEBERGEMENT]
+    ville_n = normaliser(ville)
+    if ville_n and len(mots) > 1 and "".join(mots[-len(ville_n.split()):]) == ville_n:
+        mots = mots[:-1]  # la ville en fin de nom
+    if ville_n and len(mots) > 1 and normaliser(mots[-1]) == ville_n:
+        mots = mots[:-1]
+    return "".join(mots)
+
+
 def cle_metier(offre: OffreNormalisee) -> str:
     """Ce qui fait qu'une offre est « la même » d'une source à l'autre."""
     d, ville = offre.details, normaliser(offre.ville)
@@ -102,6 +120,8 @@ def cle_metier(offre: OffreNormalisee) -> str:
         return f"voiture|{normaliser(d.get('agence'))}|{normaliser(d.get('marque'))}|{normaliser(d.get('modele'))}|{ville}"
     if offre.type_offre == "transfert":
         return f"transfert|{normaliser(d.get('depart'))}|{normaliser(d.get('arrivee'))}|{normaliser(d.get('type_vehicule'))}"
+    if offre.type_offre == "sejour":
+        return f"sejour|{nom_hebergement(offre.titre, offre.ville)}|{ville}"
     return f"{offre.type_offre}|{normaliser(offre.titre)}|{ville}"
 
 
@@ -123,10 +143,11 @@ def doublon_existant(db: Session, offre: OffreNormalisee, emp: str) -> str | Non
         if manuel is not None:
             return f"vol déjà présent dans le catalogue (n° {manuel})"
     if offre.type_offre == "sejour":
-        manuel = db.scalar(select(Stay.id).where(
-            Stay.nom == offre.titre, or_(Stay.source_id.is_(None), Stay.source_id != offre.source_id)))
-        if manuel is not None:
-            return f"hébergement déjà présent dans le catalogue (n° {manuel})"
+        cle, ville = nom_hebergement(offre.titre, offre.ville), normaliser(offre.ville)
+        for sid, nom, lieu in db.execute(select(Stay.id, Stay.nom, Stay.localisation).where(
+                or_(Stay.source_id.is_(None), Stay.source_id != offre.source_id))):
+            if nom_hebergement(nom, offre.ville) == cle and (not ville or ville in normaliser(lieu)):
+                return f"hébergement déjà présent dans le catalogue (n° {sid} : {nom})"
     return None
 
 
