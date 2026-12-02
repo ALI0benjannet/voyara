@@ -20,6 +20,16 @@ class Settings(CommonSettings):
     # Crée les tables au démarrage (dev). En production : Alembic.
     AUTO_CREATE_TABLES: bool = True
 
+    # Collecte des offres (2e source de données, lot 1) : tâche de fond qui exécute les sources dont
+    # l'heure est venue puis l'expiration. Désactivée par défaut en développement (lancement manuel
+    # depuis l'admin). Scraping autorisé (lot 4) : délai entre deux requêtes vers un même site.
+    COLLECTE_AUTO: bool = False
+    COLLECTE_INTERVALLE_S: float = 60.0
+    COLLECTE_DELAI_REQUETES_S: float = 5.0
+    COLLECTE_DELAI_HTTP_S: float = 20.0
+    # Robot identifié (nom + page de contact), envoyé à chaque requête de scraping.
+    COLLECTE_USER_AGENT: str = "VoyaraBot/1.0 (+https://voyara.tn/robot ; collecte autorisée par l'agence)"
+
     @property
     def DATABASE_URL(self) -> str:
         return build_postgres_url(

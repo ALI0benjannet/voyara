@@ -27,6 +27,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 @pytest.fixture(scope="session")
 def test_engine():
     engine = create_engine(settings.DATABASE_URL, echo=False, future=True)
+    # Collecte (lot 1) : colonnes de provenance ajoutées aux tables existantes (idempotent), sinon les
+    # modèles SQLAlchemy ne correspondraient plus à une base créée avant le socle de collecte.
+    from app.collecte.migration import appliquer
+
+    with engine.begin() as connexion:
+        appliquer(connexion)
     yield engine
     engine.dispose()
 
