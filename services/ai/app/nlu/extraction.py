@@ -42,7 +42,8 @@ logger = logging.getLogger(__name__)
 
 METHODES = ("regles", "hybride", "llm")
 AVERTISSEMENT_REPLI = "compréhension simplifiée : LLM indisponible ou trop lent, réponse des règles seules"
-MAX_TOKENS_HYBRIDE = 300
+# Banc LLM (02/12/2026) : 1,5 × la plus longue sortie observée sur la validation (97 tokens) → 150.
+MAX_TOKENS_HYBRIDE = 150
 MAX_TOKENS_COMPLET = 700
 TEMPERATURE = 0.0  # extraction déterministe (jamais envoyée à Claude, cf. couche LLM)
 
@@ -216,11 +217,12 @@ def construire_demande(d: dict[str, Any]) -> DemandeVoyage:
 
 # --- Point d'entrée -------------------------------------------------------------
 
-async def _appeler_llm(client_llm: Any, texte: str, complet: bool, delai_s: float | None, transport: bool = False):
-    systeme, messages = construire_messages(texte, complet=complet, transport=transport)
+async def _appeler_llm(client_llm: Any, texte: str, complet: bool, delai_s: float | None, transport: bool = False,
+                       minimal: bool = False):
+    systeme, messages = construire_messages(texte, complet=complet, transport=transport, minimal=minimal)
     appel = client_llm.generer(
         messages, systeme=systeme,
-        schema_sortie=schema_llm_complet() if complet else schema_llm_hybride(transport=transport),
+        schema_sortie=schema_llm_complet() if complet else schema_llm_hybride(transport=transport, minimal=minimal),
         max_tokens=MAX_TOKENS_COMPLET if complet else MAX_TOKENS_HYBRIDE,
         temperature=TEMPERATURE, usage="nlu",
     )
@@ -233,10 +235,12 @@ async def _appeler_llm(client_llm: Any, texte: str, complet: bool, delai_s: floa
 async def comprendre(texte: str, date_reference: date, client_llm: Any | None = None,
                      methode: str = "hybride", delai_s: float | None = None,
                      transport_llm: bool = False, garde_voyageurs: bool = True,
-                     priorite_regles: bool = False) -> ReponseComprendre:
+                     priorite_regles: bool = False, schema_minimal: bool = False) -> ReponseComprendre:
     """Texte libre → `ReponseComprendre`. Ne lève pas : toute panne du LLM finit sur les règles.
     `transport_llm=True` : variante hybride v2 (ablation de l'évaluation, pas utilisée par la route).
-    `priorite_regles=True` : variante B (type de voyage et niveau de marche par les règles seules)."""
+    `priorite_regles=True` : variante B (type de voyage et niveau de marche par les règles seules).
+    `schema_minimal=True` : le LLM ne reçoit pas ces deux champs ; seulement avec la variante B (sinon
+    ignoré : la variante A en a besoin)."""
     if methode not in METHODES:
         raise ValueError(f"méthode inconnue : {methode!r}")
     debut = time.perf_counter()
@@ -246,7 +250,9 @@ async def comprendre(texte: str, date_reference: date, client_llm: Any | None = 
     if methode != "regles" and client_llm is not None and not (methode == "hybride" and regles.brut["hors_sujet"]):
         try:
             v2 = transport_llm and methode == "hybride"
-            reponse = await _appeler_llm(client_llm, texte, complet=methode == "llm", delai_s=delai_s, transport=v2)
+            minimal = schema_minimal and priorite_regles and methode == "hybride" and not v2
+            reponse = await _appeler_llm(client_llm, texte, complet=methode == "llm", delai_s=delai_s, transport=v2,
+                                         minimal=minimal)
             if methode == "llm":
                 brut = depuis_llm_complet(reponse.donnees, date_reference)
                 brut["langue"] = brut["langue"] if brut["langue"] in jeu_nlu.LANGUES else regles.brut["langue"]

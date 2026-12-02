@@ -1,0 +1,33 @@
+{
+ "qwen2.5:3b": {
+  "date": "2026-12-01 22:50",
+  "demande_nlu": "V-010",
+  "usages": {
+   "nlu_hybride": {
+    "tokens_prompt": 1103,
+    "tokens_sortie": 82,
+    "plafond_sortie": 300,
+    "latence_ms": 89968
+   },
+   "nlu_hybride_minimal": {
+    "tokens_prompt": 886,
+    "tokens_sortie": 61,
+    "plafond_sortie": 300,
+    "latence_ms": 186460
+   },
+   "nlu_complet": {
+    "tokens_prompt": 1955,
+    "tokens_sortie": 224,
+    "plafond_sortie": 700,
+    "latence_ms": 333841
+   },
+   "reco_reformulation": {
+    "tokens_prompt": 762,
+    "tokens_sortie": 270,
+    "plafond_sortie": 600,
+    "latence_ms": 234703
+   }
+  },
+  "num_ctx_regle": 3072
+ }
+}

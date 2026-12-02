@@ -1,0 +1,223 @@
+{
+ "nom": "optim-thread-defaut",
+ "phase": "optim",
+ "jeu": "validation",
+ "modele": "qwen2.5:3b",
+ "num_ctx": 3072,
+ "num_thread": null,
+ "num_predict": 150,
+ "schema": "historique",
+ "limite": 10,
+ "num_predict_effectif": 150,
+ "digest": "357c53fb659c",
+ "version_ollama": "0.40.6",
+ "commit": "80367d4",
+ "modifications_non_commitees": true,
+ "date": "2026-12-02 00:04",
+ "pile": "arrêtée (postgres, postgres-ai, ollama seulement)",
+ "note": "réglage de num_thread (10 premières demandes)",
+ "ram_libre_windows_debut_go": 0.25,
+ "ram_pic_conteneur_mo": 2450,
+ "ram_limite_conteneur_mo": 3781,
+ "ollama_ps": {
+  "taille_mo": 2031,
+  "contexte": 3072
+ },
+ "prechauffage": {
+  "fait": true,
+  "methode": "hybride",
+  "duree_ms": 81472,
+  "tokens_prompt_froid": 1079
+ },
+ "sorties_en_cache_au_depart": 0,
+ "appels_reels": 10,
+ "troncature": false,
+ "journal_troncature": [],
+ "n": 10,
+ "replis": 0,
+ "replis_erreur": 0,
+ "p50": 13860,
+ "p95": 22765,
+ "latence_moyenne": 15236,
+ "latence_max": 22765,
+ "tokens_sortie_max": 96,
+ "f1_sans_delai": 0.9589285714285714,
+ "ic_sans_delai": [
+  0.9194444444444444,
+  1.0
+ ],
+ "f1_api": 0.9589285714285714,
+ "ic_api": [
+  0.9194444444444444,
+  1.0
+ ],
+ "f1_transport_sans_delai": null,
+ "champs_macro": [
+  "destination",
+  "duree_jours",
+  "nb_nuits",
+  "budget_montant",
+  "budget_devise",
+  "budget_base",
+  "nb_voyageurs",
+  "nb_adultes",
+  "type_voyage",
+  "preferences",
+  "langue",
+  "champs_manquants"
+ ],
+ "f1_llm": {
+  "f1_macro": 0.7004357298474946,
+  "champs_macro": [
+   "nb_voyageurs",
+   "nb_adultes",
+   "preferences"
+  ],
+  "par_champ": {
+   "nb_voyageurs": {
+    "support": 8,
+    "precision": 0.7,
+    "rappel": 0.875,
+    "f1": 0.7777777777777778
+   },
+   "nb_adultes": {
+    "support": 8,
+    "precision": 0.7777777777777778,
+    "rappel": 0.875,
+    "f1": 0.8235294117647058
+   },
+   "nb_enfants": {
+    "support": 2,
+    "precision": 0.3333333333333333,
+    "rappel": 0.5,
+    "f1": 0.4
+   },
+   "preferences": {
+    "support": 7,
+    "precision": 0.6,
+    "rappel": 0.42857142857142855,
+    "f1": 0.5
+   },
+   "activites_souhaitees": {
+    "support": 2,
+    "precision": 0.3333333333333333,
+    "rappel": 1.0,
+    "f1": 0.5
+   },
+   "mobilite_reduite": {
+    "support": 1,
+    "precision": 0.5,
+    "rappel": 1.0,
+    "f1": 0.6666666666666666
+   },
+   "hors_sujet": {
+    "support": 0,
+    "precision": 0.0,
+    "rappel": null,
+    "f1": 0.0
+   }
+  }
+ },
+ "demandes": [
+  {
+   "id": "V-002",
+   "langue": "fr",
+   "latence_ms": 14513,
+   "tokens_entree": 1103,
+   "tokens_sortie": 94,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-003",
+   "langue": "fr",
+   "latence_ms": 13860,
+   "tokens_entree": 1096,
+   "tokens_sortie": 82,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-004",
+   "langue": "fr",
+   "latence_ms": 22765,
+   "tokens_entree": 1099,
+   "tokens_sortie": 96,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-005",
+   "langue": "fr",
+   "latence_ms": 15055,
+   "tokens_entree": 1101,
+   "tokens_sortie": 90,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-006",
+   "langue": "fr",
+   "latence_ms": 14630,
+   "tokens_entree": 1102,
+   "tokens_sortie": 91,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-007",
+   "langue": "fr",
+   "latence_ms": 13633,
+   "tokens_entree": 1098,
+   "tokens_sortie": 84,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-008",
+   "langue": "fr",
+   "latence_ms": 13753,
+   "tokens_entree": 1094,
+   "tokens_sortie": 84,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-009",
+   "langue": "fr",
+   "latence_ms": 13821,
+   "tokens_entree": 1097,
+   "tokens_sortie": 85,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-010",
+   "langue": "fr",
+   "latence_ms": 17302,
+   "tokens_entree": 1103,
+   "tokens_sortie": 82,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-011",
+   "langue": "fr",
+   "latence_ms": 13032,
+   "tokens_entree": 1095,
+   "tokens_sortie": 78,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  }
+ ]
+}

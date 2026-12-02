@@ -62,6 +62,12 @@ def _construire(fabrique, demande, sejours=None, options=SANS_HEBERGEMENT):
     return resultat, time.perf_counter() - debut
 
 
+def _respecte_budget(fabrique) -> bool:
+    """Vrai pour un planificateur qui tient le budget lui-même (solveur O2), faux pour la simulation,
+    dont construction.py retire les activités payantes après coup."""
+    return bool(getattr(fabrique(), "respecte_budget", False))
+
+
 def _activites(itineraire: Itineraire) -> list:
     return [e for e in etapes(itineraire) if e.type == "activite"]
 
@@ -80,10 +86,15 @@ def test_reference_djerba_famille_300_dt(fabrique_planificateur):
     assert it.transport == {} and it.budget.transport == 0 and not it.budget.transport_inclus
     # Infaisable avec le forfait repas d'O1 : solution assouplie, avertissement chiffré, jamais d'erreur.
     assert it.budget.restaurants == 600.0
-    assert resultat.assoupli and resultat.leviers == ["moins_activites_payantes"]
     assert any(a.startswith(PREFIXE_INSUFFISANT) and "300,00 DT" in a for a in it.avertissements)
     assert all(e.cout_estime_dt == 0 for e in _activites(it)), "activités payantes encore présentes"
-    assert any(a.startswith("Budget de 300,00 DT dépassé") for a in it.avertissements)
+    assert _activites(it), "les activités gratuites doivent rester au programme"
+    if _respecte_budget(fabrique_planificateur):
+        # Le solveur (lot O2) ne place d'emblée que les activités gratuites : rien à retirer après coup.
+        assert not resultat.leviers
+    else:
+        assert resultat.assoupli and resultat.leviers == ["moins_activites_payantes"]
+        assert any(a.startswith("Budget de 300,00 DT dépassé") for a in it.avertissements)
 
 
 def test_reference_tunis_djerba_avion_voiture_1200_dt(fabrique_planificateur):
@@ -119,10 +130,15 @@ def test_tunis_djerba_avec_studio_du_souk_assoupli_et_respecte(fabrique_planific
     assert it.budget.hebergement == 285.0  # 95 DT × 3 nuits, capacité 2 pour un couple
     verifier_budget_strict(it, demande)
     verifier_tout(it, demande, resultat.contexte)
-    assert resultat.assoupli and resultat.leviers == ["moins_activites_payantes"]
-    retraits = [a for a in it.avertissements if a.startswith("Budget de 1 200,00 DT dépassé") and "retirée" in a]
-    assert retraits, it.avertissements
     assert not any(a.startswith(PREFIXE_INSUFFISANT) for a in it.avertissements)
+    if _respecte_budget(fabrique_planificateur):
+        # Le solveur (lot O2) tient le budget en planifiant : aucune activité à retirer après coup.
+        assert not resultat.assoupli and resultat.leviers == []
+        assert _activites(it)
+    else:
+        assert resultat.assoupli and resultat.leviers == ["moins_activites_payantes"]
+        retraits = [a for a in it.avertissements if a.startswith("Budget de 1 200,00 DT dépassé") and "retirée" in a]
+        assert retraits, it.avertissements
 
 
 # --------------------------------------------------------------------------- choix de l'hébergement
