@@ -200,3 +200,4 @@ de PFE (étape 13).
 | 8 · Lot A4 : 4 scénarios de bout en bout, script de démo et évaluation (boucle simulée en attendant A1) | [etape-08-module6-agent-A4.md](rapports/etape-08-module6-agent-A4.md) |
 | 7 · Lot O2 : solveur CP-SAT et glouton de secours | [etape-07-o2-solveur.md](rapports/etape-07-o2-solveur.md) |
 | 8 · Lot A1 (partie 2) : boucle agentique | [etape-08-a1-boucle.md](rapports/etape-08-a1-boucle.md) |
+| Collecte · Lot 2 : connecteurs API officielles (Duffel, API partenaire) | [etape-collecte-lot-2.md](rapports/etape-collecte-lot-2.md) |

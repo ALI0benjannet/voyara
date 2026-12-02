@@ -454,6 +454,9 @@ Les tâches jugées **surdimensionnées pour un PFE solo** ont été déplacées
     - [ ]  Reste : bout en bout sur 30 scénarios (**≥ 10 avec transport** : cohérence horaire vol ↔ activités), LLM-as-judge + évaluation humaine, comparaison Claude vs Ollama complète, CI GitHub Actions du service `ai` `should`
 - [ ]  **12 — Sécurité, coûts et RGPD du moteur IA** — jeu adversarial d'injection de prompt, plafonds tokens/coût, masquage PII, **aucun passeport ni permis demandé**, suppression RGPD étendue aux conversations `M · should`
 - [ ]  **13 — Démo, rapport et soutenance** — seed de démo (dont vols Tunis ↔ Djerba, voitures et transferts à Djerba), `docs/ia/demo.md` (4 scénarios) + plan B hors-ligne, diagrammes, chapitre « Moteur IA » dans `rapport.tex` `M · must`
+- [ ]  **Collecte des offres — 2e source de données** (`plan-collecte-offres.pdf`, 27/11/2026, 7 lots, service catalog) `L · should`
+    - [ ]  Lot 1 — Socle de collecte (Ons) : contrat `OffreNormalisee` / `Connecteur` / `SourceDonnees` livré (PR n° 10) ; reste pipeline, tables, migration, expiration, planificateur, routes admin
+    - [x]  **Lot 2 — Connecteurs API officielles** (02/12/2026, Boutheina) — `ConnecteurDuffel` (mode test, `ref_externe` stable par segments, validité = collecte + 2 × fréquence bornée au départ, prix en DT par taux datés, jeton de production refusé) et `ConnecteurApiPartenaire` (correspondance par chemins pointés, pagination page/curseur, élément invalide écarté avec motif) ; erreurs → `ErreurCollecte`, rien de publié à moitié ; 59 tests sans réseau (réponses construites d'après la doc) ; catalog 174 passed ; publication à intégrer avec le pipeline du lot 1, essai réel Duffel en attente d'accord — [rapport](ia/rapports/etape-collecte-lot-2.md) `M · must`
 
 ---
 
