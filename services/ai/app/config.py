@@ -130,6 +130,15 @@ class Settings(CommonSettings):
     # aucun intermédiaire (gateway, nginx) ne coupe la connexion pour inactivité.
     AGENT_SSE_PING_S: float = 15.0
 
+    # --- Module 6, agent : boucle agentique (étape 8, lot A1) ---------------
+    # Garde-fous d'un tour : appels LLM au plus (guide : 8), jetons (entrée + sortie) au plus, appels
+    # d'outils au plus par réponse du LLM, longueur d'un résultat d'outil renvoyé au LLM.
+    AGENT_MAX_ITERATIONS: int = 8
+    AGENT_BUDGET_TOKENS_TOUR: int = 60000
+    AGENT_MAX_OUTILS_PAR_REPONSE: int = 4
+    AGENT_RESULTAT_OUTIL_MAX_CAR: int = 6000
+    AGENT_MAX_TOKENS_REPONSE: int = 2000
+
     @property
     def DATABASE_URL(self) -> str:
         return build_postgres_url(

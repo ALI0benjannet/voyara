@@ -21,6 +21,7 @@ from voyara_common.exceptions import register_exception_handlers
 from voyara_common.limiter import limiter, rate_limit_exceeded_handler
 from voyara_common.logging import setup_logging
 
+from app.agent.boucle import BoucleLLM
 from app.agent.routes import router as router_agent
 from app.agent.simulation import PlanificateurSimule
 from app.clients.catalog import ClientCatalog
@@ -88,9 +89,8 @@ async def lifespan(app: FastAPI):
     app.state.source_hebergement = SourceHebergementReelle(app.state.recommandation, SessionLocal)
     # Lot O2 : remplacer cette seule ligne par le solveur CP-SAT (même interface `Planificateur`).
     app.state.planificateur = PlanificateurSimule()
-    # Boucle agentique (lot A1, Ons) : pas encore livrée. Sans elle, POST /agent/messages répond par un
-    # événement `erreur` « agent_indisponible » (jamais de conversation scriptée présentée comme réelle).
-    app.state.boucle = None
+    # Boucle agentique (lot A1, partie 2) : le LLM choisit les outils du contrat A1 (garde-fous dans boucle.py).
+    app.state.boucle = BoucleLLM()
     if settings.RECHERCHE_PRECHAUFFAGE:
         app.state.encodeur.prechauffer()  # thread : le démarrage ne l'attend pas
     logger.info("Fournisseur LLM : %s (clé Claude %s)", settings.LLM_PROVIDER,
