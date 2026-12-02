@@ -73,6 +73,7 @@ cd services\ai; ..\..\.venv\Scripts\python scripts\essai_llm.py --provider auto 
 cd services\ai; ..\..\.venv\Scripts\python scripts\indexer.py [--complet]     # index de recherche (catalog + postgres-ai démarrés)
 cd services\ai; ..\..\.venv\Scripts\python scripts\evaluer_recherche.py       # BM25 / vecteur / hybride → docs/ia/resultats
 cd services\ai; ..\..\.venv\Scripts\python scripts\evaluer_transport.py       # exactitude du transport (catalog réel)
+cd services\ai; ..\..\.venv\Scripts\python scripts\banc_llm.py rapport        # banc LLM (passage / tailles / route / choisir) → docs/ia/resultats/llm_banc.md
 cd services\ai; ..\..\.venv\Scripts\python scripts\evaluer_reco.py            # module 3 : précision@5, ablation, Top 1 transport (--capturer-transport : catalog démarré)
 cd services\ai; ..\..\.venv\Scripts\python scripts\evaluer_reco.py --choisir-lambda   # MMR sur reco_validation.jsonl (--final : passage unique sur reco_cas, fait le 01/12/2026)
 cd services\review; ..\..\.venv\Scripts\python -m pytest   # route interne des notes (postgres démarré)
@@ -111,7 +112,9 @@ puis `add_transport_ia.py` (étape 2-bis). En dev Windows, appeler les services 
 **Couche LLM (étape 3)** : le métier n'appelle que `ClientLLM.generer(...)` (`services/ai/app/llm/fabrique.py`),
 jamais un SDK directement. `LLM_PROVIDER` = `claude` | `ollama` | `auto` ; aucune bascule sur un refus de
 sécurité ; `temperature` n'est jamais envoyée à Claude (version d'API 2026-10-21) ; chaque appel est
-journalisé dans `llm_appels`. Sans clé Anthropic, tout fonctionne avec Ollama (`qwen2.5:3b` sur un poste 8 Go).
+journalisé dans `llm_appels`. Sans clé Anthropic, tout fonctionne avec Ollama (`qwen2.5:3b` sur un poste 8 Go,
+retenu par le banc LLM du 02/12/2026 : `scripts/banc_llm.py`, validation seulement ; `OLLAMA_NUM_CTX=3072`,
+`NLU_SCHEMA_MINIMAL=true`). Le cache d'`evaluer_nlu.py` est séparé par modèle et par schéma.
 
 **Module 3 (étape 6)** : `POST /api/ai/recommander` (`services/ai/app/recommandation/`) — score pondéré
 explicable sans LLM, poids figés dans `app/recommandation/parametres.toml` (modifiables à l'étape 10), MMR

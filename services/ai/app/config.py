@@ -49,6 +49,12 @@ class Settings(CommonSettings):
     OLLAMA_TIMEOUT_S: float = 180.0  # un 7B sur CPU peut prendre plusieurs dizaines de secondes
     # Modèle gardé en mémoire après chaque appel (défaut d'Ollama : 5 min). Vide : défaut d'Ollama.
     OLLAMA_KEEP_ALIVE: str | None = "30m"
+    # Options envoyées à chaque appel (banc LLM, 02/12/2026). Vide = défaut d'Ollama. Une seule valeur
+    # pour tous les usages : changer num_ctx ou num_thread d'un appel à l'autre recharge le modèle.
+    # num_ctx 3072 = règle « 1,1 × (plus gros prompt + sortie) » : « Ollama seul » 1 955 + 700 tokens.
+    OLLAMA_NUM_CTX: int | None = 3072
+    # Défaut d'Ollama gardé : 4 threads ne gagnent que 4,8 % (< 5 %) sur 10 demandes de validation.
+    OLLAMA_NUM_THREAD: int | None = None
 
     # --- Module 1, compréhension (étape 4) ---------------------------------
     # Délai du LLM pour POST /api/ai/comprendre, au-delà : réponse des règles seules. Inférieur au
@@ -58,6 +64,10 @@ class Settings(CommonSettings):
     # 28/11/2026 sur le jeu de validation (critère fixé avant la mesure) : F1 macro 0,837 contre 0,831,
     # type_voyage 0,773 contre 0,667. false = comportement d'origine (variante A).
     NLU_PRIORITE_REGLES: bool = True
+    # Schéma de sortie minimal (banc LLM) : sans type_voyage ni niveau_marche_max, que la variante B
+    # n'utilise pas. Sans effet si NLU_PRIORITE_REGLES=false. Retenu le 02/12/2026 sur la validation
+    # (règle fixée avant la mesure) : F1 macro 0,851 contre 0,837, p50 10,2 s contre 14,3 s.
+    NLU_SCHEMA_MINIMAL: bool = True
     # Préchauffage d'Ollama au démarrage du service : un appel hybride neutre, en arrière-plan, qui
     # charge le modèle et construit le cache de prompt de la route. Jamais vers Claude (payant).
     NLU_PRECHAUFFAGE: bool = True

@@ -1,7 +1,7 @@
 """Fournisseur Ollama (LLM local, gratuit, hors-ligne) via son API HTTP `/api/chat`.
 
 - `format` : JSON Schema si `schema_sortie` est fourni (sortie contrainte), sinon texte ;
-- outils au format « function » ; `options.temperature` et `num_predict` supportés ;
+- outils au format « function » ; `options.temperature`, `num_predict`, `num_ctx`, `num_thread` ;
 - tokens : `prompt_eval_count` (entrée) et `eval_count` (sortie) ; coût 0.
 """
 
@@ -40,6 +40,8 @@ class OllamaProvider(LLMProvider):
         timeout_s: float = 180.0,
         transport: httpx.AsyncBaseTransport | None = None,
         keep_alive: str | None = None,
+        num_ctx: int | None = None,
+        num_thread: int | None = None,
     ):
         self.url = url.rstrip("/")
         self._modele = modele
@@ -48,6 +50,10 @@ class OllamaProvider(LLMProvider):
         # Durée pendant laquelle Ollama garde le modèle en mémoire après un appel (« 30m »).
         # Envoyée à chaque appel : sinon la requête suivante remet le défaut d'Ollama (5 min).
         self.keep_alive = keep_alive
+        # Taille du contexte et threads du processeur (None = défaut d'Ollama). Toujours les mêmes
+        # valeurs à chaque appel : Ollama recharge le modèle quand l'une d'elles change.
+        self.num_ctx = num_ctx
+        self.num_thread = num_thread
 
     @property
     def modele(self) -> str:
@@ -67,6 +73,10 @@ class OllamaProvider(LLMProvider):
         options: dict[str, Any] = {"num_predict": max_tokens}
         if temperature is not None:
             options["temperature"] = temperature
+        if self.num_ctx:
+            options["num_ctx"] = self.num_ctx
+        if self.num_thread:
+            options["num_thread"] = self.num_thread
         requete: dict[str, Any] = {
             "model": self._modele,
             "messages": historique,
