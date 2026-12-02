@@ -199,3 +199,4 @@ de PFE (étape 13).
 | 8 · Lot A4 : 4 scénarios de bout en bout, script de démo et évaluation (boucle simulée en attendant A1) | [etape-08-module6-agent-A4.md](rapports/etape-08-module6-agent-A4.md) |
 | 7 · Lot O2 : solveur CP-SAT et glouton de secours | [etape-07-o2-solveur.md](rapports/etape-07-o2-solveur.md) |
 | 8 · Lot A1 (partie 2) : boucle agentique | [etape-08-a1-boucle.md](rapports/etape-08-a1-boucle.md) |
+| 8 · Préparation de la validation : itinéraires réels avec CP-SAT, plan B de l'agent | [etape-08-demo-validation.md](rapports/etape-08-demo-validation.md) |
