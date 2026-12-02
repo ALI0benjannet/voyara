@@ -212,6 +212,10 @@ Pas de mesure sur de vraies données Duffel : en attente de l'accord et des taux
 - **Test ai non isolé** (hors lot) : `test_recommandeur_meteo_lue_dans_le_cache` échoue si `meteo_cache`
   contient déjà la ville à la date du jour (§4). À corriger dans le service ai, par exemple avec un nettoyage
   préalable dans la transaction du test ou une date fictive.
+  **Corrigé** par le commit `0883a5a` (branche `ia/demo-validation`, pas encore fusionnée dans `main`) :
+  date fictive passée (juin 2001) avec `aujourd_hui` injecté ; suite ai 703 passed deux fois de suite après
+  des appels réels à `/api/ai/itineraire`, sans effacer aucune donnée. Le correctif arrivera ici à la
+  prochaine fusion de `main`.
 - **Connecteurs synchrones** (contrat `collecter()` synchrone) : à appeler dans un thread depuis du code
   asynchrone.
 
