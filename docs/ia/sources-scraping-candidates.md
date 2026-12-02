@@ -1,0 +1,40 @@
+# Sites candidats pour le scraping autorisé (lot 4)
+
+> Relevé du 2026-12-02 (Ons) · règles : [plan-collecte-offres.md](plan-collecte-offres.md) §2 ·
+> connecteur : `services/catalog/app/collecte/scraping.py`
+
+Une source n'entre dans le registre qu'avec **une preuve d'autorisation** : un accord écrit de l'agence,
+ou des CGU et un `robots.txt` qui le permettent, **relus et datés**. Un `robots.txt` ouvert et des CGU
+muettes ne valent pas un accord : la voie recommandée reste le courriel de l'agence, archivé dans
+`preuve_autorisation`. Ce relevé n'est pas un avis juridique.
+
+## Résultat
+
+| Site | Offres | `robots.txt` (lu le 02/12/2026) | CGU / CGV (lues le 02/12/2026) | Verdict |
+|---|---|---|---|---|
+| [Traveltodo](https://www.traveltodo.com) | hôtels, séjours, voyages | `User-agent: *` → `Allow: /` (seuls panier, compte, inscription fermés) ; robots d'IA explicitement autorisés | [conditions de vente](https://www.traveltodo.com/condition-vente/) : aucune clause sur l'extraction | **Candidat n° 1** — demander l'accord écrit ([contact](https://www.traveltodo.com/contact/), « Espace entreprises ») |
+| [Tunisie Promo](https://www.tunisiepromo.tn) | hôtels, circuits, vols | `Allow: /` (admin et login fermés) | [conditions de ventes](https://www.tunisiepromo.tn/article/conditions-de-ventes) : aucune clause sur l'extraction | **Candidat n° 2** — demander l'accord écrit ([contact](https://www.tunisiepromo.tn/contact)) |
+| [Tunisie Booking](https://www.tunisiebooking.com) | hôtels | `Allow: /` mais `Content-Signal: ai-train=no, use=reference` ; robots d'IA bloqués | mentions légales non lues | Accord écrit **obligatoire** avant tout passage |
+| [Active Travel](https://activetravel.com.tn) | séjours, circuits | `Allow: /` | [CGU](https://activetravel.com.tn/infospratiques/conditionvente) : contenus et bases de données interdits à des fins commerciales sans autorisation préalable | **Interdit sans accord écrit** (info@activetravel.com.tn) |
+| [Civitatis](https://www.civitatis.com/fr/) | activités, excursions (Djerba, Sahara) | `Allow` sauf panier | non trouvées | Préférer leur programme d'affiliation à du scraping |
+| [TUI Musement](https://www.tuimusement.com/fr/) | activités, excursions | `/search` et plusieurs pages fermées | [conditions](https://www.tuimusement.com/fr/information/?tab=terms_and_conditions) : aucune clause sur l'extraction | Passer par le [programme partenaire](https://partner.tuimusement.com/) (lot 2 : API) |
+| [Discover Cars](https://www.discovercars.com) | location de voitures | pages de recherche et `car-offer` **interdites** | — | **Exclu** : les prix sont sur les pages interdites |
+| [VIP Cars](https://www.vipcars.com) | location de voitures (comparateur) | aucune règle (tout permis) | non lues | Comparateur de prix d'autres loueurs : accord écrit obligatoire |
+| tunisiarentcar.com | — | — | le domaine est à vendre | **Exclu** (site disparu) |
+| Booking, Expedia, TripAdvisor, compagnies aériennes | — | — | interdisent l'extraction | **Exclus par le plan** |
+
+## Sources réutilisables sans scraping (licence ou API explicite)
+
+- **OpenStreetMap** (ODbL) : déjà utilisé pour les POI (étape 1).
+- **Wikivoyage** (CC BY-SA, citer la source) : descriptions de villes et d'activités.
+- **Duffel** (vols, mode test) et programmes partenaires (TUI Musement, Civitatis) : lot 2 (Boutheina).
+
+## Prochaines étapes
+
+1. Envoyer une demande d'accord à **Traveltodo** et **Tunisie Promo** : projet étudiant, robot identifié
+   `VoyaraBot`, 1 passage par jour, 5 s entre deux pages, offres publiques seulement, lien vers leur site.
+2. À la réponse : archiver le courriel, saisir la source (canal `scraping`, confiance `manuelle`,
+   `preuve_autorisation` = référence du courriel), écrire la configuration (sélecteurs CSS) de leurs pages.
+3. Pas de réponse avant la démo : démonstration sur la page de test (`services/catalog/tests/pages/`).
+4. Location de voitures : aucun loueur tunisien direct trouvé avec un site exploitable ; à demander via
+   l'Espace prestataire (lot 3, Ghayth).
