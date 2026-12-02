@@ -21,14 +21,15 @@ from voyara_common.exceptions import register_exception_handlers
 from voyara_common.limiter import limiter, rate_limit_exceeded_handler
 from voyara_common.logging import setup_logging
 
+from app.agent.boucle import BoucleLLM
 from app.agent.routes import router as router_agent
-from app.agent.simulation import PlanificateurSimule
 from app.clients.catalog import ClientCatalog
 from app.config import settings
 from app.database import Base, SessionLocal, engine
 from app.dl.routes import router as router_dl
 from app.itineraire.construction import SourceCandidatsItineraire, SourceHebergementReelle
 from app.itineraire.routes import router as router_itineraire
+from app.itineraire.solveur import PlanificateurCPSAT
 from app.llm.fabrique import creer_client_llm
 from app.llm.journal import JournalLLM
 from app.llm_test.routes import router as router_llm_test
@@ -86,11 +87,10 @@ async def lifespan(app: FastAPI):
     app.state.source_candidats = SourceCandidatsItineraire(app.state.recommandation, SessionLocal)
     # Modules 4 et 5 (étape 7, lot O3) : Top-3 des hébergements de la recommandation pour POST /itineraire.
     app.state.source_hebergement = SourceHebergementReelle(app.state.recommandation, SessionLocal)
-    # Lot O2 : remplacer cette seule ligne par le solveur CP-SAT (même interface `Planificateur`).
-    app.state.planificateur = PlanificateurSimule()
-    # Boucle agentique (lot A1, Ons) : pas encore livrée. Sans elle, POST /agent/messages répond par un
-    # événement `erreur` « agent_indisponible » (jamais de conversation scriptée présentée comme réelle).
-    app.state.boucle = None
+    # Lot O2 : solveur OR-Tools CP-SAT (même interface `Planificateur`), glouton de secours intégré.
+    app.state.planificateur = PlanificateurCPSAT()
+    # Boucle agentique (lot A1, partie 2) : le LLM choisit les outils du contrat A1 (garde-fous dans boucle.py).
+    app.state.boucle = BoucleLLM()
     if settings.RECHERCHE_PRECHAUFFAGE:
         app.state.encodeur.prechauffer()  # thread : le démarrage ne l'attend pas
     logger.info("Fournisseur LLM : %s (clé Claude %s)", settings.LLM_PROVIDER,
