@@ -46,6 +46,12 @@ def delais() -> dict[str, float]:
     return {"ollama": settings.LLM_TEST_DELAI_OLLAMA_S, "hybride": settings.LLM_TEST_DELAI_HYBRIDE_S}
 
 
+def reglages_route() -> dict[str, bool]:
+    """Mêmes réglages que `POST /api/ai/comprendre` : la colonne « Hybride » montre ce que fait la
+    route, et partage son cache de prompt dans Ollama (sinon chaque appel de la page l'invaliderait)."""
+    return {"priorite_regles": settings.NLU_PRIORITE_REGLES, "schema_minimal": settings.NLU_SCHEMA_MINIMAL}
+
+
 # --- Schémas ----------------------------------------------------------------------
 
 class RequeteLLM(BaseModel):
@@ -150,7 +156,8 @@ async def prechauffer(request: Request):
 
     async def travail():
         rep = await comprendre(TEXTE_PRECHAUFFAGE, datetime.now(FUSEAU_TUNIS).date(), client_llm=client,
-                               methode="hybride", delai_s=settings.LLM_TEST_DELAI_PRECHAUFFAGE_S)
+                               methode="hybride", delai_s=settings.LLM_TEST_DELAI_PRECHAUFFAGE_S,
+                               **reglages_route())
         logger.info("LLM test : préchauffage %s en %d ms", rep.methode, rep.latence_ms)
         return {"ok": rep.methode == "hybride", "latence_ms": rep.latence_ms}
 
@@ -174,7 +181,7 @@ async def lancer_comprendre(request: Request, corps: RequeteLLM):
 
     async def travail():
         rep = await comprendre(corps.texte, reference, client_llm=client, methode=METHODE_NLU[corps.methode],
-                               delai_s=delais().get(corps.methode))
+                               delai_s=delais().get(corps.methode), **reglages_route())
         return _resultat(rep, corps.methode, exemple)
 
     if corps.methode == "regles":

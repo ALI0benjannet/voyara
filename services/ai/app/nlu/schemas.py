@@ -180,9 +180,15 @@ def _nullable(schema: dict[str, Any]) -> dict[str, Any]:
 CHAMPS_LLM_TRANSPORT = ("ville_depart", "vol", "voiture", "transfert")
 
 
-def schema_llm_hybride(transport: bool = False) -> dict[str, Any]:
+# Schéma minimal (banc LLM) : avec la variante B, la fusion n'utilise jamais `type_voyage` ni
+# `niveau_marche_max` venus du LLM ; les lui demander ne coûte que des tokens de sortie.
+CHAMPS_LLM_MINIMAL = tuple(c for c in CHAMPS_LLM_HYBRIDE if c not in ("type_voyage", "niveau_marche_max"))
+
+
+def schema_llm_hybride(transport: bool = False, minimal: bool = False) -> dict[str, Any]:
     """Schéma réduit (≈ 80 tokens de sortie) : ce qui demande de comprendre le texte.
-    `transport=True` (v2) ajoute `ville_depart`, `vol`, `voiture`, `transfert`."""
+    `transport=True` (v2) ajoute `ville_depart`, `vol`, `voiture`, `transfert`.
+    `minimal=True` (variante B seulement) retire `type_voyage` et `niveau_marche_max`."""
     entier = {"type": "integer"}
     proprietes = {
         "type_voyage": _nullable({"type": "string", "enum": list(jeu_nlu.TYPES_VOYAGE)}),
@@ -195,6 +201,8 @@ def schema_llm_hybride(transport: bool = False) -> dict[str, Any]:
         "mobilite_reduite": _nullable({"type": "boolean"}),
         "hors_sujet": {"type": "boolean"},
     }
+    if minimal:
+        proprietes = {k: v for k, v in proprietes.items() if k in CHAMPS_LLM_MINIMAL}
     if transport:
         besoin = {"type": "string", "enum": list(jeu_nlu.BESOINS)}
         proprietes |= {"ville_depart": _nullable({"type": "string"}), "vol": besoin, "voiture": besoin,

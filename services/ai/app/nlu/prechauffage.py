@@ -34,9 +34,11 @@ def cible_ollama(client_llm: Any) -> bool:
     return mode == "auto" and not getattr(getattr(client_llm, "claude", None), "cle_presente", True)
 
 
-async def prechauffer(client_llm: Any, delai_s: float, etat: dict[str, Any]) -> None:
+async def prechauffer(client_llm: Any, delai_s: float, etat: dict[str, Any], priorite_regles: bool = False,
+                      schema_minimal: bool = False) -> None:
     """Un appel hybride neutre. `etat` (dans `app.state`) suit : `en_cours`, puis `pret`, `repli`,
-    `ignore` ou `injoignable`, avec la durée. Ne lève jamais (sauf annulation à l'arrêt)."""
+    `ignore` ou `injoignable`, avec la durée. Ne lève jamais (sauf annulation à l'arrêt).
+    `priorite_regles` et `schema_minimal` : ceux de la route, pour construire le cache du même prompt."""
     if client_llm is None or not cible_ollama(client_llm):
         etat.update(statut="ignore", raison="fournisseur autre qu'Ollama (aucun appel payant)")
         logger.info("Préchauffage ignoré : %s", etat["raison"])
@@ -49,7 +51,8 @@ async def prechauffer(client_llm: Any, delai_s: float, etat: dict[str, Any]) -> 
     debut = time.perf_counter()
     try:
         reponse = await comprendre(TEXTE_PRECHAUFFAGE, date.today(), client_llm=client_llm,
-                                   methode="hybride", delai_s=delai_s)
+                                   methode="hybride", delai_s=delai_s, priorite_regles=priorite_regles,
+                                   schema_minimal=schema_minimal)
     except Exception:  # noqa: BLE001 — `comprendre` ne lève pas ; garde-fou du démarrage
         logger.exception("Préchauffage : erreur inattendue")
         reponse = None
@@ -65,5 +68,7 @@ def lancer_prechauffage(app: Any, settings: Any) -> asyncio.Task | None:
     if not settings.NLU_PRECHAUFFAGE:
         return None
     return asyncio.create_task(
-        prechauffer(getattr(app.state, "llm", None), settings.NLU_DELAI_PRECHAUFFAGE_S, app.state.prechauffage),
+        prechauffer(getattr(app.state, "llm", None), settings.NLU_DELAI_PRECHAUFFAGE_S, app.state.prechauffage,
+                    priorite_regles=getattr(settings, "NLU_PRIORITE_REGLES", False),
+                    schema_minimal=getattr(settings, "NLU_SCHEMA_MINIMAL", False)),
         name="prechauffage-ollama")
