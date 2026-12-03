@@ -56,6 +56,18 @@ Relevé poli (`robots.txt` + page d'accueil, User-Agent `VoyaraBot`, pauses entr
 | marhabahotels.tn, goldenyasmin.com, elmouradi.com, thalassa-hotels.com, medplaya.com, darbengacem.com, darfatma.com, europcar.com/fr-tn, voyages2000.com.tn, nouvelair.com | hôtels, voitures, agences, vols | aucun prix dans le HTML (moteur de réservation) | Exclus techniquement |
 | ~25 autres domaines (loueurs, agences, maisons d'hôtes, excursions) | — | injoignables, en vente ou « bientôt en ligne » | — |
 
+## Troisième vague du 03/12/2026 : patrimoine et loisirs
+
+| Site | Catégorie | Constat | Décision |
+|---|---|---|---|
+| patrimoinedetunisie.com.tn (AMVPPC, officiel) | musées, monuments | fiches avec situation, horaires, droits d'entrée ; `robots.txt` ferme seulement `/typo3/` | **Source active** (29 lieux) |
+| citrusgolfclub.com | golf | green fees publiés en euros (122 € les 18 trous) | Écarté : pas de taux de change inventé |
+| campmars.com | désert | tarifs 2026 dans un PDF | Écarté (le connecteur lit du HTML) |
+| chakwak.com | loisirs | 403 | Exclu |
+| acquapalace.com, flipper.tn, ksarghilane.com | aquaparcs, désert | aucun prix dans les pages | Écartés |
+| djerbaaquaresort.com | aquaparc | `robots.txt` interdit la page d'accueil au robot | **Exclu** (interdiction respectée) |
+| ~15 autres domaines (golfs, loueurs, désert) | — | injoignables | — |
+
 ## Prochaines étapes
 
 1. Envoyer une demande d'accord à **Traveltodo** et **Tunisie Promo** : projet étudiant, robot identifié

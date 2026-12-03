@@ -19,8 +19,8 @@ publiques seulement, aucune donnée personnelle. Critère de « fini » : connec
 | `services/catalog/app/config.py` | modifié | `COLLECTE_USER_AGENT` (robot identifié), délais déjà prévus au lot 1 |
 | `services/catalog/requirements.txt`, `requirements-dev.txt` | modifiés | `beautifulsoup4==4.15.0` (version déjà présente dans le `.venv`) |
 | `services/catalog/tests/pages/*.html` | créés | 3 pages enregistrées fictives : liste page 1, page 2, site refondu |
-| `services/catalog/tests/test_collecte_scraping.py` | créé | 39 tests, transport httpx simulé, aucune attente réelle |
-| `services/catalog/app/collecte/sources/*.json` | créés | 5 sources réelles : Traveltodo, Promohotel (hôtels), Carthage Land Hammamet et Tunis, parc Djerba Explore (activités) |
+| `services/catalog/tests/test_collecte_scraping.py` | créé | 40 tests, transport httpx simulé, aucune attente réelle |
+| `services/catalog/app/collecte/sources/*.json` | créés | 6 sources réelles : Traveltodo, Promohotel (hôtels), Carthage Land Hammamet et Tunis, parc Djerba Explore, AMVPPC (musées et monuments) |
 | `services/catalog/scripts/valider_offres.py` | créé | Valide les offres en attente d'une source (même fonction que le bouton admin) |
 | `services/catalog/app/collecte/pipeline.py` | modifié | `nom_hebergement` : le même hôtel sous deux noms (« HOTEL MARHABA CLUB » / « Marhaba Club ») est reconnu comme doublon |
 | `services/catalog/scripts/sources_scraping.py` | créé | Enregistre les sources `sources/*.json` (mêmes règles que la route admin) et `--lancer` collecte |
@@ -74,6 +74,15 @@ publiques seulement, aucune donnée personnelle. Critère de « fini » : connec
   même site (les deux billetteries Carthage Land) ; packs « famille 4 tickets » exclus (le prix d'une
   activité est par personne).
 - **Durées indicatives** des parcs (3 h, 4 h) : le site ne les donne pas ; la description dit « estimation Voyara ».
+- **Troisième vague (03/12/2026)** : 28 sites de plus (patrimoine, golf, parcs aquatiques, loisirs, désert,
+  loueurs). Retenu : **le site officiel de l'AMVPPC** (agence du patrimoine) — 29 musées et monuments avec
+  lieu, horaires et droits d'entrée résident / non-résident. Pour le lire : suivi des liens d'une liste vers
+  les fiches (`liens`), champ lu dans toute la page (`dans_la_page`) ou dans l'adresse (`depuis_url`).
+  Ville tirée du titre, sinon de l'adresse, sinon de la « situation » (parfois une région). Les tarifs du
+  site officiel sont antérieurs à la grille du 1er avril 2026 (Bardo 13 DT affiché, 30 DT annoncé par la
+  presse) : la description le signale. Écartés : golf Citrus (prix en euros, pas de taux de change
+  inventé), Camp Mars (tarifs en PDF), Chak Wak (403), parcs aquatiques et camps du désert (aucun prix
+  dans les pages).
 - **Photos non reprises** : ce sont des œuvres de l'agence ; une ligne de configuration les activera après accord.
 - **Preuve d'autorisation honnête** : le champ indique « EN ATTENTE — demande portée par l'établissement »
   avec la date de relecture du `robots.txt` et des conditions, jamais un faux accord.
@@ -108,9 +117,20 @@ cd services\catalog; ..\..\.venv\Scripts\python -m pytest
 cd gateway; ..\.venv\Scripts\python -m pytest
 ```
 ```
-176 passed, 25 warnings in 15.70s
+177 passed, 25 warnings in 17.14s
 4 passed in 6.68s
 ```
+Troisième vague (03/12/2026) :
+```
+AMVPPC : statut ok · lues 29 · en attente 29 · rejetées 0 · 342 s (53 requêtes)
+AMVPPC — musées et monuments de Tunisie (scraping) : 29 publiée(s), 0 mise(s) à jour, 0 rejetée(s)
+hébergements : 226 — collectés 199
+activités : 153 — collectées 38
+```
+Le premier passage AMVPPC n'avait gardé que 5 fiches (liens sans `/fr/` dans la liste, titre en `h3`, ville
+« Centre ») : corrigé puis rejoué. Réindexation du moteur IA (`services/ai/scripts/indexer.py --sources
+activite,hebergement`, incrémentale) : 350 documents encodés en 197 s après les hôtels, puis 29 encodés et
+350 inchangés en 29,5 s après le patrimoine ; `documents_index` : 153 activités, 226 hébergements.
 Collecte réelle des 5 sources (02/12/2026, `scripts\sources_scraping.py --lancer`) puis validation
 (`scripts\valider_offres.py --toutes-scraping`) :
 ```
@@ -142,8 +162,10 @@ vérifie désormais ses propres lignes.
 - Promohotel : 274 cartes → **148 hôtels** dans 16 villes, dont 26 reconnus comme doublons de Traveltodo →
   **122 nouveaux** ; 0 rejet.
 - Activités : **9 billets** (Carthage Land Hammamet 5, Tunis 3, Djerba Explore 1), prix normal et prévente.
-- Catalogue après validation : **199 hébergements collectés** (226 au total, 27 avant), **9 activités collectées**
-  (124 au total) ; 45 sites relevés, 5 retenus.
+- Patrimoine (AMVPPC) : **29 musées et monuments** (Bardo, Carthage, El Jem, Kairouan, Sousse, Monastir, Mahdia,
+  Djerba, Douz, Kef…), tarifs non-résident 5 à 13 DT.
+- Catalogue après validation : **199 hébergements collectés** (226 au total, 27 avant), **38 activités collectées**
+  (153 au total) ; 73 sites relevés, 6 sources actives ; moteur IA réindexé.
 
 ## 6. Limites, dette technique, risques
 
@@ -154,7 +176,10 @@ vérifie désormais ses propres lignes.
   `prix_nuit` avec `capacite = 2` ; ce n'est pas le prix d'une chambre à une date précise (dit dans la description).
 - Pas de vols par scraping (voir §3) ni de location de voitures (loueurs tunisiens injoignables, en « bientôt
   en ligne », ou derrière un anti-robot) : ces offres viendront des lots 2 (API) et 3 (partenaires).
-- Le moteur IA ne voit les nouveaux hébergements qu'après réindexation (`services\ai\scripts\indexer.py`).
+- Le moteur IA ne voit les nouvelles offres qu'après réindexation (`services/ai/scripts/indexer.py`), faite le
+  03/12/2026 ; à relancer après chaque collecte (ou à planifier).
+- Doublons d'activités entre le catalogue de démo et les sources (ex. « Musée national du Bardo : mosaïques
+  romaines » et « Musée National du Bardo ») : noms différents, non fusionnés ; c'est le lot 6.
 - Toutes les sources sont en « EN ATTENTE » d'accord : en cas de refus d'un site, `actif = false` et rejet
   de ses offres (désactivation des lignes publiées à prévoir dans la page admin du lot 5).
 - Pages rendues par JavaScript non prises en charge (choix assumé : pas de navigateur sans tête).

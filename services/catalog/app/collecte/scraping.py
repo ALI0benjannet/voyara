@@ -48,6 +48,10 @@ normale). Options :
 - `"correspondance": "nom_table"` : la valeur trouvée est traduite par une table construite sur la page
   entière (`"tables": {"nom_table": "regex à 2 groupes : clé, valeur"}`), ex. la ville d'un hôtel tirée
   d'une liste JSON de la page ;
+- `"dans_la_page": true` : le sélecteur s'applique à toute la page, pas seulement au bloc de l'offre ;
+- `"depuis_url": true` : la valeur est l'adresse de la page (à filtrer par `regex`) ;
+- `"liens"` (au niveau de la configuration) : sélecteur des liens vers des pages de détail, lues ensuite
+  (même site, dans la limite de `pages_max` ≤ 100), une offre par page de détail ;
 - type `fin_jj_mm` : « 31/12 » → fin de journée ISO, année déduite (l'année suivante si la date est passée
   depuis plus d'un mois).
 """
@@ -160,8 +164,8 @@ def _convertir(valeur: str, type_champ: str, page: str) -> Any:
         return lire_prix(valeur)
     if type_champ == "url":
         return urljoin(page, valeur)
-    if type_champ == "nom_propre":  # « HOTEL LE CORAIL » → « Hotel Le Corail » ; le reste inchangé
-        return valeur.title() if valeur.isupper() else valeur
+    if type_champ == "nom_propre":  # « HOTEL LE CORAIL » / « carthage » → « Hotel Le Corail » / « Carthage »
+        return valeur.title() if valeur.isupper() or valeur.islower() else valeur
     if type_champ == "fin_jj_mm":
         jour, mois = (int(x) for x in re.search(r"(\d{1,2})/(\d{1,2})", valeur).groups())
         aujourd_hui = maintenant().date()
@@ -188,12 +192,19 @@ def extraire_champ(element: Tag, spec: Any, page: str, tables: dict[str, dict[st
         spec.get("css"), spec.get("attr"), spec.get("type", "texte"))
     if isinstance(spec, dict) and spec.get("si") and element.select_one(spec["si"]) is None:
         return None
+    racine = element
+    if isinstance(spec, dict) and spec.get("dans_la_page"):  # champ hors du bloc de l'offre (ex. le titre)
+        while racine.parent is not None:
+            racine = racine.parent
     if type_champ == "compter":
-        return len(element.select(css)) or None
-    cible = element.select_one(css) if css else element
-    if cible is None:
-        return None
-    brut = cible.get(attr) if attr else cible.get_text(" ", strip=True)
+        return len(racine.select(css)) or None
+    if isinstance(spec, dict) and spec.get("depuis_url"):  # ex. l'identifiant dans l'adresse de la page
+        brut = page
+    else:
+        cible = racine.select_one(css) if css else racine
+        if cible is None:
+            return None
+        brut = cible.get(attr) if attr else cible.get_text(" ", strip=True)
     if isinstance(brut, list):
         brut = " ".join(brut)
     if brut in (None, ""):
@@ -344,7 +355,7 @@ class ConnecteurScraping:
         if any(urlsplit(p).netloc != hote for p in pages):
             raise ConfigurationInvalide("toutes les pages doivent appartenir au même site")
         origine = f"{urlsplit(pages[0]).scheme}://{hote}"
-        pages_max = max(1, min(int(configuration.get("pages_max", 5)), 50))
+        pages_max = max(1, min(int(configuration.get("pages_max", 5)), 100))
 
         self.requetes = []
         robots = self._robots(origine)
@@ -374,6 +385,11 @@ class ConnecteurScraping:
             ecartes += motifs
             for offre in trouvees:
                 offres.setdefault(offre.ref_externe, offre)  # une offre vue sur deux pages n'est gardée qu'une fois
+            if configuration.get("liens"):  # pages de détail : une offre par page
+                for lien in BeautifulSoup(reponse.text, "html.parser").select(configuration["liens"]):
+                    cible = urljoin(page, str(lien.get("href") or "")).split("#")[0]
+                    if urlsplit(cible).netloc == hote and cible not in vues and cible not in a_lire:
+                        a_lire.append(cible)
             suivante = configuration.get("page_suivante")
             if suivante:
                 lien = BeautifulSoup(reponse.text, "html.parser").select_one(suivante)

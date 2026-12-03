@@ -332,3 +332,37 @@ def test_delai_partage_entre_deux_sources_du_meme_site():
     c.collecter(source(CONFIG | {"pages_max": 1}))
     c.collecter(source(CONFIG | {"pages_max": 1}))
     assert len(attentes) == 3 and all(4.9 < a <= 5.0 for a in attentes)
+
+
+def test_pages_de_detail_suivies_et_champs_de_page():
+    """Configuration du patrimoine (AMVPPC) : liste → fiches, titre hors du bloc, ville depuis le titre ou
+    l'adresse, prix non-résident, description sans horaires si la fiche n'en a pas."""
+    import json
+
+    cfg = json.loads((Path(__file__).parent.parent / "app" / "collecte" / "sources" / "patrimoine_amvppc.json")
+                     .read_text(encoding="utf-8"))["configuration"]
+    racine = "https://www.patrimoinedetunisie.com.tn"
+    cfg = cfg | {"pages": [f"{racine}/fr/musees/"]}
+    reponses = {"/fr/musees/": page("patrimoine_liste.html"),
+                "/fr/musees/musee-test-de-sousse/apercu/": page("patrimoine_musee.html"),
+                "/fr/monuments/fort-test-mahdia/apercu/": page("patrimoine_fort.html")}
+    vus = []
+
+    def site(requete):
+        chemin = requete.url.raw_path.decode()
+        vus.append(f"{requete.url.host}{chemin}")
+        if chemin == "/robots.txt":
+            return httpx.Response(200, text="User-agent: *\nDisallow: /typo3/\n")
+        return httpx.Response(200, html=reponses[chemin]) if chemin in reponses else httpx.Response(404)
+
+    c = ConnecteurScraping(client=httpx.Client(transport=httpx.MockTransport(site)), attendre=lambda s: None,
+                           user_agent=UA, delai_s=5.0)
+    offres = {o.ref_externe: o for o in c.collecter(source(cfg))}
+    assert all(v.startswith("www.patrimoinedetunisie.com.tn") for v in vus)  # lien vers un autre site ignoré
+    assert len(vus) == 4  # robots, liste, 2 fiches (la fiche citée deux fois n'est lue qu'une fois)
+    musee, fort = offres["musees/musee-test-de-sousse"], offres["monuments/fort-test-mahdia"]
+    assert (musee.titre, musee.ville, musee.prix_dt, musee.details["prix_resident"]) == (
+        "Musée test de Sousse", "Sousse", 13.0, 8.0)
+    assert "Fermé lundi" in musee.details["description"] and musee.details["categorie"] == "Culture"
+    assert (fort.titre, fort.ville, fort.prix_dt) == ("Le fort test", "Mahdia", 8.0)  # ville tirée de l'adresse
+    assert "horaires non publiés" in fort.details["description"]
