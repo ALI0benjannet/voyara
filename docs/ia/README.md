@@ -206,3 +206,4 @@ de PFE (étape 13).
 | Collecte · Lot 1 : socle de collecte des offres | [etape-collecte-lot-1-socle.md](rapports/etape-collecte-lot-1-socle.md) |
 | Collecte · Lot 4 : scraping autorisé | [etape-collecte-lot-4-scraping.md](rapports/etape-collecte-lot-4-scraping.md) |
 | Collecte · Lot 5 : page admin « Sources & collectes » | [etape-collecte-lot-5.md](rapports/etape-collecte-lot-5.md) |
+| Collecte · Lot 3 : flux des partenaires | [etape-collecte-lot-3.md](rapports/etape-collecte-lot-3.md) |
