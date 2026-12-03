@@ -3,13 +3,20 @@
     cd services\\ai
     ..\\..\\.venv\\Scripts\\python scripts\\scenario_demo.py                    # données simulées, hors ligne
     ..\\..\\.venv\\Scripts\\python scripts\\scenario_demo.py --donnees reelles  # catalog et index réels
+    ..\\..\\.venv\\Scripts\\python scripts\\scenario_demo.py --boucle simulee   # plan B : aucun LLM requis
 
 Le service `ai` est démarré dans ce processus (`TestClient` avec lifespan) et chaque tour passe par
 `POST /api/ai/agent/messages`, comme le site client.
 
-- **Boucle** : si `app.state.boucle` existe après le démarrage (boucle A1 d'Ons, Ollama ou Claude), elle est
-  utilisée telle quelle et reçoit seulement le texte du voyageur. Sinon, la **boucle simulée déterministe**
-  `BoucleScenario` la remplace, et la transcription le dit en tête.
+- **Boucle** (`--boucle`) :
+  - `auto` (défaut) : la boucle A1 d'Ons (`app.state.boucle`) si un LLM est disponible (Claude avec clé, ou
+    Ollama joignable, selon `LLM_PROVIDER`), sinon la boucle simulée, avec un message ;
+  - `reelle` : la boucle A1 obligatoirement ; s'arrête avant le premier tour, avec un message clair et le code
+    de sortie 2, si aucun LLM n'est disponible ;
+  - `simulee` : la **boucle simulée déterministe** `BoucleScenario`, même si `app.state.boucle` existe.
+  La boucle A1 reçoit seulement le texte du voyageur ; avec la boucle simulée, la transcription le dit en tête.
+  Avec `--donnees demo`, la NLU reste par règles (`app.state.llm = None`) : la boucle A1 reçoit alors le
+  client LLM explicitement.
 - **Données** : `demo` = sources simulées de `tests/` (Djerba, vols Tunis ↔ Djerba, voitures, transferts) et
   planificateur simulé daté du 10/12/2026 ; `reelles` = sources du service (étapes 5 et 6, catalog sur :8002,
   `documents_index` construit) et `app.state.planificateur`.
@@ -20,10 +27,12 @@ Sorties dans `docs/ia/resultats/` : `agent_scenarios_<date>_<boucle>_<donnees>.m
 """
 
 import argparse
+import asyncio
 import csv
 import sys
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 RACINE_AI = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(RACINE_AI), str(RACINE_AI / "tests")]
@@ -31,6 +40,50 @@ sys.path[:0] = [str(RACINE_AI), str(RACINE_AI / "tests")]
 from app.config import settings
 
 RESULTATS = RACINE_AI.parents[1] / "docs" / "ia" / "resultats"
+MODES_BOUCLE = ("auto", "reelle", "simulee")
+
+
+class BoucleIndisponible(RuntimeError):
+    """`--boucle reelle` demandée alors que la boucle A1 ne peut pas tourner."""
+
+
+def etat_llm(llm: Any) -> tuple[bool, str]:
+    """(disponible, description) de la couche LLM, avec les mêmes tests que `GET /api/ai/health`."""
+    if llm is None:
+        return False, "couche LLM absente (app.state.llm)"
+    cle = bool(llm.claude.cle_presente)
+    ollama = asyncio.run(llm.ollama.est_joignable()) if llm.mode in ("ollama", "auto") else None
+    disponible = {"claude": cle, "ollama": bool(ollama)}.get(llm.mode, cle or bool(ollama))
+    description = f"LLM_PROVIDER={llm.mode}, clé Claude {'présente' if cle else 'absente'}"
+    if ollama is not None:
+        description += f", Ollama {llm.ollama.modele} {'joignable' if ollama else 'injoignable'}"
+    return disponible, description
+
+
+def choisir_boucle(mode: str, boucle_app: Any, llm: Any, llm_disponible: bool, description: str) -> Any:
+    """Boucle A1 à utiliser, ou None pour la boucle simulée. Lève `BoucleIndisponible` en mode `reelle`."""
+    if mode not in MODES_BOUCLE:
+        raise ValueError(f"mode de boucle inconnu : {mode!r}")
+    if mode == "simulee":
+        return None
+    if boucle_app is None or not llm_disponible:
+        if mode == "auto":
+            return None
+        if boucle_app is None:
+            raise BoucleIndisponible("--boucle reelle impossible : app.state.boucle est absente "
+                                     "(boucle A1 non branchée dans app/main.py). Relancez avec --boucle simulee.")
+        raise BoucleIndisponible(
+            f"--boucle reelle impossible : aucun LLM disponible ({description}). Démarrez Ollama "
+            "(docker compose --profile ollama up -d ollama, puis docker compose exec ollama ollama pull "
+            "qwen2.5:3b) ou renseignez ANTHROPIC_API_KEY dans services/ai/.env ; sinon relancez avec "
+            "--boucle simulee.")
+    from app.agent.boucle import BoucleLLM
+
+    # La BoucleLLM du service lit `app.state.llm`, que les données `demo` retirent (NLU par règles) :
+    # on lui donne le client explicitement.
+    if isinstance(boucle_app, BoucleLLM) and boucle_app.client_llm is None:
+        return BoucleLLM(client_llm=llm, config=boucle_app.config)
+    return boucle_app
 
 
 def _preparer(donnees: str) -> None:
@@ -125,21 +178,38 @@ def _md_evaluation(lignes: list[dict], boucle: str, donnees: str, debut: datetim
     return "\n".join(sortie) + "\n"
 
 
-def main() -> int:
+def analyser_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--donnees", choices=["demo", "reelles"], default="demo")
+    parser.add_argument("--boucle", choices=MODES_BOUCLE, default="auto",
+                        help="auto : boucle A1 si un LLM est disponible, sinon simulée ; reelle : A1 ou arrêt ; "
+                             "simulee : BoucleScenario (plan B, aucun LLM)")
     parser.add_argument("--sortie", type=Path, default=RESULTATS)
-    args = parser.parse_args()
+    return parser.parse_args(argv)
+
+
+def main() -> int:
+    args = analyser_arguments()
     _preparer(args.donnees)
 
-    from app.main import app
     from fastapi.testclient import TestClient
-    from scripts.scenarios_agent import SCENARIOS, jouer, journal_outils
     from voyara_common.limiter import limiter
+
+    from app.main import app
+    from scripts.scenarios_agent import SCENARIOS, jouer, journal_outils
 
     debut = datetime.now()
     with TestClient(app) as client:  # lifespan : base, LLM, sources réelles et éventuelle boucle A1
-        boucle_reelle = getattr(app.state, "boucle", None)
+        llm = getattr(app.state, "llm", None)
+        disponible, description = etat_llm(llm) if args.boucle != "simulee" else (False, "non testé")
+        try:
+            boucle_reelle = choisir_boucle(args.boucle, getattr(app.state, "boucle", None), llm, disponible,
+                                           description)
+        except BoucleIndisponible as exc:
+            print(f"ERREUR : {exc}", file=sys.stderr)
+            return 2
+        if args.boucle == "auto" and boucle_reelle is None:
+            print(f"Aucun LLM disponible ({description}) : boucle simulée.")
         if args.donnees == "demo":
             _sources_demo(app)
         planificateur = type(app.state.planificateur).__name__

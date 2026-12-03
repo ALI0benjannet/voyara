@@ -101,7 +101,7 @@ def main() -> int:
     print(f"\n3. Les 4 scénarios de l'agent, boucle A1 réelle, données « {args.donnees} »")
     env = os.environ | {"LLM_PROVIDER": provider, "PYTHONIOENCODING": "utf-8"}
     code = subprocess.call([sys.executable, str(RACINE_AI / "scripts" / "scenario_demo.py"),
-                            "--donnees", args.donnees], cwd=RACINE_AI, env=env)
+                            "--boucle", "reelle", "--donnees", args.donnees], cwd=RACINE_AI, env=env)
     print("\nRésultats : docs/ia/resultats/agent_scenarios_eval.md (évaluation) et "
           "agent_scenarios_<date>_a1_<données>.md (transcription).")
     print("Vérifier en tête de transcription : « boucle A1 réelle » (et non « simulée »).")

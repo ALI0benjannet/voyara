@@ -175,14 +175,17 @@ async def test_recommandeur_review_en_panne_degrade_proprement(db):
 
 @pytest.mark.anyio
 async def test_recommandeur_meteo_lue_dans_le_cache(db):
-    debut = date(2026, 12, 2)
+    # Date fictive passée (et `aujourd_hui` injecté en conséquence) : le vrai `meteo_cache` ne contient que des
+    # prévisions autour de la date réelle, donc ces lignes ne heurtent jamais la contrainte (ville, date) même
+    # quand le service ai a déjà mis Djerba en cache aujourd'hui. Aucune donnée réelle n'est lue ni effacée.
+    debut = date(2001, 6, 1)
     for i in range(3):
         db.add(MeteoCache(ville="Djerba", date=debut + timedelta(days=i), temp_min=12, temp_max=22,
                           precipitations=5.0 if i == 0 else 0.0, code_meteo=61 if i == 0 else 1,
                           maj_le=datetime.now(UTC)))
     db.flush()
     reco = Recommandeur(FausseRecherche(), P)
-    r = await reco.recommander(db, famille(date_debut=debut), {}, aujourd_hui=date(2026, 11, 30))
+    r = await reco.recommander(db, famille(date_debut=debut), {}, aujourd_hui=debut - timedelta(days=2))
     assert r["meteo"]["jours_pluie"] == 1 and r["meteo"]["nb_jours"] == 3
     musee = next(a for a in r["activites"] if a["source_id"] == 2)
     assert musee["composantes"]["meteo"]["valeur"] == pytest.approx(0.6 + 0.4 / 3, abs=1e-3)
