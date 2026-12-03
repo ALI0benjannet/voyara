@@ -12,7 +12,10 @@ Sources (toutes en confiance « auto » pour que les offres soient publiées) :
    une promotion sans date de fin, et un élément écarté par le connecteur ;
 3. **Duffel** (api, toutes les 6 h) : la réponse enregistrée du lot 2 ; **en panne (HTTP 503) du jour 3 au
    jour 5** pour montrer le retard ;
-4. **API partenaire fictive** (api, 1 fois par jour) : les pages fictives du lot 2 (beaucoup de rejets).
+4. **API partenaire fictive** (api, 1 fois par jour) : copie des pages fictives du lot 2
+   (`scripts/donnees_demo/api_partenaire/`, avec type, description et localisation des offres valides) ; à chaque
+   collecte, 3 éléments volontairement invalides écartés par le connecteur (sans prix, référence en double, pas
+   un objet JSON), SEJ-005 écarté pour sa promotion supérieure au prix, 3 offres publiées.
 
 Le scraping date ses offres avec l'heure réelle (`scraping.maintenant`) : pendant la démo seulement, elle est
 remplacée par l'heure simulée.
@@ -55,6 +58,7 @@ FIN = DEBUT + timedelta(days=7)
 PANNE = (DEBUT + timedelta(days=2), DEBUT + timedelta(days=5))  # jours 3, 4 et 5
 CATALOG = Path(__file__).resolve().parents[1]
 TESTS = CATALOG / "tests"
+DONNEES_DEMO = Path(__file__).resolve().parent / "donnees_demo"
 TABLES = ("sources_donnees", "collectes", "offres_importees", "stays", "flights", "activities", "car_rentals",
           "transfers", "categories", "aeroports")
 TAUX_TEST = {"date": "2026-12-01", "source": "TEST — taux fictifs, pas la BCT", "taux": {"GBP": 4.0, "EUR": 3.5}}
@@ -152,7 +156,7 @@ def _connecteur_duffel(horloge: Horloge) -> ConnecteurApi:
 
 
 def _connecteur_partenaire(horloge: Horloge) -> ConnecteurApi:
-    dossier = TESTS / "donnees" / "api_partenaire"
+    dossier = DONNEES_DEMO / "api_partenaire"  # copie des pages du lot 2, avec les champs exigés pour un séjour
     pages = {p: json.loads((dossier / f"{f}.json").read_text(encoding="utf-8"))
              for p, f in (("1", "page_1"), ("2", "page_2"), ("3", "page_3_vide"))}
     partenaire = ConnecteurApiPartenaire(
@@ -177,8 +181,12 @@ def _sources(db: Session) -> list[tuple[SourceDonneesModele, int, int]]:
                              "cle_env": "PARTENAIRE_TEST_CLE", "type_offre": "sejour", "chemin_liste": "data.offres",
                              "pagination": {"type": "page", "parametre": "page", "max_pages": 5},
                              "correspondance": {"ref_externe": "id", "titre": "nom", "prix_dt": "tarif.montant",
-                                                "ville": "lieu.ville"},
-                             "details": {"capacite": "capacite"}}}, 1440, 180),
+                                                "ville": "lieu.ville", "source_url": "lien",
+                                                "prix_promo_dt": "promo.prix", "promo_debut": "promo.debut",
+                                                "promo_fin": "promo.fin", "valide_jusqu_au": "fin_validite"},
+                             "details": {"type": "type", "description": "description",
+                                         "localisation": "localisation", "capacite": "capacite",
+                                         "etoiles": "classement"}}}, 1440, 180),
     ]
     sortie = []
     for valeurs, frequence, decalage in definitions:
@@ -305,7 +313,11 @@ def _markdown(r: dict[str, Any], avant: dict[str, int], apres: dict[str, int]) -
                "| Contrôle | Actif | Offres refusées | Exemple |", "|---|---|---|---|"]
     lignes += [f"| {c['controle']} | {'oui' if c['actif'] else 'non (réglable)'} | {c['offres_refusees']} | "
                f"{c['exemple']} |" for c in r["controles"]]
-    lignes += ["", "## Motifs de rejet", "", "| Source | Origine | Famille | Offres |", "|---|---|---|---|"]
+    lignes += ["", "## Motifs de rejet", "",
+               ("Les rejets du connecteur sont additionnés sur toutes les collectes de la semaine ; ceux du pipeline "
+                "sont l'état actuel de chaque offre (une ligne par offre dans `offres_importees`, mise à jour à "
+                "chaque collecte)."), "",
+               "| Source | Origine | Famille | Offres |", "|---|---|---|---|"]
     lignes += [f"| {m['source']} | {m['origine']} | {m['famille']} | {m['offres']} |" for m in r["motifs"]]
     lignes += ["", "## Vérification : aucune donnée gardée", "", "| Table | Avant | Après |", "|---|---|---|"]
     lignes += [f"| {t} | {avant[t]} | {apres[t]} |" for t in TABLES]

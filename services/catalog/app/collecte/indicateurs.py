@@ -55,8 +55,10 @@ def _heures(delta: timedelta) -> float:
 def famille_motif(motif: str) -> str:
     """Motif sans ses valeurs : « prix de 9999 DT hors des bornes pour un(e) séjour (20–3000 DT par nuit) » →
     « prix de N DT hors des bornes pour un(e) séjour » ; « champs manquants pour un(e) sejour : type » →
-    « champs manquants pour un(e) sejour »."""
-    texte = motif.split(" : ", 1)[0]
+    « champs manquants pour un(e) sejour » ; « objet : prix promo (120.0 DT) supérieur ou égal au prix normal
+    (100.0 DT) » → « prix promo supérieur ou égal au prix normal »."""
+    tete, _, reste = motif.partition(" : ")
+    texte = reste if tete == "objet" and reste else tete  # « objet : … » : erreur du contrat sur toute l'offre
     texte = re.sub(r"\([^)]*\d[^)]*\)", "", texte)  # valeurs entre parenthèses, pas « un(e) »
     texte = re.sub(r"\d+(?:[.,]\d+)?", "N", texte)
     return re.sub(r"\s+", " ", texte).strip()

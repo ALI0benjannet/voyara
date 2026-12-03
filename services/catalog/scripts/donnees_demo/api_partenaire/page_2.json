@@ -1,0 +1,50 @@
+{
+  "_origine": "COPIE pour la démo du lot 6 (scripts/demo_qualite.py) de tests/donnees/api_partenaire/page_2.json, qui n'est pas modifié. Ajouts : type, description, localisation (et capacité de SEJ-005) des offres valides, champs exigés par le pipeline pour un séjour. Éléments invalides inchangés. CONSTRUIT pour les tests — API partenaire fictive. Page 2 : 1 séjour valide, 1 référence en double (SEJ-001), 1 élément qui n'est pas un objet, 1 promo supérieure au prix.",
+  "data": {
+    "offres": [
+      {
+        "id": "SEJ-004",
+        "nom": "Hôtel Les Palmiers",
+        "tarif": {
+          "montant": 240.0
+        },
+        "lieu": {
+          "ville": "Tozeur"
+        },
+        "capacite": 3,
+        "classement": 4,
+        "type": "hotel",
+        "description": "Hôtel au bord de la palmeraie (offre fictive de démo).",
+        "localisation": "Tozeur, zone touristique"
+      },
+      {
+        "id": "SEJ-001",
+        "nom": "Dar Yasmine (doublon)",
+        "tarif": {
+          "montant": 175
+        },
+        "lieu": {
+          "ville": "Djerba"
+        }
+      },
+      "élément cassé",
+      {
+        "id": "SEJ-005",
+        "nom": "Promo incohérente",
+        "tarif": {
+          "montant": 100
+        },
+        "promo": {
+          "prix": 120
+        },
+        "lieu": {
+          "ville": "Tunis"
+        },
+        "type": "hotel",
+        "description": "Offre fictive dont la promotion dépasse le prix (démo).",
+        "localisation": "Tunis, centre",
+        "capacite": 2
+      }
+    ]
+  }
+}

@@ -35,11 +35,12 @@ Quatre commits, un par étape, chacun livrable avec ses tests.
 | `services/catalog/scripts/controles_qualite.py` | créé | Boutheina | `--rejouer` : effet de chaque contrôle sur les offres déjà collectées, en lecture seule. |
 | `services/catalog/scripts/indicateurs_collecte.py` | créé | Boutheina | CSV des indicateurs : `--base` (lecture seule) ou `--demo`. |
 | `services/catalog/scripts/demo_qualite.py` | créé | Boutheina | Semaine simulée dans une transaction annulée, comptes vérifiés. |
+| `services/catalog/scripts/donnees_demo/api_partenaire/*.json` | créé | Boutheina | Copie des pages fictives du lot 2 réservée à la démo, avec type, description et localisation des offres valides (pages des tests inchangées). |
 | `notebooks/06_qualite_collecte.ipynb` | créé | Boutheina | Analyse exécutée (sorties visibles), lit seulement les CSV. |
 | `docs/ia/resultats/collecte_*.csv`, `collecte_indicateurs.md` | créés | Boutheina | 8 fichiers de résultats de la démo. |
 | `services/catalog/tests/test_collecte_qualite.py` | créé | Boutheina | 27 tests. |
 | `services/catalog/tests/test_collecte_rejets_connecteur.py` | créé | Boutheina | 4 tests. |
-| `services/catalog/tests/test_collecte_indicateurs.py` | créé | Boutheina | 20 tests (dont la démo). |
+| `services/catalog/tests/test_collecte_indicateurs.py` | créé | Boutheina | 21 tests (dont la démo). |
 | `services/catalog/tests/test_collecte_lot2_pipeline.py` | modifié | Boutheina | `lues` et `rejetees` comptent désormais les rejets du connecteur. |
 | `services/catalog/app/collecte/pipeline.py` | modifié (+3 lignes) | Ons | `traiter()` : import, contexte chargé une fois, `controler(...) or controler_qualite(...)`. |
 | `services/catalog/app/collecte/planificateur.py` | modifié (+10 lignes) | Ons | `executer_source` : `collecter_detaille()` si disponible, rejets du connecteur comptés et journalisés. |
@@ -87,7 +88,9 @@ Non modifiés : `doublon_existant`, `routes.py`, `modeles.py`, `migration.py`, `
     n'a jamais réussi). Une source inactive n'est jamais en retard.
   - Offres expirées comptées dans le catalogue, par source : `collectes.expirees` compte toutes les sources à la
     fois (`expirer()` est global).
-  - Motifs regroupés par famille : valeurs chiffrées retirées (« prix de N DT hors des bornes pour un(e) séjour »).
+  - Motifs regroupés par famille : valeurs chiffrées retirées (« prix de N DT hors des bornes pour un(e) séjour ») ;
+    pour une erreur du contrat sur toute l'offre (« objet : prix promo … »), la famille est le message, pas
+    « objet » (défaut trouvé le 03/12 en corrigeant la démo, §9).
   - Doublons entre canaux : même empreinte, offres non rejetées, chez des sources de canaux différents.
 - **Route et script.** La route admin sert la page « Sources & collectes » du lot 5 (le gateway relaie déjà
   `/api/v1/collecte`). Le script écrit les CSV : `--base` en `SET TRANSACTION READ ONLY`, `--demo` dans une
@@ -121,7 +124,7 @@ corrigée (seules les parenthèses qui contiennent un chiffre sont retirées). P
 ```
 303 passed, 26 warnings in 7.71s
 ```
-Étape 4, suites complètes :
+Étape 4, suites complètes (avant la correction de la démo, §9) :
 ```
 cd services\catalog; ..\..\.venv\Scripts\python -m pytest -q
 304 passed, 26 warnings in 12.91s
@@ -155,14 +158,14 @@ fenêtre : 48 collectes vues pour 49 jouées).
 | Traveltodo (page enregistrée) | scraping | 7 (0) | 14 | 0,0 % | 0,0 % | 2 | 2 | non |
 | Agence partenaire (CONSTRUIT) | partenaire | 7 (0) | 56 | 37,5 % | 25,0 % | 3 | 2 | non |
 | Duffel (réponse enregistrée) | api | 27 (12) | 45 | 66,7 % | 0,0 % | 1 | 0 | non |
-| API partenaire fictive | api | 7 (0) | 49 | 100,0 % | 0,0 % | 0 | 0 | non |
+| API partenaire fictive (après correction, §9) | api | 7 (0) | 49 | 57,1 % | 0,0 % | 3 | 0 | non |
 
 - **Retard** : Duffel en retard sur 11 relevés, du 03/12 12:00 au 06/12 00:00. Dernière réussite le 02/12 à 18:00,
   seuil 12 h, rattrapage au premier passage réussi du 06/12.
 - **Effet des contrôles** (offres distinctes reçues) : prix 1, remise 1, promo sans fin 2 (désactivé ; dont
   l'offre en promotion de Traveltodo), autres 0.
-- **Rejets du connecteur désormais comptés** : Duffel 16 + 16 (devise JPY, correspondance), API fictive 3 × 7,
-  agence 7.
+- **Rejets du connecteur désormais comptés** : Duffel 16 + 16 (devise JPY, correspondance), API fictive 4 × 7
+  (sans prix, référence en double, pas un objet JSON, promotion supérieure au prix), agence 7.
 
 ## 6. Limites, dette technique, risques
 
@@ -217,3 +220,56 @@ Reporté le 03/12/2026, à faire après la validation :
 
 Étape suivante recommandée : calibrage sur les données d'Ons, puis activation des deux contrôles désactivés ; la
 priorité entre canaux ensuite, avec l'accord d'Ons sur `doublon_existant`.
+
+## 9. Correction de la démo (03/12/2026)
+
+**Constat** : dans la première démo, l'API partenaire fictive était à **100 % de rejet**, et pas seulement à cause
+de données voulues. Sur les 7 éléments lus à chaque collecte :
+- 3 étaient volontairement invalides (sans prix, référence en double, pas un objet JSON) ;
+- les 4 autres étaient rejetés par le pipeline pour « champs manquants pour un(e) sejour : type, description,
+  localisation ». La configuration de la démo, reprise du test du lot 2, ne décrivait pas ces champs, et les pages
+  fictives ne les contenaient pas.
+
+La promotion n'était pas lue non plus, donc SEJ-005 (promotion supérieure au prix) n'était pas reconnu.
+
+**Correction (configuration de la démo seulement ; connecteur et pipeline inchangés)** :
+- le connecteur API partenaire n'accepte pas de valeur fixe dans `details` (seulement des chemins). J'ai donc créé
+  une copie des pages réservée à la démo, `scripts/donnees_demo/api_partenaire/`, avec type, description et
+  localisation des offres valides (et la capacité de SEJ-005). Les pages de `tests/donnees/api_partenaire/` ne
+  changent pas, et les éléments invalides sont gardés tels quels ;
+- la configuration de la démo lit maintenant `type`, `description`, `localisation`, `capacite`, `classement`, la
+  promotion (`promo.prix`, `promo.debut`, `promo.fin`), `fin_validite` et `lien` ;
+- `collecte_indicateurs.md` et le notebook expliquent en une phrase la différence de comptage : les rejets du
+  connecteur sont additionnés sur les collectes, ceux du pipeline sont l'état actuel de chaque offre.
+
+**Défaut trouvé au passage** (code des indicateurs du lot 6) : le rejet de SEJ-005 tombait dans la famille
+« objet ». Le motif du contrat commence par `objet : prix promo …`, et je coupais au premier « : ». Corrigé dans
+`famille_motif`, avec un cas de test.
+
+**Résultat, à chaque collecte** : 7 éléments lus, 4 écartés par le connecteur (les 3 voulus et SEJ-005 pour
+« prix promo supérieur ou égal au prix normal »), 3 offres publiées (SEJ-001, SEJ-002, SEJ-004 ; créées le
+01/12, mises à jour ensuite).
+
+| Source | Lues | Rejetées | Taux de rejet | Publiées au 08/12 |
+|---|---|---|---|---|
+| API partenaire fictive, avant | 49 | 49 | 100,0 % | 0 |
+| API partenaire fictive, après | 49 | 28 | 57,1 % | 3 |
+
+Démo relancée (sortie réelle, lignes de journal retirées) :
+```
+cd services\catalog; ..\..\.venv\Scripts\python scripts\indicateurs_collecte.py --demo
+Démo : 49 collectes simulées du 01/12 au 08/12, 9 offres publiées au 08/12, taux de rejet 0.482
+Comptes des tables identiques avant et après : sources_donnees 0, collectes 0, offres_importees 0, stays 27, flights 632, activities 95, car_rentals 35, transfers 32, categories 5, aeroports 14
+CSV et collecte_indicateurs.md écrits dans C:\Users\LENOVO\Voyara\docs\ia\resultats
+```
+Notebook réexécuté : 8 cellules de code sur 8, aucune erreur, graphiques relus. Tests :
+```
+cd services\catalog; ..\..\.venv\Scripts\python -m pytest -q
+305 passed, 26 warnings in 22.46s
+```
+304 + 1 (famille « objet »). Le test de la démo vérifie maintenant 49 lues, 28 rejetées, 3 publiées et les
+4 familles de motifs de cette source. Ruff : 0 alerte.
+
+Les autres sources ne changent pas (Traveltodo 0 %, agence 37,5 %, Duffel 66,7 %, retard de Duffel du 03/12 12:00
+au 06/12 00:00, 2 offres communes partenaire/scraping). Le taux de rejet global passe de 0,61 à 0,482, et le
+nombre d'offres publiées au 08/12 de 6 à 9.

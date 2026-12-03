@@ -120,6 +120,8 @@ def test_source_sans_collecte_taux_absents(db):
     ("champs manquants pour un(e) sejour : type, description", "champs manquants pour un(e) sejour"),
     ("remise de 92 % au-delà du maximum (80 %)", "remise de N % au-delà du maximum"),
     ("ville inconnue : Atlantide", "ville inconnue"),
+    ("objet : prix promo (120.0 DT) supérieur ou égal au prix normal (100.0 DT)",
+     "prix promo supérieur ou égal au prix normal"),
 ])
 def test_famille_de_motif(motif, famille):
     assert famille_motif(motif) == famille
@@ -249,4 +251,12 @@ def test_demo_transaction_annulee_et_csv(test_engine, tmp_path, aucun_reseau):
     controles = {c["controle"]: c for c in r["controles"]}
     assert (controles["prix"]["offres_refusees"], controles["remise"]["offres_refusees"]) == (1, 1)
     assert controles["promo_sans_fin"]["actif"] is False and controles["promo_sans_fin"]["offres_refusees"] == 2
-    assert sources["DÉMO API partenaire fictive"]["taux_rejet"] == 1.0
+    # API partenaire fictive : par collecte, 7 éléments lus, 3 invalides voulus + SEJ-005 (promo > prix) écartés
+    # par le connecteur, 3 offres publiées
+    api = sources["DÉMO API partenaire fictive"]
+    assert (api["lues"], api["rejetees"], api["offres_publiees"]) == (49, 28, 3)
+    familles = {m["famille"]: m["offres"] for m in r["motifs"] if m["source"] == api["nom"]}
+    assert familles == {"champ « prix_dt » absent (chemin tarif.montant)": 7,
+                        "ref_externe SEJ-N en double dans la réponse": 7,
+                        "élément qui n'est pas un objet JSON": 7,
+                        "prix promo supérieur ou égal au prix normal": 7}  # aucun rejet du pipeline
