@@ -47,6 +47,12 @@ class Etape(BaseModel):
     cout_estime_dt: float = Field(..., ge=0)
     distance_depuis_precedent_km: float | None = Field(None, ge=0)
     raisons: list[str] = Field(default_factory=list)
+    # Étape 9 (frise et carte du site) : posés après la planification par `lieux_etapes.nommer_etapes`,
+    # à partir des candidats et des offres de transport. None : inconnu (jamais inventé). Les versions
+    # enregistrées avant l'étape 9 n'ont pas ces champs et restent lisibles.
+    nom: str | None = Field(None, max_length=300)
+    latitude: float | None = Field(None, ge=-90, le=90)
+    longitude: float | None = Field(None, ge=-180, le=180)
 
 
 class Creneau(BaseModel):

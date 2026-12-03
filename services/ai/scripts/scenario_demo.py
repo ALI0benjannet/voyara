@@ -94,7 +94,7 @@ def _preparer(donnees: str) -> None:
     settings.AGENT_LIMITE_MESSAGES = "1000/minute"
 
 
-def _sources_demo(app) -> None:
+def _sources_demo(app, garder_llm: bool = False) -> None:
     from agent_donnees import planificateur
     from itineraire_donnees import (
         SEJOURS_DJERBA,
@@ -105,7 +105,10 @@ def _sources_demo(app) -> None:
     app.state.planificateur = planificateur()
     app.state.source_candidats = SourceParDemande()
     app.state.source_hebergement = SourceHebergementSimulee(SEJOURS_DJERBA[:3])
-    app.state.llm = None  # NLU par règles : démo déterministe
+    if not garder_llm:
+        # Boucle simulée : NLU par règles, démo déterministe. Avec la boucle A1 réelle, on garde le LLM
+        # (sinon la boucle n'a plus de modèle : bogue relevé par Ali le 03/12/2026).
+        app.state.llm = None
 
 
 def _md_transcription(resultats, boucle: str, donnees: str, planificateur: str, debut: datetime) -> str:
@@ -140,7 +143,9 @@ def _md_transcription(resultats, boucle: str, donnees: str, planificateur: str, 
                 lignes += [f"**Erreur** : `{erreur['code']}` — {erreur['message']}", ""]
             lignes += [(f"Contrôles : fin {'oui' if c['fin'] else 'non'} · itérations {c['iterations']} · "
                        f"réservation : {'aucune' if c['aucune_reservation'] else '**oui**'} · valeurs inventées : "
-                       f"{', '.join(c['valeurs_inventees']) or 'aucune'}"), ""]
+                       f"{', '.join(c['valeurs_inventees']) or 'aucune'}"
+                       + (f" · **manque** : {', '.join(c['attendus_manquants'])}"
+                          if c.get("attendus_manquants") else "")), ""]
     return "\n".join(lignes)
 
 
@@ -211,7 +216,7 @@ def main() -> int:
         if args.boucle == "auto" and boucle_reelle is None:
             print(f"Aucun LLM disponible ({description}) : boucle simulée.")
         if args.donnees == "demo":
-            _sources_demo(app)
+            _sources_demo(app, garder_llm=boucle_reelle is not None)
         planificateur = type(app.state.planificateur).__name__
         print(f"Boucle : {type(boucle_reelle).__name__ + ' (A1)' if boucle_reelle else 'BoucleScenario (SIMULÉE)'}"
               f" · données : {args.donnees} · planificateur : {planificateur}")

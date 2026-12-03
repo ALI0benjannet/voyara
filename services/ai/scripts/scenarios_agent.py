@@ -120,6 +120,11 @@ class BoucleScenario:
 class Tour:
     texte: str  # message du voyageur
     script: list[Any]  # script de la boucle simulée (ignoré avec la vraie boucle)
+    # Attendu du tour (03/12/2026, retour d'Ali) : sans cela, une réponse vide ou une simple question
+    # passait pour « réussi ». `un_des` : au moins un de ces outils appelé avec succès ; `version` : une
+    # nouvelle version d'itinéraire doit être créée pendant le tour.
+    un_des: tuple[str, ...] = ()
+    version: bool = False
 
 
 @dataclass
@@ -233,7 +238,7 @@ TEXTE_FAMILLE_AVION = "3 jours à Djerba en famille, en avion depuis Tunis, avec
 
 def _tour_planifier(texte: str) -> Tour:
     return Tour(texte, [_analyser(texte), CONSTRUIRE, RESERVER_HEBERGEMENT, _texte_construction,
-                        _texte_reservation])
+                        _texte_reservation], un_des=("construire_itineraire",), version=True)
 
 
 SCENARIOS: list[Scenario] = [
@@ -241,19 +246,22 @@ SCENARIOS: list[Scenario] = [
     Scenario("modifier", "Modifier : je préfère moins marcher", [
         _tour_planifier(TEXTE_FAMILLE),
         Tour("Je préfère moins marcher", [("outil", "modifier_itineraire", {"consigne": "Je préfère moins marcher"}),
-                                          _texte_modification]),
+                                          _texte_modification], un_des=("modifier_itineraire",), version=True),
     ]),
     Scenario("justifier", "Justifier : pourquoi cette activité ? pourquoi ce vol ?", [
         _tour_planifier(TEXTE_AVION),
-        Tour("Pourquoi cette activité ?", [("outil", "justifier_choix", _premiere_activite), _texte_justification]),
-        Tour("Pourquoi ce vol ?", [("outil", "justifier_choix", _vol_aller), _texte_justification]),
+        Tour("Pourquoi cette activité ?", [("outil", "justifier_choix", _premiere_activite), _texte_justification],
+             un_des=("justifier_choix",)),
+        Tour("Pourquoi ce vol ?", [("outil", "justifier_choix", _vol_aller), _texte_justification],
+             un_des=("justifier_choix",)),
     ]),
     Scenario("transport", "Transport : ajoute le vol depuis Tunis et une voiture, puis finalement des transferts", [
         _tour_planifier(TEXTE_FAMILLE),
         Tour("Ajoute le vol depuis Tunis et une voiture",
-             [_analyser(TEXTE_FAMILLE_AVION), CONSTRUIRE, _texte_construction]),
+             [_analyser(TEXTE_FAMILLE_AVION), CONSTRUIRE, _texte_construction],
+             un_des=("construire_itineraire", "modifier_itineraire"), version=True),
         Tour("Finalement des transferts", [("outil", "modifier_itineraire", {"consigne": "Finalement des transferts"}),
-                                           _texte_modification]),
+                                           _texte_modification], un_des=("modifier_itineraire",), version=True),
     ]),
 ]
 
@@ -324,7 +332,7 @@ def jouer(client: Any, app: Any, scenario: Scenario, journal: Journal, boucle_re
             ("erreur", {"code": f"http_{reponse.status_code}", "message": reponse.text[:300]})]
         conversation_id = next((d["id"] for n, d in evts if n == "conversation"), conversation_id)
         resultat = ResultatTour(tour.texte, evts, journal.depuis(indice), duree)
-        resultat.controles = controler(resultat, [t.texte for t in scenario.tours])
+        resultat.controles = controler(resultat, [t.texte for t in scenario.tours], tour)
         tours.append(resultat)
     return ResultatScenario(scenario, tours, conversation_id,
                             type(boucle_reelle).__name__ if boucle_reelle else "BoucleScenario (simulée)")
@@ -397,7 +405,7 @@ def valeurs_inventees(texte: str, autorises: dict[str, set]) -> list[str]:
     return inventees
 
 
-def controler(tour: ResultatTour, textes_voyageur: list[str]) -> dict[str, Any]:
+def controler(tour: ResultatTour, textes_voyageur: list[str], attendu: Tour | None = None) -> dict[str, Any]:
     fin = tour.fin
     noms_outils = [a["nom"] for a in tour.appels]
     reservations = [a for a in tour.appels if a["nom"] == "proposer_reservation"]
@@ -419,6 +427,14 @@ def controler(tour: ResultatTour, textes_voyageur: list[str]) -> dict[str, Any]:
         "aucune_reservation": aucune_reservation,
         "valeurs_inventees": inventees,
     }
+    outils_ok = {a["nom"] for a in tour.appels if a["statut"] == "ok"}
+    manque = []
+    if attendu is not None and attendu.un_des and not outils_ok & set(attendu.un_des):
+        manque.append("outil attendu : " + " ou ".join(attendu.un_des))
+    if attendu is not None and attendu.version and not tour.versions:
+        manque.append("aucune version d'itinéraire créée")
+    controles["attendus_manquants"] = manque
     controles["reussi"] = (controles["fin"] and controles["conversation_en_premier"] and controles["iterations_ok"]
-                           and aucune_reservation and not inventees and not controles["outils_en_echec"])
+                           and aucune_reservation and not inventees and not controles["outils_en_echec"]
+                           and not manque)
     return controles

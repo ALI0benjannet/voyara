@@ -204,6 +204,19 @@ def test_moins_marcher_cree_v2_et_v1_reste_intacte(db):
     assert r.notes[0] == "niveau de marche maximal : 3/3 → 2/3"
 
 
+def test_version_modifiee_garde_noms_et_positions_pour_la_frise(db):
+    """Étape 9 : la frise et la carte lisent la dernière version ; une modification nomme ses étapes."""
+    demande = demande_famille()
+    conv, _ = conversation_avec_v1(db, demande, transport=False)
+    modifier(db, conv, "Je préfère moins marcher", demande)
+    v2 = m.version(db, conv.id, 2)
+    etapes_v2 = [e for j in v2.itineraire.jours for c in j.creneaux for e in c.etapes if e.type == "activite"]
+    assert etapes_v2
+    for e in etapes_v2:
+        candidat = v2.contexte.candidat(e.source_id)
+        assert (e.nom, e.latitude, e.longitude) == (candidat["titre"], candidat["latitude"], candidat["longitude"])
+
+
 def test_moins_marcher_deux_fois_puis_minimum_atteint(db):
     demande = demande_famille()
     conv, _ = conversation_avec_v1(db, demande, transport=False)
