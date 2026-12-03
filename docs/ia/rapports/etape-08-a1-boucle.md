@@ -23,6 +23,8 @@ inventée, langue du voyageur, question si besoin, jamais de réservation ni de 
 | `services/ai/app/config.py` | modifié | 5 réglages `AGENT_*` de la boucle (itérations, jetons, outils par réponse, troncature, longueur de réponse) |
 | `services/ai/app/main.py` | modifié | `app.state.boucle = BoucleLLM()` |
 | `services/ai/tests/test_agent_boucle.py` | créé | 10 tests avec un LLM simulé, dont un de bout en bout par l'endpoint SSE |
+| `services/ai/scripts/essai_agent_reel.py` | créé (03/12) | Test avec un vrai LLM en une commande : diagnostic (clé, Ollama), appel réel avec outil, puis les 4 scénarios (`scenario_demo.py`) |
+| `services/ai/tests/test_essai_agent_reel.py` | créé (03/12) | 11 tests du script, sans LLM ni réseau (la clé n'est jamais affichée) |
 | `docs/plan.md`, `docs/ia/journal.md`, `docs/ia/README.md` | modifiés | Sous-tâche cochée, journal, index |
 
 ## 3. Choix techniques
@@ -80,7 +82,9 @@ il jouera les 4 scénarios avec cette boucle dès qu'un LLM sera disponible (voi
 ## 6. Limites, dette technique, risques
 
 - **Pas encore testée avec un vrai LLM** : le comportement réel (choix des outils, respect des règles) de
-  `qwen2.5:3b` ou de Claude reste à mesurer avec les 4 scénarios.
+  `qwen2.5:3b` ou de Claude reste à mesurer avec les 4 scénarios. Le test est prêt depuis le 03/12/2026
+  (`scripts/essai_agent_reel.py`) ; sur le poste d'Ons, le diagnostic s'arrête aujourd'hui avec le code 3 :
+  clé Claude absente, Ollama injoignable (non installé, par choix : poste de 8 Go).
 - Ollama `qwen2.5:3b` peut être lent (> 25 s par appel à l'étape 4) : un tour à plusieurs outils peut
   approcher `AGENT_DELAI_TOUR_S` (170 s). Le préchauffage de l'étape 4 aide ; Claude est bien plus rapide.
 - Rejeu des outils en texte : un peu plus de jetons qu'un format natif, et le LLM pourrait imiter le format
@@ -92,10 +96,11 @@ il jouera les 4 scénarios avec cette boucle dès qu'un LLM sera disponible (voi
 ## 7. À vérifier par moi
 
 1. `cd services\ai; ..\..\.venv\Scripts\python -m pytest -q tests/test_agent_boucle.py` → 10 passed.
-2. Avec un LLM : `docker compose --profile ollama up -d ollama`, puis
-   `docker compose exec ollama ollama pull qwen2.5:3b` (≈ 1,9 Go), puis
-   `cd services\ai; ..\..\.venv\Scripts\python scripts\scenario_demo.py` : la transcription doit indiquer
-   « boucle A1 réelle » et les 4 scénarios doivent passer.
+2. Avec un vrai LLM (Docker et `postgres-ai` démarrés) : ajouter soi-même `ANTHROPIC_API_KEY=...` dans
+   `services/ai/.env`, ou faire pointer `OLLAMA_URL` vers un Ollama d'une autre machine, puis
+   `cd services\ai; ..\..\.venv\Scripts\python scripts\essai_agent_reel.py --verifier-seulement`
+   (diagnostic + un appel réel avec outil), puis sans `--verifier-seulement` pour les 4 scénarios :
+   `docs/ia/resultats/agent_scenarios_eval.md` doit indiquer « boucle A1 réelle » et 4 scénarios réussis.
 3. Sur le site : poser une question à l'agent ; le flux doit afficher les appels d'outils puis la réponse.
 
 ## 8. Étape suivante recommandée
