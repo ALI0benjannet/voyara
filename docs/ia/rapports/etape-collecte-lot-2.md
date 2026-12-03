@@ -365,8 +365,8 @@ donnée supprimée.
   `offres_importees.donnees`) permet de le savoir, mais `flights` n'a pas de colonne pour le montrer sur le site.
 - **Rejets des connecteurs non comptés** dans `collectes.rejetees` : `executer_source` appelle `collecter()`
   et non `collecter_detaille()`. Les rejets n'apparaissent que dans les journaux. **Reporté au lot 6.**
-- **`preuve_autorisation` à compléter** : la date d'acceptation des conditions Duffel est encore « JJ/MM/2026 »
-  dans le fichier de la source.
+- Date d'acceptation des conditions Duffel à compléter dans `preuve_autorisation` (encore « JJ/MM/2026 » ;
+  sans effet tant que la source reste inactive).
 - Les taux de change de la source sont fictifs (« TEST ») : à remplacer par les taux BCT datés avant tout
   essai réel.
 
