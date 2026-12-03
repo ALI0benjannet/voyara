@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Literal
 
 from voyara_common.config import CommonSettings
 from voyara_common.database import build_postgres_url
@@ -68,6 +69,12 @@ class Settings(CommonSettings):
     # n'utilise pas. Sans effet si NLU_PRIORITE_REGLES=false. Retenu le 02/12/2026 sur la validation
     # (règle fixée avant la mesure) : F1 macro 0,851 contre 0,837, p50 10,2 s contre 14,3 s.
     NLU_SCHEMA_MINIMAL: bool = True
+    # Exemples few-shot (sous-tâche few-shot, 02/12/2026) : `fixes` = les 5 exemples de
+    # `prompt.IDS_EXEMPLES` ; `dynamiques` = les NLU_EXEMPLES_K demandes du dev les plus proches (e5 de
+    # la recherche, repli sur les exemples fixes tant qu'il n'est pas prêt). Défaut inchangé : `fixes`
+    # (la décision et la commande d'activation sont dans docs/ia/rapports/etape-04-llm-fewshot.md).
+    NLU_EXEMPLES: Literal["fixes", "dynamiques"] = "fixes"
+    NLU_EXEMPLES_K: int = 3
     # Préchauffage d'Ollama au démarrage du service : un appel hybride neutre, en arrière-plan, qui
     # charge le modèle et construit le cache de prompt de la route. Jamais vers Claude (payant).
     NLU_PRECHAUFFAGE: bool = True

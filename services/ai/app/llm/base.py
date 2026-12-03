@@ -52,6 +52,9 @@ class ReponseLLM:
     raison_arret: str | None = None
     # Renseigné par la fabrique quand la réponse vient d'une bascule (ex. "claude")
     bascule_depuis: str | None = None
+    # Durées internes du fournisseur, en ms (Ollama : chargement, évaluation du prompt, génération) ;
+    # servent à mesurer l'effet du cache de prompt (sous-tâche few-shot). None si inconnues.
+    durees: dict[str, float] | None = None
     # Contenu brut du fournisseur (blocs Claude, dont `thinking`) : l'agent de l'étape 8
     # doit le renvoyer tel quel dans l'historique, sans le modifier.
     blocs_bruts: list[Any] = field(default_factory=list)
