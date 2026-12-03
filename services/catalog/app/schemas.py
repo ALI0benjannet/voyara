@@ -1,6 +1,8 @@
 from datetime import date, time
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, computed_field
+
+from app import promotions
 
 
 class ORMModel(BaseModel):
@@ -31,6 +33,21 @@ class ActivityRead(ORMModel):
     category_id: int
     category: CategoryRead | None = None
     statut: str = "publiee"
+    # Promotion datée (collecte, lot 3) : active seulement entre ses deux dates, prix normal ensuite.
+    prix_promo: float | None = None
+    promo_debut: date | None = None
+    promo_fin: date | None = None
+
+    @computed_field
+    @property
+    def promo_active(self) -> bool:
+        return promotions.promo_active(self)
+
+    @computed_field
+    @property
+    def prix_actuel(self) -> float:
+        """Prix du jour, promotion en cours comprise."""
+        return promotions.prix_actuel(self, self.prix)
 
 
 class AvailabilityRead(ORMModel):

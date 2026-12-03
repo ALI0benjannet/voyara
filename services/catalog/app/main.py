@@ -12,6 +12,7 @@ from app.collecte.connecteurs import ConnecteurApi
 from app.collecte.migration import appliquer as appliquer_migration_collecte
 from app.collecte.planificateur import boucle_planifiee, enregistrer_connecteur
 from app.collecte.routes import collecte_router
+from app.collecte.routes_partenaires import partenaires_router
 from app.collecte.scraping import ConnecteurScraping
 from app.config import settings
 from app.database import Base, SessionLocal, engine
@@ -88,5 +89,6 @@ app.include_router(provider_router, prefix=settings.API_V1_PREFIX)
 app.include_router(moderation_router, prefix=settings.API_V1_PREFIX)
 app.include_router(etiquetage_router, prefix=settings.API_V1_PREFIX)
 app.include_router(collecte_router, prefix=settings.API_V1_PREFIX)
+app.include_router(partenaires_router, prefix=settings.API_V1_PREFIX)  # flux des partenaires (lot 3)
 app.include_router(internal_router)
 app.include_router(internal_offres_router)

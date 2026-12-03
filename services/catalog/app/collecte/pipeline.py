@@ -241,6 +241,11 @@ def publier(db: Session, ligne: OffreImportee, offre: OffreNormalisee | None = N
     except ValueError as exc:
         ligne.etat, ligne.motif_rejet = "rejetee", str(exc)
         return False
+    if offre.type_offre == "activite":
+        # Flux des partenaires (lot 3) : l'activité d'un prestataire lui est rattachée (« Mes activités »).
+        source = db.get(SourceDonneesModele, offre.source_id)
+        if source is not None and source.prestataire_id is not None:
+            colonnes["prestataire_id"] = source.prestataire_id
     colonnes |= {"source_id": offre.source_id, "ref_externe": offre.ref_externe, "source_url": offre.source_url,
                  "collecte_le": offre.collecte_le, "valide_jusqu_au": offre.valide_jusqu_au,
                  "prix_promo": offre.prix_promo_dt, "promo_debut": offre.promo_debut, "promo_fin": offre.promo_fin}

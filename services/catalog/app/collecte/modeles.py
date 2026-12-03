@@ -86,3 +86,24 @@ class OffreImportee(Base):
     motif_rejet: Mapped[str | None] = mapped_column(Text, nullable=True)
     offre_id: Mapped[int | None] = mapped_column(Integer, nullable=True)  # id dans stays, flights…
     maj_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class CleApiPrestataire(Base):
+    """Clé d'API d'un prestataire (collecte, lot 3) : lui permet de pousser ses offres automatiquement
+    (`POST /prestataire/api/offres`, en-tête `X-Api-Key`), par le même chemin que l'import de fichier.
+
+    Seule l'empreinte SHA-256 est stockée : la clé en clair n'est montrée qu'une fois, à sa création. Une
+    clé aléatoire de 256 bits n'a pas besoin d'un hachage lent (bcrypt) : elle ne se devine pas par
+    dictionnaire. La révocation garde la ligne (date de révocation) pour l'historique."""
+
+    __tablename__ = "cles_api_prestataire"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    prestataire_id: Mapped[int] = mapped_column(Integer, index=True)
+    nom: Mapped[str] = mapped_column(String(100))
+    # Début de la clé, affiché pour la reconnaître (« vya_AbCd1234… »).
+    prefixe: Mapped[str] = mapped_column(String(16))
+    empreinte: Mapped[str] = mapped_column(String(64), unique=True)
+    cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    derniere_utilisation: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    revoquee_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
