@@ -88,7 +88,9 @@ def test_scenarios_lances_avec_le_fournisseur_choisi(config, monkeypatch):
     monkeypatch.setattr(essai, "essayer", essayer)
     monkeypatch.setattr(sys, "argv", ["essai_agent_reel.py", "--provider", "ollama", "--donnees", "reelles"])
     monkeypatch.setattr(script.subprocess, "call",
-                        lambda cmd, cwd, env: lancements.append((cmd[-3:], env["LLM_PROVIDER"])) or 0)
+                        lambda cmd, cwd, env: lancements.append((cmd[1:], env["LLM_PROVIDER"])) or 0)
     assert script.main() == 0
-    assert lancements[0][0][0].endswith("scenario_demo.py") and lancements[0][0][1:] == ["--donnees", "reelles"]
+    assert lancements[0][0][0].endswith("scenario_demo.py")
+    # --boucle reelle : sans LLM au moment des scénarios, arrêt (code 2) au lieu d'une bascule muette sur la simulée
+    assert lancements[0][0][1:] == ["--boucle", "reelle", "--donnees", "reelles"]
     assert lancements[0][1] == "ollama"
