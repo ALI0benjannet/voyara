@@ -34,7 +34,7 @@
       "placeholder": "E.g. 4 days in Djerba as a couple, beach time, pottery in Guellala and an 850 TND budget…",
       "status": "AI model active",
       "generate": "Plan my trip",
-      "note": "The AI already understands your request; the full day-by-day plan is coming soon.",
+      "note": "A few quick questions (4 at most), then your day-by-day itinerary.",
       "loading": "Analysing your request…",
       "errors": {
         "rateLimited": "Too many requests in a short time. Please wait a minute and try again.",
@@ -101,6 +101,118 @@
         "beach": "Beaches & Relaxation",
         "sahara": "Sahara Adventure",
         "food": "Local Cuisine"
+      },
+      "dialogue": {
+        "progress": "Question {{n}} of {{max}}",
+        "rephrased": "I didn't quite get that, let me rephrase:",
+        "thinking": "Noting your answer…",
+        "validate": "Confirm",
+        "send": "Send",
+        "freePlaceholder": "Type your answer…",
+        "adults": "Adults",
+        "children": "Children",
+        "upTo": "Up to {{montant}} TND",
+        "questions": {
+          "destination": {
+            "0": "Where would you like to go in Tunisia?",
+            "1": "Which destination appeals to you?"
+          },
+          "ville_depart": {
+            "0": "Which city would your flight leave from?",
+            "1": "Where would your flight take off from?"
+          },
+          "date_debut": {
+            "0": "When would you like to leave?",
+            "1": "What day does your trip start?"
+          },
+          "duree": {
+            "0": "How many days will your trip last?",
+            "1": "How many days are you going for?"
+          },
+          "voyageurs": {
+            "0": "How many people are travelling?",
+            "1": "Who is coming with you?"
+          },
+          "activites": {
+            "0": "What would you like to do? Pick one or more.",
+            "1": "Tell me what you'd enjoy doing there."
+          },
+          "budget": {
+            "0": "What total budget do you have in mind?",
+            "1": "How much would you like to spend in total, at most?"
+          },
+          "deplacement": {
+            "0": "Quick quiz: how do you prefer to get around?",
+            "1": "How would you like to get around: on foot, by car, by taxi…?"
+          },
+          "cuisine": {
+            "0": "Any food cravings? (couscous, grilled fish, vegetarian…)",
+            "1": "Which cuisines would you like to try?"
+          }
+        },
+        "choices": {
+          "deplacement": {
+            "a_pied": "On foot",
+            "voiture": "Rental car",
+            "taxi": "Taxi or transfers",
+            "peu_marcher": "As little walking as possible"
+          },
+          "cuisine": {
+            "tunisienne": "Tunisian food",
+            "poisson": "Fish and seafood",
+            "vegetarienne": "Vegetarian",
+            "street_food": "Street food",
+            "gastronomique": "Fine dining",
+            "aucune": "No preference"
+          }
+        },
+        "place": {
+          "label": "Destination (optional)",
+          "placeholder": "A city, a beach, a village… e.g. Midoun",
+          "clear": "Clear",
+          "none": "No place found in Tunisia.",
+          "near": "near {{ville}} · {{km}} km",
+          "offline": "Detailed search unavailable: only covered cities are listed.",
+          "locate": "My location",
+          "locateDenied": "Location unavailable: pick the city from the list."
+        },
+        "recap": {
+          "title": "Your trip at a glance",
+          "default": "default",
+          "indifferent": "No preference",
+          "build": "Build my itinerary",
+          "restart": "Start over",
+          "fields": {
+            "destination": "Destination",
+            "ville_depart": "Leaving from",
+            "date_debut": "Date",
+            "duree": "Length",
+            "voyageurs": "Travellers",
+            "activites": "Interests",
+            "budget": "Budget",
+            "deplacement": "Getting around",
+            "cuisine": "Food"
+          }
+        },
+        "itinerary": {
+          "title": "Your itinerary",
+          "loading": "Building your itinerary…",
+          "error": "The itinerary could not be built. Please try again shortly.",
+          "hotel": "Stay: {{titre}}",
+          "day": "Day {{n}}",
+          "see": "View",
+          "total": "Estimated budget: {{total}} TND",
+          "relaxed": "Adjusted to fit your budget.",
+          "types": {
+            "activite": "Activity",
+            "repas": "Meal",
+            "detente": "Relaxing",
+            "trajet": "Travel",
+            "vol": "Flight",
+            "transfert": "Transfer",
+            "location_voiture": "Rental car"
+          }
+        }
       }
     },
     "values": {

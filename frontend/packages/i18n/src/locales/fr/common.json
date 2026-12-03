@@ -34,7 +34,7 @@
       "placeholder": "Ex : 4 jours à Djerba en couple, détente plage, poterie à Guellala et budget 850 DT…",
       "status": "Modèle IA actif",
       "generate": "Générer mon voyage",
-      "note": "L'IA comprend déjà votre demande ; le planning complet jour par jour arrive bientôt.",
+      "note": "Quelques questions rapides (4 au plus), puis votre itinéraire jour par jour.",
       "loading": "Analyse de votre demande…",
       "errors": {
         "rateLimited": "Trop de demandes en peu de temps. Patientez une minute puis réessayez.",
@@ -101,6 +101,118 @@
         "beach": "Plages & Détente",
         "sahara": "Aventure Sahara",
         "food": "Gastronomie locale"
+      },
+      "dialogue": {
+        "progress": "Question {{n}} sur {{max}}",
+        "rephrased": "Je n'ai pas bien saisi, je reformule :",
+        "thinking": "Je note votre réponse…",
+        "validate": "Valider",
+        "send": "Envoyer",
+        "freePlaceholder": "Écrivez votre réponse…",
+        "adults": "Adultes",
+        "children": "Enfants",
+        "upTo": "Jusqu'à {{montant}} DT",
+        "questions": {
+          "destination": {
+            "0": "Où aimeriez-vous partir en Tunisie ?",
+            "1": "Quelle destination vous fait envie ?"
+          },
+          "ville_depart": {
+            "0": "De quelle ville partirait votre vol ?",
+            "1": "Votre vol décollerait d'où ?"
+          },
+          "date_debut": {
+            "0": "À quelle date souhaitez-vous partir ?",
+            "1": "Quel jour commence votre voyage ?"
+          },
+          "duree": {
+            "0": "Combien de jours dure votre séjour ?",
+            "1": "Vous partez pour combien de jours ?"
+          },
+          "voyageurs": {
+            "0": "Combien de personnes voyagent ?",
+            "1": "Qui part avec vous ?"
+          },
+          "activites": {
+            "0": "Qu'aimeriez-vous faire ? Choisissez une ou plusieurs envies.",
+            "1": "Racontez-moi ce qui vous ferait plaisir sur place."
+          },
+          "budget": {
+            "0": "Quel budget total prévoyez-vous ?",
+            "1": "Jusqu'à combien souhaitez-vous dépenser en tout ?"
+          },
+          "deplacement": {
+            "0": "Petit quiz : comment préférez-vous vous déplacer sur place ?",
+            "1": "Comment aimeriez-vous vous déplacer : à pied, en voiture, en taxi… ?"
+          },
+          "cuisine": {
+            "0": "Une envie côté cuisine ? (couscous, poisson grillé, végétarien…)",
+            "1": "Quelles cuisines aimeriez-vous goûter ?"
+          }
+        },
+        "choices": {
+          "deplacement": {
+            "a_pied": "À pied",
+            "voiture": "Voiture de location",
+            "taxi": "Taxi ou transferts",
+            "peu_marcher": "Le moins de marche possible"
+          },
+          "cuisine": {
+            "tunisienne": "Cuisine tunisienne",
+            "poisson": "Poisson et fruits de mer",
+            "vegetarienne": "Végétarienne",
+            "street_food": "Street food",
+            "gastronomique": "Gastronomique",
+            "aucune": "Pas de préférence"
+          }
+        },
+        "place": {
+          "label": "Destination (facultatif)",
+          "placeholder": "Une ville, une plage, un village… ex. Midoun",
+          "clear": "Effacer",
+          "none": "Aucun lieu trouvé en Tunisie.",
+          "near": "près de {{ville}} · {{km}} km",
+          "offline": "Recherche détaillée indisponible : seules les villes couvertes sont proposées.",
+          "locate": "Ma position",
+          "locateDenied": "Position indisponible : choisissez la ville dans la liste."
+        },
+        "recap": {
+          "title": "Récapitulatif de votre voyage",
+          "default": "par défaut",
+          "indifferent": "Indifférent",
+          "build": "Construire mon itinéraire",
+          "restart": "Recommencer",
+          "fields": {
+            "destination": "Destination",
+            "ville_depart": "Départ de",
+            "date_debut": "Date",
+            "duree": "Durée",
+            "voyageurs": "Voyageurs",
+            "activites": "Envies",
+            "budget": "Budget",
+            "deplacement": "Déplacements",
+            "cuisine": "Cuisine"
+          }
+        },
+        "itinerary": {
+          "title": "Votre itinéraire",
+          "loading": "Construction de l'itinéraire…",
+          "error": "L'itinéraire n'a pas pu être construit. Réessayez dans un instant.",
+          "hotel": "Hébergement : {{titre}}",
+          "day": "Jour {{n}}",
+          "see": "Voir",
+          "total": "Budget estimé : {{total}} DT",
+          "relaxed": "Ajusté pour tenir votre budget.",
+          "types": {
+            "activite": "Activité",
+            "repas": "Repas",
+            "detente": "Détente",
+            "trajet": "Trajet",
+            "vol": "Vol",
+            "transfert": "Transfert",
+            "location_voiture": "Voiture de location"
+          }
+        }
       }
     },
     "values": {

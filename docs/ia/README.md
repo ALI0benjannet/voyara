@@ -202,3 +202,4 @@ de PFE (étape 13).
 | 8 · Lot A1 (partie 2) : boucle agentique | [etape-08-a1-boucle.md](rapports/etape-08-a1-boucle.md) |
 | Collecte · Lot 1 : socle de collecte des offres | [etape-collecte-lot-1-socle.md](rapports/etape-collecte-lot-1-socle.md) |
 | Collecte · Lot 4 : scraping autorisé | [etape-collecte-lot-4-scraping.md](rapports/etape-collecte-lot-4-scraping.md) |
+| 9 · Choix de la destination (API de lieux) et dialogue guidé question → réponse | [etape-09-dialogue-guide.md](rapports/etape-09-dialogue-guide.md) |

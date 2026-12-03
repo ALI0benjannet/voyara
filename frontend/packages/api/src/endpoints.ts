@@ -56,6 +56,11 @@ export const endpoints = {
   /** Moteur IA (service ai, ADR-007) : préfixe /api/ai, hors /api/v1. */
   ai: {
     comprendre: "/api/ai/comprendre",
+    /** Étape 9 : dialogue guidé (une question à la fois, au plus 4), puis itinéraire. */
+    planifierTour: "/api/ai/planifier/tour",
+    itineraire: "/api/ai/itineraire",
+    /** Étape 9 : suggestions de destination (29 villes + Photon/OpenStreetMap) et ville la plus proche. */
+    lieux: { suggestions: "/api/ai/lieux/suggestions", proche: "/api/ai/lieux/proche" },
     /** Module 3 (étape 6) : recommandation explicable et reformulation facultative des raisons. */
     recommander: "/api/ai/recommander",
     reformuler: "/api/ai/recommander/reformuler",

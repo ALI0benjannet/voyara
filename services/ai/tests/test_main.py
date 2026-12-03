@@ -35,6 +35,8 @@ def test_routes_exposees():
     modules45 = {"/api/ai/itineraire"}
     # Module 6 (étape 8, lot A3) : conversation avec l'agent en SSE et relecture.
     module6 = {"/api/ai/agent/messages", "/api/ai/agent/conversations/{conversation_id}"}
+    # Étape 9 : suggestions de destination (lieux) et dialogue guidé question → réponse.
+    etape9 = {"/api/ai/lieux/suggestions", "/api/ai/lieux/proche", "/api/ai/planifier/tour"}
     assert chemins == ({"/health", "/api/ai/health", "/api/ai/comprendre"} | module2 | module3 | modules45 | module6
-                       | dl | llm)
+                       | etape9 | dl | llm)
     assert not any("/internal" in c for c in chemins)
