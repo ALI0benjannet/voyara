@@ -631,7 +631,10 @@
       "carRentals": "تأجير السيارات",
       "transfers": "التنقلات",
       "moderation": "الإشراف",
-      "tagsIa": "وسوم الذكاء الاصطناعي"
+      "tagsIa": "وسوم الذكاء الاصطناعي",
+      "sources": "المصادر",
+      "collectes": "عمليات الجمع",
+      "fileAttente": "قائمة الانتظار"
     },
     "common": {
       "loading": "جارٍ التحميل…",
@@ -1030,6 +1033,160 @@
         "apres_midi": "بعد الظهر",
         "soir": "مساءً",
         "indifferent": "أي وقت"
+      }
+    },
+    "collecte": {
+      "canal": {
+        "partenaire": "شريك",
+        "api": "واجهة API",
+        "scraping": "استخراج مرخَّص"
+      },
+      "statut": {
+        "en_cours": "جارية",
+        "ok": "ناجحة",
+        "erreur": "فاشلة"
+      },
+      "etat": {
+        "en_attente": "قيد الانتظار",
+        "publiee": "منشورة",
+        "rejetee": "مرفوضة",
+        "doublon": "مكرّرة"
+      },
+      "confiance": {
+        "auto": "نشر مباشر",
+        "manuelle": "مراجعة المشرف"
+      },
+      "type": {
+        "sejour": "إقامة",
+        "vol": "رحلة جوية",
+        "voiture": "سيارة",
+        "transfert": "نقل",
+        "activite": "نشاط"
+      },
+      "units": {
+        "jours_zero": "يوم",
+        "jours_one": "يوم",
+        "jours_two": "يوم",
+        "jours_few": "أيام",
+        "jours_many": "يومًا",
+        "jours_other": "يوم",
+        "heures_zero": "ساعة",
+        "heures_one": "ساعة",
+        "heures_two": "ساعة",
+        "heures_few": "ساعات",
+        "heures_many": "ساعة",
+        "heures_other": "ساعة",
+        "minutes_zero": "دقيقة",
+        "minutes_one": "دقيقة",
+        "minutes_two": "دقيقة",
+        "minutes_few": "دقائق",
+        "minutes_many": "دقيقة",
+        "minutes_other": "دقيقة",
+        "jours": "يوم",
+        "heures": "ساعة",
+        "minutes": "دقيقة"
+      },
+      "frequence": {
+        "every_zero": "{{count}} {{unit}}",
+        "every_one": "{{count}} {{unit}}",
+        "every_two": "{{count}} {{unit}}",
+        "every_few": "{{count}} {{unit}}",
+        "every_many": "{{count}} {{unit}}",
+        "every_other": "{{count}} {{unit}}",
+        "every": "{{count}} {{unit}}"
+      },
+      "compteurs": {
+        "lues": "مقروءة",
+        "creees": "جديدة",
+        "mises_a_jour": "محدَّثة",
+        "en_attente": "في الانتظار",
+        "expirees": "منتهية",
+        "rejetees": "مرفوضة",
+        "doublons": "مكرّرة"
+      },
+      "sources": {
+        "title": "مصادر البيانات",
+        "subtitle": "مصادر العروض: الشركاء وواجهات البرمجة الرسمية والمواقع التي تسمح بالجمع. المصدر «بمراجعة المشرف» يرسل عروضه إلى قائمة الانتظار. لا يُفعَّل مصدر الاستخراج إلا بموافقة كتابية مؤرخة: الشروط المقروءة أو طلب «في الانتظار» لا يكفيان.",
+        "add": "إضافة مصدر",
+        "empty": "لا توجد مصادر بعد.",
+        "cols": {
+          "name": "الاسم",
+          "channel": "القناة",
+          "frequency": "التواتر",
+          "trust": "النشر",
+          "proof": "إثبات الترخيص",
+          "lastRun": "آخر تشغيل",
+          "active": "مفعَّل"
+        },
+        "provider": "مقدّم الخدمة رقم {{id}}",
+        "next": "التالي:",
+        "proofRequired": "التفعيل يتطلب موافقة كتابية مؤرخة",
+        "on": "نعم",
+        "off": "لا",
+        "history": "السجلّ",
+        "url": "رابط المصدر",
+        "providerId": "رقم مقدّم الخدمة",
+        "scrapingNote": "دون موافقة كتابية مؤرخة، يُنشأ مصدر الاستخراج معطَّلًا.",
+        "activeNow": "تفعيل فورًا",
+        "create": "حفظ المصدر",
+        "created": "تم حفظ المصدر.",
+        "pushed": "يرسلها مقدمو الخدمات",
+        "agreedOn": "موافقة بتاريخ {{date}}",
+        "editProof": "إثبات الترخيص",
+        "proofRef": "مرجع الموافقة الكتابية (بريد إلكتروني مؤرشف…)",
+        "proofDate": "تاريخ الموافقة",
+        "configuration": "إعدادات الموصل (JSON، دون أي سر)",
+        "configurationHint": "لا يُكتب أي مفتاح هنا: فقط اسم متغير البيئة الخاص به («cle_env»).",
+        "configurationInvalid": "JSON غير صالح: يُنتظر كائن { … }.",
+        "activeWithoutAgreement_zero": "{{count}} مصادر استخراج مفعّلة دون موافقة مؤرخة: {{noms}}.",
+        "activeWithoutAgreement_one": "مصدر استخراج واحد مفعّل دون موافقة مؤرخة: {{noms}}. عطّله أو أدخل تاريخ الموافقة.",
+        "activeWithoutAgreement_two": "مصدرا استخراج مفعّلان دون موافقة مؤرخة: {{noms}}. عطّلهما أو أدخل تاريخ الموافقة.",
+        "activeWithoutAgreement_few": "{{count}} مصادر استخراج مفعّلة دون موافقة مؤرخة: {{noms}}. عطّلها أو أدخل تاريخ الموافقة.",
+        "activeWithoutAgreement_many": "{{count}} مصدر استخراج مفعّل دون موافقة مؤرخة: {{noms}}. عطّلها أو أدخل تاريخ الموافقة.",
+        "activeWithoutAgreement_other": "{{count}} مصدر استخراج مفعّل دون موافقة مؤرخة: {{noms}}. عطّلها أو أدخل تاريخ الموافقة."
+      },
+      "collectes": {
+        "title": "عمليات الجمع",
+        "subtitle": "شغِّل عملية جمع واطّلع على نتيجتها دون سطر أوامر. في بيئة التطوير يكون الجمع الآلي معطَّلًا: هذا الزر يعوّضه.",
+        "sourceToRun": "المصدر المراد جمعه",
+        "chooseSource": "اختر مصدرًا مفعَّلًا…",
+        "running": "الجمع جارٍ…",
+        "runNow": "تشغيل الآن",
+        "noActive": "لا يوجد مصدر مفعَّل. فعِّل مصدرًا في",
+        "history": "السجلّ",
+        "filter": "تصفية حسب المصدر",
+        "allSources": "كل المصادر",
+        "duration": "المدة: {{seconds}} ث",
+        "toQueue": "← عرض قائمة الانتظار",
+        "empty": "لا توجد عمليات جمع بعد.",
+        "date": "التاريخ",
+        "source": "المصدر",
+        "durationCol": "المدة",
+        "status": "الحالة",
+        "errors": "الأخطاء",
+        "seconds": "{{seconds}} ث"
+      },
+      "queue": {
+        "title": "قائمة الانتظار",
+        "subtitle": "عروض جُمعت من مصدر «مراجعة المشرف». القبول ينشر العرض على الموقع؛ والرفض يتطلّب سببًا.",
+        "empty": "لا شيء هنا حاليًا.",
+        "promo": "تخفيض {{price}} د.ت من {{start}} إلى {{end}}",
+        "source": "المصدر:",
+        "collectedOn": "جُمع في",
+        "originalPage": "الصفحة الأصلية",
+        "reason": "السبب:",
+        "approve": "قبول",
+        "reject": "رفض",
+        "reasonPlaceholder": "سبب الرفض (مثلًا: سعر غير منطقي)",
+        "confirmReject": "تأكيد الرفض",
+        "approved": "تم نشر العرض على الموقع.",
+        "rejected": "تم رفض العرض."
+      },
+      "autorisation": {
+        "non_requise": "غير مطلوب",
+        "accord": "موافقة مؤرخة",
+        "en_attente": "موافقة في الانتظار",
+        "absente": "لا يوجد إثبات"
       }
     }
   },

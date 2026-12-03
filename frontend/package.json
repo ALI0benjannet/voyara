@@ -13,7 +13,7 @@
     "dev:admin": "npm run dev -w @voyara/admin",
     "build": "npm run build -w @voyara/client && npm run build -w @voyara/admin",
     "typecheck": "npm run typecheck -w @voyara/client && npm run typecheck -w @voyara/admin",
-    "test": "npm run test -w @voyara/client",
+    "test": "npm run test -w @voyara/client && npm run test -w @voyara/admin",
     "format": "prettier --write \"apps/**/src/**/*.{ts,tsx,css}\" \"packages/**/src/**/*.{ts,tsx,css}\""
   },
   "dependencies": {

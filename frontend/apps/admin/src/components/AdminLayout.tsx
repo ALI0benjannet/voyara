@@ -7,6 +7,9 @@ import {
   Plane,
   Car,
   CarTaxiFront,
+  Database,
+  History,
+  Inbox,
   ShieldCheck,
   Sparkles,
   Tags,
@@ -34,6 +37,10 @@ const NAV = [
   { to: "/flights", key: "admin.nav.flights", icon: Plane },
   { to: "/car-rentals", key: "admin.nav.carRentals", icon: Car },
   { to: "/transfers", key: "admin.nav.transfers", icon: CarTaxiFront },
+  // Collecte des offres (lot 5) : sources, journal des collectes, file d'attente.
+  { to: "/sources", key: "admin.nav.sources", icon: Database },
+  { to: "/collectes", key: "admin.nav.collectes", icon: History },
+  { to: "/file-attente", key: "admin.nav.fileAttente", icon: Inbox },
   { to: "/bookings", key: "admin.nav.bookings", icon: CalendarCheck },
   { to: "/payments", key: "admin.nav.payments", icon: CreditCard },
   { to: "/users", key: "admin.nav.users", icon: Users },
@@ -103,7 +110,9 @@ export function AdminLayout() {
         </div>
       </aside>
 
-      <main className="flex-1 p-4 sm:p-6 lg:p-8">
+      {/* min-w-0 : sans lui, un tableau large élargit toute la page au lieu de défiler
+          dans son cadre (visible en arabe, où les colonnes sont plus larges). */}
+      <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
         <Outlet />
       </main>
     </div>
