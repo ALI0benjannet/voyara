@@ -211,6 +211,44 @@
             "vol": "Flight",
             "transfert": "Transfer",
             "location_voiture": "Rental car"
+          },
+          "perNight": "{{prix}} DT / night",
+          "timeline": "Day-by-day plan",
+          "moments": {
+            "matin": "Morning",
+            "midi": "Noon",
+            "apres_midi": "Afternoon",
+            "soir": "Evening"
+          },
+          "duration": {
+            "minutes": "{{m}} min",
+            "hours": "{{h}} h",
+            "hoursMinutes": "{{h}} h {{m}}"
+          },
+          "meals": {
+            "lunch": "Lunch",
+            "dinner": "Dinner"
+          },
+          "map": {
+            "title": "Itinerary map",
+            "hint": "Pick a step to see it on the map, or a marker to find its step.",
+            "marker": "Day {{jour}}, marker {{n}}: {{nom}}",
+            "place": "step",
+            "stay": "Accommodation: {{nom}}",
+            "onMap": "Marker {{n}} on the map"
+          },
+          "budget": {
+            "title": "Budget by item",
+            "transportApart": "Transport is shown separately: your budget does not include it.",
+            "postes": {
+              "vols": "Flights",
+              "transferts": "Transfers",
+              "location_voiture": "Car rental",
+              "hebergement": "Accommodation",
+              "restaurants": "Restaurants",
+              "activites": "Activities",
+              "deplacements": "Local travel"
+            }
           }
         }
       }

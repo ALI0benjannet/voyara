@@ -97,22 +97,70 @@ export function useTourDialogue() {
 
 // ---------------------------------------------------------------- itinéraire (fin du dialogue)
 
+export type TypeEtape =
+  "activite" | "repas" | "detente" | "trajet" | "vol" | "transfert" | "location_voiture";
+export type Moment = "matin" | "midi" | "apres_midi" | "soir";
+
+/** Postes du budget, dans l'ordre de présentation (services/ai/app/itineraire/modeles.py). */
+export const POSTES_BUDGET = [
+  "vols",
+  "transferts",
+  "location_voiture",
+  "hebergement",
+  "restaurants",
+  "activites",
+  "deplacements",
+] as const;
+export type PosteBudget = (typeof POSTES_BUDGET)[number];
+
 export interface EtapeItineraire {
-  type: "activite" | "repas" | "detente" | "trajet" | "vol" | "transfert" | "location_voiture";
+  type: TypeEtape;
   source: string;
   source_id: number | null;
   heure_debut: string;
   duree_min: number;
   cout_estime_dt: number;
+  distance_depuis_precedent_km?: number | null;
+  raisons?: string[];
+  /** Étape 9 : nom et position posés par le serveur à partir des faits connus (absents = inconnus). */
+  nom?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+}
+
+export interface JourItineraire {
+  date: string;
+  creneaux: { moment: Moment; etapes: EtapeItineraire[] }[];
+}
+
+export interface HebergementRetenu {
+  source_id?: number | null;
+  titre: string | null;
+  prix_nuit: number | null;
+  lien: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+}
+
+export interface OffreTransportRetenue {
+  cle: string;
+  type: "vol" | "voiture" | "transfert";
+  id: number | null;
+  nom: string | null;
+  numero_vol: string | null;
+  depart_le: string | null;
+  arrivee_le: string | null;
+  prix_total: number | null;
 }
 
 export interface ReponseItineraire {
   itineraire: {
-    jours: { date: string; creneaux: { moment: string; etapes: EtapeItineraire[] }[] }[];
-    budget: { total: number } & Record<string, number>;
+    jours: JourItineraire[];
+    budget: { total: number; transport_inclus?: boolean } & Partial<Record<PosteBudget, number>>;
     avertissements: string[];
   };
-  hebergement: { titre: string | null; prix_nuit: number | null; lien: string | null } | null;
+  hebergement: HebergementRetenu | null;
+  offres_transport?: OffreTransportRetenue[];
   assoupli: boolean;
 }
 

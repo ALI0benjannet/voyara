@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Check, Loader2, MapPinned, Minus, Plus, RotateCcw, Send, Sparkles } from "lucide-react";
+import { Check, Loader2, Minus, Plus, RotateCcw, Send, Sparkles } from "lucide-react";
 
 import { cleErreurComprendre } from "@/features/ai/comprendre";
 import {
@@ -10,10 +10,11 @@ import {
   type LigneRecapitulatif,
   type Question,
   type ReponseClient,
-  type ReponseItineraire,
   type ReponseTour,
 } from "@/features/ai/planifier";
 import { useHydratedTranslation } from "@/features/i18n/use-hydrated-language";
+
+import { FriseItineraire } from "../planifier/FriseItineraire";
 
 import { DestinationPicker } from "./DestinationPicker";
 
@@ -364,74 +365,6 @@ function valeurRecap(t: T, l: LigneRecapitulatif): string {
   }
 }
 
-function Itineraire({ data }: { data: ReponseItineraire }) {
-  const { t } = useHydratedTranslation();
-  const it = data.itineraire;
-  return (
-    <section
-      aria-label={t(`${P}.itinerary.title`)}
-      className="entree-douce border-border mt-3 rounded-xl border p-3"
-    >
-      <h3 className="text-foreground flex items-center gap-2 text-sm font-semibold">
-        <MapPinned aria-hidden className="text-primary size-4" /> {t(`${P}.itinerary.title`)}
-      </h3>
-      {data.hebergement?.titre && (
-        <p className="text-muted-foreground mt-1 text-xs">
-          {t(`${P}.itinerary.hotel`, { titre: data.hebergement.titre })}
-        </p>
-      )}
-      <ol className="mt-2 space-y-2">
-        {it.jours.map((jour, i) => (
-          <li key={jour.date} className="bg-background/60 rounded-lg p-2">
-            <p className="text-xs font-semibold">
-              {t(`${P}.itinerary.day`, { n: i + 1 })} · {new Date(jour.date).toLocaleDateString()}
-            </p>
-            <ul className="mt-1 space-y-0.5">
-              {jour.creneaux
-                .flatMap((c) => c.etapes)
-                .map((e, j) => (
-                  <li
-                    key={j}
-                    className="text-muted-foreground flex items-center justify-between gap-2 text-xs"
-                  >
-                    <span>
-                      <span className="text-foreground tabular-nums">
-                        {e.heure_debut.slice(0, 5)}
-                      </span>{" "}
-                      · {t(`${P}.itinerary.types.${e.type}`)}
-                      {e.type === "activite" && e.source_id && e.source.startsWith("catalog") && (
-                        <a
-                          href={`/activities/${e.source_id}`}
-                          className="text-primary ms-1 underline-offset-2 hover:underline"
-                        >
-                          {t(`${P}.itinerary.see`)}
-                        </a>
-                      )}
-                    </span>
-                    {e.cout_estime_dt > 0 && (
-                      <span className="tabular-nums">{Math.round(e.cout_estime_dt)} DT</span>
-                    )}
-                  </li>
-                ))}
-            </ul>
-          </li>
-        ))}
-      </ol>
-      <p className="mt-2 text-sm font-semibold">
-        {t(`${P}.itinerary.total`, { total: Math.round(it.budget.total) })}
-      </p>
-      {data.assoupli && (
-        <p className="text-muted-foreground text-xs">{t(`${P}.itinerary.relaxed`)}</p>
-      )}
-      {it.avertissements.map((a) => (
-        <p key={a} className="text-muted-foreground text-xs">
-          ⚠ {a}
-        </p>
-      ))}
-    </section>
-  );
-}
-
 /** Conversation guidée : une question, une réponse, au plus 4 questions, puis récapitulatif et itinéraire.
  *  L'alternance est garantie des deux côtés : la saisie est bloquée pendant chaque tour, et le serveur
  *  refuse (409) toute réponse qui ne correspond pas à la question posée. */
@@ -561,7 +494,7 @@ export function GuidedConversation({
               {t(`${P}.itinerary.error`)}
             </p>
           )}
-          {itineraire.isSuccess && <Itineraire data={itineraire.data} />}
+          {itineraire.isSuccess && <FriseItineraire data={itineraire.data} />}
         </section>
       )}
     </div>

@@ -211,6 +211,44 @@
             "vol": "Vol",
             "transfert": "Transfert",
             "location_voiture": "Voiture de location"
+          },
+          "perNight": "{{prix}} DT / nuit",
+          "timeline": "Programme jour par jour",
+          "moments": {
+            "matin": "Matin",
+            "midi": "Midi",
+            "apres_midi": "Après-midi",
+            "soir": "Soir"
+          },
+          "duration": {
+            "minutes": "{{m}} min",
+            "hours": "{{h}} h",
+            "hoursMinutes": "{{h}} h {{m}}"
+          },
+          "meals": {
+            "lunch": "Déjeuner",
+            "dinner": "Dîner"
+          },
+          "map": {
+            "title": "Carte de l'itinéraire",
+            "hint": "Choisissez une étape pour la voir sur la carte, ou un repère pour retrouver l'étape.",
+            "marker": "Jour {{jour}}, repère {{n}} : {{nom}}",
+            "place": "étape",
+            "stay": "Hébergement : {{nom}}",
+            "onMap": "Repère {{n}} sur la carte"
+          },
+          "budget": {
+            "title": "Budget par poste",
+            "transportApart": "Le transport est affiché à part : votre budget ne l'inclut pas.",
+            "postes": {
+              "vols": "Vols",
+              "transferts": "Transferts",
+              "location_voiture": "Location de voiture",
+              "hebergement": "Hébergement",
+              "restaurants": "Restaurants",
+              "activites": "Activités",
+              "deplacements": "Déplacements sur place"
+            }
           }
         }
       }

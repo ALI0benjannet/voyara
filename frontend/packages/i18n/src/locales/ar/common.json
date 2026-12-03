@@ -226,6 +226,44 @@
             "vol": "رحلة جوية",
             "transfert": "نقل",
             "location_voiture": "سيارة مستأجرة"
+          },
+          "perNight": "{{prix}} د.ت / الليلة",
+          "timeline": "البرنامج يومًا بيوم",
+          "moments": {
+            "matin": "الصباح",
+            "midi": "الظهر",
+            "apres_midi": "بعد الظهر",
+            "soir": "المساء"
+          },
+          "duration": {
+            "minutes": "{{m}} دقيقة",
+            "hours": "{{h}} ساعة",
+            "hoursMinutes": "{{h}} ساعة و{{m}} دقيقة"
+          },
+          "meals": {
+            "lunch": "الغداء",
+            "dinner": "العشاء"
+          },
+          "map": {
+            "title": "خريطة الرحلة",
+            "hint": "اختر مرحلة لرؤيتها على الخريطة، أو علامة للعثور على مرحلتها.",
+            "marker": "اليوم {{jour}}، العلامة {{n}}: {{nom}}",
+            "place": "مرحلة",
+            "stay": "الإقامة: {{nom}}",
+            "onMap": "العلامة {{n}} على الخريطة"
+          },
+          "budget": {
+            "title": "الميزانية حسب البند",
+            "transportApart": "يُعرض النقل على حدة: ميزانيتك لا تشمله.",
+            "postes": {
+              "vols": "الرحلات الجوية",
+              "transferts": "التوصيلات",
+              "location_voiture": "كراء سيارة",
+              "hebergement": "الإقامة",
+              "restaurants": "المطاعم",
+              "activites": "الأنشطة",
+              "deplacements": "التنقلات في المكان"
+            }
           }
         }
       }
