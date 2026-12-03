@@ -1,0 +1,10 @@
+source,canal,origine,famille,offres
+DÉMO Agence partenaire (CONSTRUIT),partenaire,pipeline,prix de N DT hors des bornes pour un(e) séjour,1
+DÉMO Agence partenaire (CONSTRUIT),partenaire,pipeline,remise de N % au-delà du maximum,1
+DÉMO API partenaire fictive,api,connecteur,champ « prix_dt » absent (chemin tarif.montant),7
+DÉMO API partenaire fictive,api,connecteur,prix promo supérieur ou égal au prix normal,7
+DÉMO API partenaire fictive,api,connecteur,ref_externe SEJ-N en double dans la réponse,7
+DÉMO API partenaire fictive,api,connecteur,élément qui n'est pas un objet JSON,7
+DÉMO Agence partenaire (CONSTRUIT),partenaire,connecteur,« prix_dt » absent (chemin tarif),7
+DÉMO Duffel (réponse enregistrée),api,connecteur,devise JPY absente des taux de change,16
+DÉMO Duffel (réponse enregistrée),api,connecteur,vol avec N correspondance(s) alors que max_connexions = N,16

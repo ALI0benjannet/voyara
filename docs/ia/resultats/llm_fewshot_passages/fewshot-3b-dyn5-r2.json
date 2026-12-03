@@ -1,0 +1,1058 @@
+{
+ "nom": "fewshot-3b-dyn5-r2",
+ "jeu": "validation",
+ "modele": "qwen2.5:3b",
+ "exemples": "dynamiques",
+ "k": 5,
+ "repetition": 2,
+ "num_ctx": 3072,
+ "num_predict": 150,
+ "schema": "minimal",
+ "variante": "B + garde-fou",
+ "digest": "357c53fb659c",
+ "version_ollama": "0.40.6",
+ "commit": "c099582",
+ "modifications_non_commitees": true,
+ "date": "2026-12-03 01:03",
+ "pile": "arrêtée (postgres, postgres-ai, ollama seulement)",
+ "note": null,
+ "e5_preparation_s": 20.7,
+ "ram_libre_windows_debut_go": 0.12,
+ "ram_pic_conteneur_mo": 2910,
+ "ollama_ps": {
+  "taille_mo": 2031,
+  "contexte": 3072
+ },
+ "prechauffage": {
+  "methode": "hybride",
+  "duree_ms": 131111,
+  "tokens_prompt_froid": 837
+ },
+ "appels_reels": 29,
+ "troncature": false,
+ "journal_troncature": [],
+ "n": 29,
+ "replis": 27,
+ "replis_erreur": 0,
+ "replis_selecteur": 0,
+ "p50": 36696,
+ "p95": 48874,
+ "latence_max": 59786,
+ "prompt_ms_p50": 23101.2,
+ "tokens_entree_p50": 900,
+ "tokens_entree_max": 1015,
+ "choix_exemples_ms_p50": 332.6,
+ "choix_exemples_ms_max": 722.4,
+ "f1_sans_delai": 0.8327765748385536,
+ "ic_sans_delai": [
+  0.7561915639948417,
+  0.8854177774852942
+ ],
+ "f1_api": 0.8142733888332758,
+ "ic_api": [
+  0.7285349973707705,
+  0.8734183815168534
+ ],
+ "champs_macro": [
+  "destination",
+  "duree_jours",
+  "nb_nuits",
+  "budget_montant",
+  "budget_devise",
+  "budget_base",
+  "nb_voyageurs",
+  "nb_adultes",
+  "nb_enfants",
+  "type_voyage",
+  "preferences",
+  "niveau_marche_max",
+  "langue",
+  "voiture",
+  "transfert",
+  "budget_inclut_transport",
+  "champs_manquants"
+ ],
+ "f1_llm": {
+  "f1_macro": 0.7657146753955264,
+  "champs_macro": [
+   "nb_voyageurs",
+   "nb_adultes",
+   "nb_enfants",
+   "preferences"
+  ],
+  "par_champ": {
+   "nb_voyageurs": {
+    "support": 23,
+    "precision": 0.7777777777777778,
+    "rappel": 0.9130434782608695,
+    "f1": 0.84
+   },
+   "nb_adultes": {
+    "support": 22,
+    "precision": 0.8,
+    "rappel": 0.9090909090909091,
+    "f1": 0.851063829787234
+   },
+   "nb_enfants": {
+    "support": 6,
+    "precision": 0.8333333333333334,
+    "rappel": 0.8333333333333334,
+    "f1": 0.8333333333333334
+   },
+   "preferences": {
+    "support": 15,
+    "precision": 0.6363636363636364,
+    "rappel": 0.4666666666666667,
+    "f1": 0.5384615384615384
+   },
+   "activites_souhaitees": {
+    "support": 3,
+    "precision": 0.2,
+    "rappel": 1.0,
+    "f1": 0.3333333333333333
+   },
+   "mobilite_reduite": {
+    "support": 2,
+    "precision": 1.0,
+    "rappel": 1.0,
+    "f1": 1.0
+   },
+   "hors_sujet": {
+    "support": 2,
+    "precision": 1.0,
+    "rappel": 0.5,
+    "f1": 0.6666666666666666
+   }
+  }
+ },
+ "demandes": [
+  {
+   "id": "V-002",
+   "langue": "fr",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 45798,
+   "choix_exemples_ms": 625.0,
+   "latence_totale_ms": 46423,
+   "tokens_entree": 915,
+   "tokens_sortie": 80,
+   "durees_ollama": {
+    "chargement_ms": 63.4,
+    "prompt_ms": 24791.5,
+    "generation_ms": 20029.8
+   },
+   "exemples": [
+    "G-003",
+    "H-008",
+    "H-113",
+    "H-088",
+    "G-019"
+   ],
+   "similarites": [
+    0.8916,
+    0.892,
+    0.8927,
+    0.8999,
+    0.9032
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  },
+  {
+   "id": "V-003",
+   "langue": "fr",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 29438,
+   "choix_exemples_ms": 634.2,
+   "latence_totale_ms": 30072,
+   "tokens_entree": 838,
+   "tokens_sortie": 61,
+   "durees_ollama": {
+    "chargement_ms": 33.7,
+    "prompt_ms": 18379.7,
+    "generation_ms": 10353.6
+   },
+   "exemples": [
+    "G-137",
+    "G-022",
+    "H-069",
+    "H-071",
+    "G-003"
+   ],
+   "similarites": [
+    0.8728,
+    0.8798,
+    0.8813,
+    0.8883,
+    0.8887
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  },
+  {
+   "id": "V-004",
+   "langue": "fr",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 34322,
+   "choix_exemples_ms": 296.4,
+   "latence_totale_ms": 34618,
+   "tokens_entree": 947,
+   "tokens_sortie": 74,
+   "durees_ollama": {
+    "chargement_ms": 18.4,
+    "prompt_ms": 23236.1,
+    "generation_ms": 10693.0
+   },
+   "exemples": [
+    "H-084",
+    "G-017",
+    "G-019",
+    "G-022",
+    "H-101"
+   ],
+   "similarites": [
+    0.9068,
+    0.9105,
+    0.916,
+    0.9205,
+    0.9206
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  },
+  {
+   "id": "V-005",
+   "langue": "fr",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 36790,
+   "choix_exemples_ms": 332.6,
+   "latence_totale_ms": 37123,
+   "tokens_entree": 879,
+   "tokens_sortie": 61,
+   "durees_ollama": {
+    "chargement_ms": 63.4,
+    "prompt_ms": 24992.7,
+    "generation_ms": 11195.9
+   },
+   "exemples": [
+    "H-087",
+    "G-137",
+    "G-010",
+    "H-114",
+    "H-071"
+   ],
+   "similarites": [
+    0.9057,
+    0.9065,
+    0.9124,
+    0.9136,
+    0.9301
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  },
+  {
+   "id": "V-006",
+   "langue": "fr",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 44363,
+   "choix_exemples_ms": 398.2,
+   "latence_totale_ms": 44761,
+   "tokens_entree": 960,
+   "tokens_sortie": 71,
+   "durees_ollama": {
+    "chargement_ms": 35.3,
+    "prompt_ms": 25479.4,
+    "generation_ms": 18373.1
+   },
+   "exemples": [
+    "H-017",
+    "H-044",
+    "H-101",
+    "G-015",
+    "H-039"
+   ],
+   "similarites": [
+    0.8977,
+    0.8982,
+    0.9043,
+    0.9052,
+    0.9358
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  },
+  {
+   "id": "V-007",
+   "langue": "fr",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 40315,
+   "choix_exemples_ms": 313.0,
+   "latence_totale_ms": 40628,
+   "tokens_entree": 886,
+   "tokens_sortie": 63,
+   "durees_ollama": {
+    "chargement_ms": 39.4,
+    "prompt_ms": 18796.5,
+    "generation_ms": 20801.5
+   },
+   "exemples": [
+    "H-037",
+    "H-039",
+    "G-137",
+    "H-114",
+    "G-023"
+   ],
+   "similarites": [
+    0.9052,
+    0.911,
+    0.9118,
+    0.9218,
+    0.9294
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  },
+  {
+   "id": "V-008",
+   "langue": "fr",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 48460,
+   "choix_exemples_ms": 414.0,
+   "latence_totale_ms": 48874,
+   "tokens_entree": 856,
+   "tokens_sortie": 64,
+   "durees_ollama": {
+    "chargement_ms": 48.7,
+    "prompt_ms": 24229.7,
+    "generation_ms": 23785.6
+   },
+   "exemples": [
+    "G-022",
+    "G-023",
+    "G-009",
+    "G-015",
+    "H-039"
+   ],
+   "similarites": [
+    0.8875,
+    0.8889,
+    0.8959,
+    0.8986,
+    0.9031
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  },
+  {
+   "id": "V-009",
+   "langue": "fr",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 36285,
+   "choix_exemples_ms": 411.4,
+   "latence_totale_ms": 36696,
+   "tokens_entree": 945,
+   "tokens_sortie": 61,
+   "durees_ollama": {
+    "chargement_ms": 34.5,
+    "prompt_ms": 17805.9,
+    "generation_ms": 17679.0
+   },
+   "exemples": [
+    "H-037",
+    "H-101",
+    "H-069",
+    "G-013",
+    "G-019"
+   ],
+   "similarites": [
+    0.8999,
+    0.9048,
+    0.9073,
+    0.9074,
+    0.9112
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  },
+  {
+   "id": "V-010",
+   "langue": "fr",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 47924,
+   "choix_exemples_ms": 386.4,
+   "latence_totale_ms": 48310,
+   "tokens_entree": 900,
+   "tokens_sortie": 61,
+   "durees_ollama": {
+    "chargement_ms": 27.0,
+    "prompt_ms": 23121.6,
+    "generation_ms": 24182.2
+   },
+   "exemples": [
+    "H-064",
+    "H-084",
+    "H-002",
+    "H-040",
+    "G-017"
+   ],
+   "similarites": [
+    0.9009,
+    0.9097,
+    0.9104,
+    0.9107,
+    0.9122
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  },
+  {
+   "id": "V-011",
+   "langue": "fr",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 59380,
+   "choix_exemples_ms": 406.3,
+   "latence_totale_ms": 59786,
+   "tokens_entree": 889,
+   "tokens_sortie": 60,
+   "durees_ollama": {
+    "chargement_ms": 24.3,
+    "prompt_ms": 25948.1,
+    "generation_ms": 32909.4
+   },
+   "exemples": [
+    "G-009",
+    "H-039",
+    "H-044",
+    "G-017",
+    "H-017"
+   ],
+   "similarites": [
+    0.9034,
+    0.9061,
+    0.9077,
+    0.9095,
+    0.9321
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  },
+  {
+   "id": "V-012",
+   "langue": "fr",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 40815,
+   "choix_exemples_ms": 682.2,
+   "latence_totale_ms": 41497,
+   "tokens_entree": 867,
+   "tokens_sortie": 61,
+   "durees_ollama": {
+    "chargement_ms": 56.2,
+    "prompt_ms": 23855.8,
+    "generation_ms": 15776.2
+   },
+   "exemples": [
+    "G-023",
+    "H-039",
+    "H-080",
+    "G-137",
+    "G-001"
+   ],
+   "similarites": [
+    0.9006,
+    0.9009,
+    0.9051,
+    0.9076,
+    0.9185
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  },
+  {
+   "id": "V-013",
+   "langue": "fr",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 32401,
+   "choix_exemples_ms": 529.5,
+   "latence_totale_ms": 32930,
+   "tokens_entree": 892,
+   "tokens_sortie": 73,
+   "durees_ollama": {
+    "chargement_ms": 47.2,
+    "prompt_ms": 21873.7,
+    "generation_ms": 9854.6
+   },
+   "exemples": [
+    "H-061",
+    "H-072",
+    "G-017",
+    "H-087",
+    "G-015"
+   ],
+   "similarites": [
+    0.9088,
+    0.9141,
+    0.9163,
+    0.9166,
+    0.9331
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  },
+  {
+   "id": "V-014",
+   "langue": "darija",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 26577,
+   "choix_exemples_ms": 282.0,
+   "latence_totale_ms": 26859,
+   "tokens_entree": 909,
+   "tokens_sortie": 74,
+   "durees_ollama": {
+    "chargement_ms": 22.0,
+    "prompt_ms": 16912.4,
+    "generation_ms": 9221.4
+   },
+   "exemples": [
+    "H-008",
+    "G-008",
+    "H-095",
+    "G-020",
+    "H-057"
+   ],
+   "similarites": [
+    0.9002,
+    0.9016,
+    0.9016,
+    0.9113,
+    0.9304
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  },
+  {
+   "id": "V-015",
+   "langue": "darija",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 23423,
+   "choix_exemples_ms": 146.0,
+   "latence_totale_ms": 23569,
+   "tokens_entree": 860,
+   "tokens_sortie": 68,
+   "durees_ollama": {
+    "chargement_ms": 19.7,
+    "prompt_ms": 12034.3,
+    "generation_ms": 10697.6
+   },
+   "exemples": [
+    "G-003",
+    "H-008",
+    "G-020",
+    "G-014",
+    "H-088"
+   ],
+   "similarites": [
+    0.9096,
+    0.9157,
+    0.9186,
+    0.9215,
+    0.9346
+   ],
+   "repli_selecteur": false,
+   "repli": false
+  },
+  {
+   "id": "V-016",
+   "langue": "darija",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 35566,
+   "choix_exemples_ms": 286.9,
+   "latence_totale_ms": 35853,
+   "tokens_entree": 924,
+   "tokens_sortie": 64,
+   "durees_ollama": {
+    "chargement_ms": 23.5,
+    "prompt_ms": 23565.8,
+    "generation_ms": 11657.9
+   },
+   "exemples": [
+    "H-113",
+    "H-088",
+    "G-014",
+    "H-095",
+    "H-057"
+   ],
+   "similarites": [
+    0.8898,
+    0.8912,
+    0.8919,
+    0.892,
+    0.9063
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  },
+  {
+   "id": "V-017",
+   "langue": "darija",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 37727,
+   "choix_exemples_ms": 283.7,
+   "latence_totale_ms": 38011,
+   "tokens_entree": 881,
+   "tokens_sortie": 61,
+   "durees_ollama": {
+    "chargement_ms": 27.6,
+    "prompt_ms": 25036.5,
+    "generation_ms": 12291.3
+   },
+   "exemples": [
+    "G-020",
+    "H-088",
+    "H-008",
+    "G-014",
+    "H-057"
+   ],
+   "similarites": [
+    0.9014,
+    0.9082,
+    0.9133,
+    0.9222,
+    0.9256
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  },
+  {
+   "id": "V-018",
+   "langue": "ar",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 43722,
+   "choix_exemples_ms": 400.8,
+   "latence_totale_ms": 44123,
+   "tokens_entree": 975,
+   "tokens_sortie": 67,
+   "durees_ollama": {
+    "chargement_ms": 69.7,
+    "prompt_ms": 26044.9,
+    "generation_ms": 17094.1
+   },
+   "exemples": [
+    "G-004",
+    "H-066",
+    "H-116",
+    "H-111",
+    "G-024"
+   ],
+   "similarites": [
+    0.9012,
+    0.9041,
+    0.9057,
+    0.9105,
+    0.9372
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  },
+  {
+   "id": "V-019",
+   "langue": "ar",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 46902,
+   "choix_exemples_ms": 390.2,
+   "latence_totale_ms": 47292,
+   "tokens_entree": 945,
+   "tokens_sortie": 59,
+   "durees_ollama": {
+    "chargement_ms": 33.7,
+    "prompt_ms": 27059.0,
+    "generation_ms": 19384.7
+   },
+   "exemples": [
+    "H-045",
+    "H-111",
+    "H-090",
+    "H-066",
+    "G-024"
+   ],
+   "similarites": [
+    0.8664,
+    0.8672,
+    0.8767,
+    0.8774,
+    0.8863
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  },
+  {
+   "id": "V-020",
+   "langue": "ar",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 30974,
+   "choix_exemples_ms": 494.6,
+   "latence_totale_ms": 31469,
+   "tokens_entree": 1015,
+   "tokens_sortie": 66,
+   "durees_ollama": {
+    "chargement_ms": 85.5,
+    "prompt_ms": 21595.8,
+    "generation_ms": 8497.7
+   },
+   "exemples": [
+    "G-012",
+    "H-109",
+    "H-126",
+    "H-055",
+    "H-090"
+   ],
+   "similarites": [
+    0.9209,
+    0.9212,
+    0.9272,
+    0.9318,
+    0.9357
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  },
+  {
+   "id": "V-021",
+   "langue": "ar",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 31116,
+   "choix_exemples_ms": 300.7,
+   "latence_totale_ms": 31417,
+   "tokens_entree": 967,
+   "tokens_sortie": 61,
+   "durees_ollama": {
+    "chargement_ms": 36.3,
+    "prompt_ms": 22396.1,
+    "generation_ms": 8166.1
+   },
+   "exemples": [
+    "H-043",
+    "H-055",
+    "H-126",
+    "H-090",
+    "G-012"
+   ],
+   "similarites": [
+    0.8872,
+    0.8903,
+    0.8908,
+    0.8982,
+    0.9209
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  },
+  {
+   "id": "V-022",
+   "langue": "ar",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 33305,
+   "choix_exemples_ms": 297.4,
+   "latence_totale_ms": 33602,
+   "tokens_entree": 933,
+   "tokens_sortie": 61,
+   "durees_ollama": {
+    "chargement_ms": 43.5,
+    "prompt_ms": 23101.2,
+    "generation_ms": 9497.1
+   },
+   "exemples": [
+    "G-024",
+    "H-055",
+    "H-043",
+    "H-081",
+    "H-090"
+   ],
+   "similarites": [
+    0.8946,
+    0.8946,
+    0.8948,
+    0.8952,
+    0.9287
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  },
+  {
+   "id": "V-023",
+   "langue": "en",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 31857,
+   "choix_exemples_ms": 285.9,
+   "latence_totale_ms": 32143,
+   "tokens_entree": 959,
+   "tokens_sortie": 72,
+   "durees_ollama": {
+    "chargement_ms": 29.7,
+    "prompt_ms": 21239.9,
+    "generation_ms": 10260.5
+   },
+   "exemples": [
+    "H-081",
+    "H-114",
+    "H-101",
+    "G-019",
+    "G-005"
+   ],
+   "similarites": [
+    0.8749,
+    0.8778,
+    0.8786,
+    0.8986,
+    0.9103
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  },
+  {
+   "id": "V-024",
+   "langue": "en",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 42383,
+   "choix_exemples_ms": 275.7,
+   "latence_totale_ms": 42659,
+   "tokens_entree": 883,
+   "tokens_sortie": 61,
+   "durees_ollama": {
+    "chargement_ms": 12.0,
+    "prompt_ms": 25325.3,
+    "generation_ms": 16285.7
+   },
+   "exemples": [
+    "H-087",
+    "G-002",
+    "H-078",
+    "H-119",
+    "H-071"
+   ],
+   "similarites": [
+    0.8763,
+    0.8854,
+    0.8922,
+    0.9053,
+    0.9096
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  },
+  {
+   "id": "V-025",
+   "langue": "en",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 27659,
+   "choix_exemples_ms": 454.4,
+   "latence_totale_ms": 28113,
+   "tokens_entree": 868,
+   "tokens_sortie": 58,
+   "durees_ollama": {
+    "chargement_ms": 54.1,
+    "prompt_ms": 16192.4,
+    "generation_ms": 10597.4
+   },
+   "exemples": [
+    "H-017",
+    "H-113",
+    "G-009",
+    "G-020",
+    "G-003"
+   ],
+   "similarites": [
+    0.8111,
+    0.8118,
+    0.8161,
+    0.825,
+    0.8278
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  },
+  {
+   "id": "V-026",
+   "langue": "fr",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 36864,
+   "choix_exemples_ms": 311.2,
+   "latence_totale_ms": 37175,
+   "tokens_entree": 887,
+   "tokens_sortie": 68,
+   "durees_ollama": {
+    "chargement_ms": 25.0,
+    "prompt_ms": 22451.9,
+    "generation_ms": 13925.0
+   },
+   "exemples": [
+    "H-071",
+    "G-010",
+    "H-114",
+    "G-019",
+    "H-039"
+   ],
+   "similarites": [
+    0.892,
+    0.8955,
+    0.8961,
+    0.9022,
+    0.9042
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  },
+  {
+   "id": "V-027",
+   "langue": "fr",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 47901,
+   "choix_exemples_ms": 300.2,
+   "latence_totale_ms": 48201,
+   "tokens_entree": 934,
+   "tokens_sortie": 63,
+   "durees_ollama": {
+    "chargement_ms": 26.9,
+    "prompt_ms": 29895.3,
+    "generation_ms": 17422.5
+   },
+   "exemples": [
+    "H-033",
+    "H-054",
+    "G-017",
+    "H-058",
+    "H-072"
+   ],
+   "similarites": [
+    0.8767,
+    0.8769,
+    0.8816,
+    0.8838,
+    0.8867
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  },
+  {
+   "id": "V-028",
+   "langue": "darija",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 23658,
+   "choix_exemples_ms": 722.4,
+   "latence_totale_ms": 24380,
+   "tokens_entree": 843,
+   "tokens_sortie": 61,
+   "durees_ollama": {
+    "chargement_ms": 19.0,
+    "prompt_ms": 13641.8,
+    "generation_ms": 9125.5
+   },
+   "exemples": [
+    "G-020",
+    "H-037",
+    "G-137",
+    "G-003",
+    "G-009"
+   ],
+   "similarites": [
+    0.898,
+    0.8984,
+    0.9009,
+    0.9033,
+    0.9111
+   ],
+   "repli_selecteur": false,
+   "repli": false
+  },
+  {
+   "id": "V-029",
+   "langue": "ar",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 30161,
+   "choix_exemples_ms": 262.9,
+   "latence_totale_ms": 30424,
+   "tokens_entree": 983,
+   "tokens_sortie": 59,
+   "durees_ollama": {
+    "chargement_ms": 25.5,
+    "prompt_ms": 20608.6,
+    "generation_ms": 8558.1
+   },
+   "exemples": [
+    "H-081",
+    "H-109",
+    "H-090",
+    "H-066",
+    "H-055"
+   ],
+   "similarites": [
+    0.8996,
+    0.9041,
+    0.9149,
+    0.9182,
+    0.946
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  },
+  {
+   "id": "V-030",
+   "langue": "ar",
+   "methode": "hybride",
+   "erreur": null,
+   "latence_llm_ms": 29655,
+   "choix_exemples_ms": 294.4,
+   "latence_totale_ms": 29949,
+   "tokens_entree": 864,
+   "tokens_sortie": 67,
+   "durees_ollama": {
+    "chargement_ms": 34.1,
+    "prompt_ms": 15378.9,
+    "generation_ms": 13549.9
+   },
+   "exemples": [
+    "G-024",
+    "G-004",
+    "H-043",
+    "H-045",
+    "G-018"
+   ],
+   "similarites": [
+    0.8157,
+    0.822,
+    0.8241,
+    0.83,
+    0.8355
+   ],
+   "repli_selecteur": false,
+   "repli": true
+  }
+ ]
+}

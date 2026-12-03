@@ -1,0 +1,10 @@
+{
+  "_origine": "CONSTRUIT d'après la documentation Duffel v2 (Response handling, Rate limiting) — PAS une vraie réponse.",
+  "errors": [{
+    "type": "rate_limit_error",
+    "code": "rate_limit_exceeded",
+    "title": "Rate limit exceeded",
+    "message": "You have exceeded the rate limit. Please retry after the time specified in the ratelimit-reset header."
+  }],
+  "meta": {"status": 429, "request_id": "REQ_TEST_429"}
+}

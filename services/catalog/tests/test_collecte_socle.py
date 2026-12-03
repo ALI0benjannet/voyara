@@ -232,7 +232,7 @@ def test_panne_du_connecteur_rien_publie(db):
 
 
 def test_canal_sans_connecteur(db):
-    src = source(db, canal="api")
+    src = source(db, canal="partenaire")  # lot 3 pas encore branché (le canal « api » a son aiguilleur, lot 2)
     collecte = executer_source(db, src, INSTANT)
     assert collecte.statut == "erreur" and "aucun connecteur" in collecte.erreur
 

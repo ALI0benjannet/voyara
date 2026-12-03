@@ -48,6 +48,7 @@ from app.itineraire.budget import (
     nb_personnes,
     plafond_budget,
 )
+from app.itineraire.lieux_etapes import Aeroports, nommer_etapes
 from app.itineraire.modeles import Itineraire
 from app.itineraire.relaxation import OptionsAssouplissement, assouplir
 from app.itineraire.schemas import EtatSource
@@ -214,7 +215,8 @@ def resume_hebergement(hebergement: dict[str, Any] | None) -> dict[str, Any] | N
         return None
     return {"source_id": hebergement.get("source_id"), "titre": hebergement.get("titre"),
             "prix_nuit": hebergement.get("prix"), "capacite": (hebergement.get("attributs") or {}).get("capacite"),
-            "lien": hebergement.get("lien")}
+            "lien": hebergement.get("lien"), "latitude": hebergement.get("latitude"),
+            "longitude": hebergement.get("longitude")}
 
 
 def resume_transport(transport: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
@@ -396,7 +398,8 @@ async def _planifier(planificateur: Planificateur, demande: DemandeVoyage, conte
 async def construire(demande: DemandeVoyage, planificateur: Planificateur, source: SourceCandidats | None,
                      source_hebergement: SourceHebergement | None = None,
                      options: OptionsConstruction | None = None,
-                     config: Settings = settings_defaut) -> ResultatConstruction:
+                     config: Settings = settings_defaut,
+                     aeroports: Aeroports | None = None) -> ResultatConstruction:
     debut = time.perf_counter()
     options = options or OptionsConstruction()
     demande = demande.model_copy(deep=True)
@@ -438,6 +441,8 @@ async def construire(demande: DemandeVoyage, planificateur: Planificateur, sourc
     if reste > 0:
         final.append(f"{PREFIXE_INSUFFISANT} : {_montant(reste)} au-dessus du budget de {_montant(plafond or 0.0)}")
     itineraire = itineraire.model_copy(update={"avertissements": final})
+    # Étape 9 : nom et position de chaque étape, pour la frise et la carte du site (faits déjà chargés).
+    itineraire = nommer_etapes(itineraire, contexte, aeroports)
     temps_ms = round((time.perf_counter() - debut) * 1000)
     return ResultatConstruction(itineraire=itineraire, contexte=contexte, planificateur=nom, temps_calcul_ms=temps_ms,
                                 assoupli=bool(leviers), leviers=leviers, sources=sources)

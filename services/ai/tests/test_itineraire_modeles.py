@@ -43,7 +43,8 @@ def test_contrat_champs_exacts():
     assert set(donnees["jours"][0]["creneaux"][0]) == {"moment", "etapes"}
     assert set(donnees["jours"][0]["creneaux"][0]["etapes"][0]) == {
         "type", "source", "source_id", "heure_debut", "duree_min", "cout_estime_dt",
-        "distance_depuis_precedent_km", "raisons"}
+        "distance_depuis_precedent_km", "raisons",
+        "nom", "latitude", "longitude"}  # ajoutés à l'étape 9 (frise et carte), facultatifs
     assert set(donnees["budget"]) == set(POSTES_BUDGET) | {"total", "transport_inclus"}
 
 

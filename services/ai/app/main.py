@@ -29,6 +29,7 @@ from app.database import Base, SessionLocal, engine
 from app.dialogue.routes import router as router_dialogue
 from app.dl.routes import router as router_dl
 from app.itineraire.construction import SourceCandidatsItineraire, SourceHebergementReelle
+from app.itineraire.lieux_etapes import SourceAeroports
 from app.itineraire.routes import router as router_itineraire
 from app.itineraire.solveur import PlanificateurCPSAT
 from app.lieux_routes import router as router_lieux
@@ -38,6 +39,7 @@ from app.llm_test.routes import router as router_llm_test
 from app.nlu.prechauffage import lancer_prechauffage
 from app.nlu.routes import router as router_nlu
 from app.recherche.encodeur import Encodeur
+from app.nlu.exemples import creer_selecteur
 from app.recherche.internes import EtatIndexation
 from app.recherche.internes import router as router_internes
 from app.recherche.moteur import MoteurRecherche
@@ -91,10 +93,14 @@ async def lifespan(app: FastAPI):
     app.state.source_hebergement = SourceHebergementReelle(app.state.recommandation, SessionLocal)
     # Lot O2 : solveur OR-Tools CP-SAT (même interface `Planificateur`), glouton de secours intégré.
     app.state.planificateur = PlanificateurCPSAT()
+    # Étape 9 : positions des aéroports (POI) pour la carte de l'itinéraire, chargées à la 1re demande.
+    app.state.aeroports = SourceAeroports(SessionLocal)
     # Boucle agentique (lot A1, partie 2) : le LLM choisit les outils du contrat A1 (garde-fous dans boucle.py).
     app.state.boucle = BoucleLLM()
     if settings.RECHERCHE_PRECHAUFFAGE:
         app.state.encodeur.prechauffer()  # thread : le démarrage ne l'attend pas
+    # Module 1 : exemples few-shot dynamiques (même encodeur e5) ; None tant que NLU_EXEMPLES=fixes.
+    app.state.selecteur_exemples = creer_selecteur(settings, app.state.encodeur)
     logger.info("Fournisseur LLM : %s (clé Claude %s)", settings.LLM_PROVIDER,
                 "présente" if settings.ANTHROPIC_API_KEY else "absente")
     # Préchauffage d'Ollama en arrière-plan : le démarrage ne l'attend pas (pistes NLU).

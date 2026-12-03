@@ -1,0 +1,9 @@
+controle,actif,offres_refusees,exemple
+dates,True,0,
+aeroports,True,0,
+vol,True,0,
+prix,True,1,Palais Démo hors de prix → prix de 9500 DT hors des bornes pour un(e) séjour (20–3000 DT par nuit)
+remise,True,1,Dar Démo remise → remise de 90 % au-delà du maximum (80 %)
+promo_validite,True,0,
+promo_sans_fin,False,2,Djerba Plaza Thalasso & Spa → promotion sans date de fin
+ville,False,0,

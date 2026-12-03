@@ -1,5 +1,5 @@
 scenario,reussi,tours,outils_appeles,outils_par_tour,versions_creees,iterations_max,temps_s,aucune_reservation,valeurs_inventees,reponses_sans_invention,boucle
-planifier,oui,1,3,3,1,4,0.39,oui,0,1/1,BoucleScenario (simulée)
-modifier,oui,2,4,3/1,2,4,0.25,oui,0,2/2,BoucleScenario (simulée)
-justifier,oui,3,5,3/1/1,1,4,0.26,oui,0,3/3,BoucleScenario (simulée)
-transport,oui,3,6,3/2/1,3,4,0.39,oui,0,3/3,BoucleScenario (simulée)
+planifier,oui,1,3,3,1,4,0.36,oui,0,1/1,BoucleScenario (simulée)
+modifier,oui,2,4,3/1,2,4,0.35,oui,0,2/2,BoucleScenario (simulée)
+justifier,oui,3,5,3/1/1,1,4,0.36,oui,0,3/3,BoucleScenario (simulée)
+transport,oui,3,6,3/2/1,3,4,0.42,oui,0,3/3,BoucleScenario (simulée)

@@ -95,3 +95,50 @@
 .dark .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
   filter: invert(1);
 }
+
+/* Itinéraire (étape 9) : repère numéroté d'une étape (couleur du jour posée en ligne) et
+   repère de l'hébergement. */
+.vy-repere {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #fff;
+  border-radius: 9999px;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 4px 10px rgb(28 54 65 / 0.3);
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.vy-repere-hebergement {
+  background: var(--foreground);
+  color: var(--background);
+  border-radius: 8px;
+  cursor: default;
+}
+
+.vy-repere:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.vy-repere-choisi {
+  transform: scale(1.3);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--primary) 35%, transparent),
+    0 6px 14px rgb(28 54 65 / 0.35);
+  z-index: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vy-repere {
+    transition: none;
+  }
+}

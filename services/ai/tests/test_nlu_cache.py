@@ -89,3 +89,48 @@ def test_cache_historique_reel_coherent():
         pytest.skip("cache non versionné absent")
     cache = ev.ClientLLMCache(FauxClient("qwen2.5:3b"), chemin, modele="qwen2.5:3b")
     assert cache.entrees
+
+
+# --- Exemples few-shot dans la clé (sous-tâche few-shot dynamique) ----------------------------------
+
+def appeler_avec_exemples(cache: ev.ClientLLMCache, textes_exemples: list[str]):
+    messages = []
+    for t in textes_exemples:
+        messages += [Message("user", t), Message("assistant", "{}")]
+    messages.append(Message("user", DEMANDE["texte"]))
+    cache.cle_courante = cache.cle(DEMANDE)
+    return asyncio.run(cache.generer(messages, systeme=SYSTEME, schema_sortie=schema_llm_hybride()))
+
+
+def test_exemples_fixes_historiques_cle_inchangee():
+    from app.nlu.prompt import construire_messages
+
+    _, messages = construire_messages("3 jours à Djerba")
+    assert ev.etiquette_exemples(messages) == ""
+    _, messages = construire_messages("3 jours à Djerba", minimal=True)
+    assert ev.etiquette_exemples(messages) == ""
+    assert ev.etiquette_exemples([Message("user", "seule")]) == ""  # sans exemple
+
+
+def test_autres_exemples_autre_cle_et_ordre_compte():
+    a = [Message("user", "x"), Message("assistant", "{}"), Message("user", "y"), Message("assistant", "{}"),
+         Message("user", "demande")]
+    b = [a[2], a[3], a[0], a[1], a[4]]
+    ea, eb = ev.etiquette_exemples(a), ev.etiquette_exemples(b)
+    assert ea.startswith(":x") and eb.startswith(":x") and ea != eb
+    assert ev.etiquette_exemples(a) == ea  # déterministe
+
+
+def test_exemples_differents_rappellent_le_llm(tmp_path):
+    from app.nlu.prompt import exemples_dev
+
+    client = FauxClient("qwen2.5:3b")
+    cache = ev.ClientLLMCache(client, tmp_path / "c.jsonl", modele="qwen2.5:3b")
+    fixes = [d["texte"] for d in exemples_dev()]
+    appeler_avec_exemples(cache, fixes)
+    appeler_avec_exemples(cache, fixes)          # mêmes exemples : relu
+    appeler_avec_exemples(cache, fixes[:3])      # autres exemples : nouvel appel
+    appeler_avec_exemples(cache, fixes[:3])      # relu
+    assert client.appels == 2
+    cles = [json.loads(x)["cle"] for x in (tmp_path / "c.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert cles[0].endswith(":hybride") and ":hybride:x" in cles[1]

@@ -186,7 +186,8 @@ async def _analyser_demande(args: ArgsAnalyserDemande, ctx: ContexteOutils) -> R
     from app.nlu.extraction import comprendre
 
     reponse = await comprendre(args.texte, ctx.date_reference, client_llm=getattr(ctx.state, "llm", None),
-                               methode=ctx.methode_nlu, delai_s=ctx.delai_nlu_s)
+                               methode=ctx.methode_nlu, delai_s=ctx.delai_nlu_s,
+                               selecteur=getattr(ctx.state, "selecteur_exemples", None))
     ctx.etat["demande"] = reponse.demande
     if ctx.langue is None and reponse.demande.langue in ("fr", "en", "ar"):
         ctx.langue = reponse.demande.langue

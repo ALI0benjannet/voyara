@@ -7,6 +7,8 @@ import type { Map as MapLibreMap, Marker, StyleSpecification } from "maplibre-gl
 
 import { formatPrice } from "@/features/catalog/format";
 
+import { ATTRIBUTION, STYLE_URL, TUNISIA, labelExpression } from "./libelles";
+
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./map-theme.css";
 
@@ -19,29 +21,6 @@ export interface MapPoint {
   localisation: string;
   latitude: number;
   longitude: number;
-}
-
-/** Centre de repli : la Tunisie, quand aucune activité n'est géolocalisée. */
-const TUNISIA: [number, number] = [9.6, 34.0]; // MapLibre attend [lng, lat]
-
-/** Fond de carte vectoriel OpenStreetMap (schéma OpenMapTiles), servi
- *  gratuitement par OpenFreeMap — pas de clé API, pas de quota. */
-const STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
-
-/** Langues de l'interface → clé de nom dans les tuiles OpenMapTiles.
- *  `name:latin` translittère quand la langue n'existe pas dans les données. */
-const NAME_FIELD: Record<string, string> = {
-  fr: "name:fr",
-  en: "name:en",
-  ar: "name:ar",
-};
-
-/** Expression MapLibre : nom dans la langue demandée, sinon translittération
- *  latine, sinon le nom local. Évite les libellés vides sur les lieux qui
- *  n'ont pas de traduction (fréquent pour les petites localités tunisiennes). */
-function labelExpression(lang: string) {
-  const field = NAME_FIELD[lang] ?? "name:latin";
-  return ["coalesce", ["get", field], ["get", "name:latin"], ["get", "name"]];
 }
 
 export interface ActivityMapProps {
@@ -102,8 +81,7 @@ export function ActivityMap({
       map.addControl(
         new maplibregl.AttributionControl({
           compact: true,
-          customAttribution:
-            '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="https://openfreemap.org">OpenFreeMap</a>',
+          customAttribution: ATTRIBUTION,
         }),
         "bottom-right",
       );

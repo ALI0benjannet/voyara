@@ -48,11 +48,21 @@ def executer_source(db: Session, source: SourceDonneesModele, instant: datetime 
     try:
         if connecteur is None:
             raise RuntimeError(f"aucun connecteur pour le canal « {source.canal} »")
-        offres = connecteur.collecter(source)
+        # Lot 6 : les connecteurs du lot 2 donnent aussi les éléments qu'ils ont écartés (motifs dans les journaux)
+        if hasattr(connecteur, "collecter_detaille"):
+            resultat = connecteur.collecter_detaille(source)
+            offres, rejets = resultat.offres, resultat.rejets
+        else:
+            offres, rejets = connecteur.collecter(source), []
         with db.begin_nested():  # tout ou rien pour les offres d'une collecte
             bilan = traiter(db, source, offres, collecte.id, instant)
         for champ in ("lues", "creees", "mises_a_jour", "en_attente", "rejetees", "doublons"):
             setattr(collecte, champ, getattr(bilan, champ))
+        collecte.lues += len(rejets)  # lues = offres transmises au pipeline + éléments écartés par le connecteur
+        collecte.rejetees += len(rejets)
+        for rejet in rejets:
+            logger.info("Rejet du connecteur (source %s, élément %s, réf. %s) : %s", source.id, rejet.indice,
+                        rejet.ref_externe, rejet.motif)
         collecte.statut = "ok"
     except Exception as exc:  # noqa: BLE001 — une source en panne ne doit pas arrêter les autres
         logger.warning("Collecte de la source %s (%s) en échec : %s", source.id, source.nom, exc)
