@@ -157,7 +157,7 @@ async def prechauffer(request: Request):
     async def travail():
         rep = await comprendre(TEXTE_PRECHAUFFAGE, datetime.now(FUSEAU_TUNIS).date(), client_llm=client,
                                methode="hybride", delai_s=settings.LLM_TEST_DELAI_PRECHAUFFAGE_S,
-                               **reglages_route())
+                               selecteur=getattr(request.app.state, "selecteur_exemples", None), **reglages_route())
         logger.info("LLM test : préchauffage %s en %d ms", rep.methode, rep.latence_ms)
         return {"ok": rep.methode == "hybride", "latence_ms": rep.latence_ms}
 
@@ -181,7 +181,8 @@ async def lancer_comprendre(request: Request, corps: RequeteLLM):
 
     async def travail():
         rep = await comprendre(corps.texte, reference, client_llm=client, methode=METHODE_NLU[corps.methode],
-                               delai_s=delais().get(corps.methode), **reglages_route())
+                               delai_s=delais().get(corps.methode),
+                               selecteur=getattr(request.app.state, "selecteur_exemples", None), **reglages_route())
         return _resultat(rep, corps.methode, exemple)
 
     if corps.methode == "regles":

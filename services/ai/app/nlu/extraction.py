@@ -217,9 +217,26 @@ def construire_demande(d: dict[str, Any]) -> DemandeVoyage:
 
 # --- Point d'entrée -------------------------------------------------------------
 
+async def _exemples_dynamiques(selecteur: Any, texte: str) -> list[dict[str, Any]] | None:
+    """Exemples du dev les plus proches (thread : l'encodage e5 est synchrone) ; toute erreur → `None`,
+    c'est-à-dire les exemples fixes."""
+    if selecteur is None:
+        return None
+    try:
+        return await asyncio.to_thread(selecteur.choisir, texte)
+    except Exception as exc:  # noqa: BLE001 — repli sur les exemples fixes, jamais d'erreur 500
+        logger.warning("NLU : exemples fixes (sélecteur en erreur : %s : %s)", type(exc).__name__, exc)
+        return None
+
+
 async def _appeler_llm(client_llm: Any, texte: str, complet: bool, delai_s: float | None, transport: bool = False,
-                       minimal: bool = False):
-    systeme, messages = construire_messages(texte, complet=complet, transport=transport, minimal=minimal)
+                       minimal: bool = False, selecteur: Any = None):
+    debut = time.perf_counter()
+    exemples = await _exemples_dynamiques(selecteur, texte)
+    if delai_s:  # le choix des exemples est pris sur le délai du LLM (la route reste sous 25 s)
+        delai_s = max(delai_s - (time.perf_counter() - debut), 0.001)
+    systeme, messages = construire_messages(texte, complet=complet, transport=transport, minimal=minimal,
+                                            exemples=exemples)
     appel = client_llm.generer(
         messages, systeme=systeme,
         schema_sortie=schema_llm_complet() if complet else schema_llm_hybride(transport=transport, minimal=minimal),
@@ -235,12 +252,15 @@ async def _appeler_llm(client_llm: Any, texte: str, complet: bool, delai_s: floa
 async def comprendre(texte: str, date_reference: date, client_llm: Any | None = None,
                      methode: str = "hybride", delai_s: float | None = None,
                      transport_llm: bool = False, garde_voyageurs: bool = True,
-                     priorite_regles: bool = False, schema_minimal: bool = False) -> ReponseComprendre:
+                     priorite_regles: bool = False, schema_minimal: bool = False,
+                     selecteur: Any = None) -> ReponseComprendre:
     """Texte libre → `ReponseComprendre`. Ne lève pas : toute panne du LLM finit sur les règles.
     `transport_llm=True` : variante hybride v2 (ablation de l'évaluation, pas utilisée par la route).
     `priorite_regles=True` : variante B (type de voyage et niveau de marche par les règles seules).
     `schema_minimal=True` : le LLM ne reçoit pas ces deux champs ; seulement avec la variante B (sinon
-    ignoré : la variante A en a besoin)."""
+    ignoré : la variante A en a besoin).
+    `selecteur` (`exemples.SelecteurExemples`) : exemples few-shot dynamiques ; `None` → exemples fixes.
+    Le choix des exemples compte dans le délai du LLM (`delai_s`)."""
     if methode not in METHODES:
         raise ValueError(f"méthode inconnue : {methode!r}")
     debut = time.perf_counter()
@@ -252,7 +272,7 @@ async def comprendre(texte: str, date_reference: date, client_llm: Any | None = 
             v2 = transport_llm and methode == "hybride"
             minimal = schema_minimal and priorite_regles and methode == "hybride" and not v2
             reponse = await _appeler_llm(client_llm, texte, complet=methode == "llm", delai_s=delai_s, transport=v2,
-                                         minimal=minimal)
+                                         minimal=minimal, selecteur=selecteur)
             if methode == "llm":
                 brut = depuis_llm_complet(reponse.donnees, date_reference)
                 brut["langue"] = brut["langue"] if brut["langue"] in jeu_nlu.LANGUES else regles.brut["langue"]
