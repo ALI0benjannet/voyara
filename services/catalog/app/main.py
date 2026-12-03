@@ -8,6 +8,7 @@ from voyara_common.exceptions import register_exception_handlers
 from voyara_common.logging import setup_logging
 
 from app.admin_routes import admin_router
+from app.collecte.connecteurs import ConnecteurApi
 from app.collecte.migration import appliquer as appliquer_migration_collecte
 from app.collecte.planificateur import boucle_planifiee, enregistrer_connecteur
 from app.collecte.routes import collecte_router
@@ -26,6 +27,7 @@ logger = logging.getLogger(__name__)
 
 # Connecteurs de collecte disponibles (lot 4 : scraping autorisé ; lots 2 et 3 : API, partenaires)
 enregistrer_connecteur(ConnecteurScraping())
+enregistrer_connecteur(ConnecteurApi())  # lot 2 : Duffel et API partenaire, selon configuration.connecteur
 
 app = FastAPI(
     title=settings.PROJECT_NAME,

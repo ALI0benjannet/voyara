@@ -1,0 +1,111 @@
+{
+  "_origine": "CONSTRUIT d'après la documentation Duffel v2 (create offer request, test mode) — PAS une vraie réponse. Duffel Airways (ZZ) = compagnie fictive du mode test. 4 offres : direct, même vol plus cher, correspondance, devise sans taux.",
+  "data": {
+    "id": "orq_test_construit_001",
+    "live_mode": false,
+    "slices": [{"origin": {"iata_code": "TUN"}, "destination": {"iata_code": "DJE"}, "departure_date": "2026-12-09"}],
+    "offers": [
+      {
+        "id": "off_test_A1",
+        "live_mode": false,
+        "total_amount": "45.00",
+        "total_currency": "GBP",
+        "base_amount": "38.00",
+        "tax_amount": "7.00",
+        "expires_at": "2026-12-02T09:30:00.000Z",
+        "owner": {"name": "Duffel Airways", "iata_code": "ZZ", "id": "arl_test_zz"},
+        "slices": [{
+          "duration": "PT1H05M",
+          "origin": {"iata_code": "TUN", "city_name": "Tunis", "time_zone": "Africa/Tunis"},
+          "destination": {"iata_code": "DJE", "city_name": "Djerba", "time_zone": "Africa/Tunis"},
+          "segments": [{
+            "departing_at": "2026-12-09T08:00:00",
+            "arriving_at": "2026-12-09T09:05:00",
+            "origin": {"iata_code": "TUN", "city_name": "Tunis", "time_zone": "Africa/Tunis"},
+            "destination": {"iata_code": "DJE", "city_name": "Djerba", "time_zone": "Africa/Tunis"},
+            "marketing_carrier": {"name": "Duffel Airways", "iata_code": "ZZ"},
+            "marketing_carrier_flight_number": "1234",
+            "operating_carrier": {"name": "Duffel Airways", "iata_code": "ZZ"},
+            "operating_carrier_flight_number": "1234",
+            "passengers": [{"passenger_id": "pas_test_1", "cabin_class": "economy", "baggages": [{"type": "checked", "quantity": 1}]}]
+          }]
+        }],
+        "passengers": [{"id": "pas_test_1", "type": "adult"}]
+      },
+      {
+        "id": "off_test_A2",
+        "live_mode": false,
+        "total_amount": "62.00",
+        "total_currency": "GBP",
+        "expires_at": "2026-12-02T09:30:00.000Z",
+        "owner": {"name": "Duffel Airways", "iata_code": "ZZ"},
+        "slices": [{
+          "segments": [{
+            "departing_at": "2026-12-09T08:00:00",
+            "arriving_at": "2026-12-09T09:05:00",
+            "origin": {"iata_code": "TUN", "city_name": "Tunis", "time_zone": "Africa/Tunis"},
+            "destination": {"iata_code": "DJE", "city_name": "Djerba", "time_zone": "Africa/Tunis"},
+            "marketing_carrier": {"name": "Duffel Airways", "iata_code": "ZZ"},
+            "marketing_carrier_flight_number": "1234",
+            "operating_carrier": {"name": "Duffel Airways", "iata_code": "ZZ"},
+            "passengers": [{"passenger_id": "pas_test_1", "cabin_class": "economy"}]
+          }]
+        }],
+        "passengers": [{"id": "pas_test_1", "type": "adult"}]
+      },
+      {
+        "id": "off_test_B1",
+        "live_mode": false,
+        "total_amount": "120.50",
+        "total_currency": "EUR",
+        "expires_at": "2026-12-02T09:30:00.000Z",
+        "owner": {"name": "Duffel Airways", "iata_code": "ZZ"},
+        "slices": [{
+          "segments": [
+            {
+              "departing_at": "2026-12-09T11:30:00",
+              "arriving_at": "2026-12-09T12:20:00",
+              "origin": {"iata_code": "TUN", "city_name": "Tunis", "time_zone": "Africa/Tunis"},
+              "destination": {"iata_code": "MIR", "city_name": "Monastir", "time_zone": "Africa/Tunis"},
+              "marketing_carrier": {"name": "Duffel Airways", "iata_code": "ZZ"},
+              "marketing_carrier_flight_number": "501",
+              "operating_carrier": {"name": "Duffel Airways", "iata_code": "ZZ"},
+              "passengers": [{"passenger_id": "pas_test_1", "cabin_class": "economy"}]
+            },
+            {
+              "departing_at": "2026-12-09T14:00:00",
+              "arriving_at": "2026-12-09T15:00:00",
+              "origin": {"iata_code": "MIR", "city_name": "Monastir", "time_zone": "Africa/Tunis"},
+              "destination": {"iata_code": "DJE", "city_name": "Djerba", "time_zone": "Africa/Tunis"},
+              "marketing_carrier": {"name": "Duffel Airways", "iata_code": "ZZ"},
+              "marketing_carrier_flight_number": "502",
+              "operating_carrier": {"name": "Partenaire Fictif", "iata_code": "ZY"},
+              "passengers": [{"passenger_id": "pas_test_1", "cabin_class": "economy"}]
+            }
+          ]
+        }],
+        "passengers": [{"id": "pas_test_1", "type": "adult"}]
+      },
+      {
+        "id": "off_test_C1",
+        "live_mode": false,
+        "total_amount": "9000",
+        "total_currency": "JPY",
+        "expires_at": "2026-12-02T09:30:00.000Z",
+        "owner": {"name": "Duffel Airways", "iata_code": "ZZ"},
+        "slices": [{
+          "segments": [{
+            "departing_at": "2026-12-09T18:00:00",
+            "arriving_at": "2026-12-09T19:05:00",
+            "origin": {"iata_code": "TUN", "city_name": "Tunis", "time_zone": "Africa/Tunis"},
+            "destination": {"iata_code": "DJE", "city_name": "Djerba", "time_zone": "Africa/Tunis"},
+            "marketing_carrier": {"name": "Duffel Airways", "iata_code": "ZZ"},
+            "marketing_carrier_flight_number": "1240",
+            "passengers": [{"passenger_id": "pas_test_1", "cabin_class": "economy"}]
+          }]
+        }],
+        "passengers": [{"id": "pas_test_1", "type": "adult"}]
+      }
+    ]
+  }
+}
