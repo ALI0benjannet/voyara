@@ -35,6 +35,7 @@ from app.itineraire.construction import (
     resume_hebergement,
     resume_transport,
 )
+from app.itineraire.lieux_etapes import aeroports_de
 
 NOM = "construire_itineraire"
 _SANS_CONVERSATION = "Aucune conversation en cours : impossible d'enregistrer l'itinéraire."
@@ -82,7 +83,7 @@ async def executer_construction(args: ArgsConstruireItineraire, ctx: ContexteOut
     planificateur = getattr(etat, "planificateur", None) or PlanificateurSimule(ctx.date_reference)
     try:
         r = await construire(demande, planificateur, getattr(etat, "source_candidats", None),
-                             getattr(etat, "source_hebergement", None))
+                             getattr(etat, "source_hebergement", None), aeroports=aeroports_de(etat))
     except SourceIndisponible as exc:
         return ResultatOutil(outil=NOM, statut="indisponible", message=str(exc))
 

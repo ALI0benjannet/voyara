@@ -14,6 +14,7 @@ from app.itineraire.construction import (
     resume_hebergement,
     resume_transport,
 )
+from app.itineraire.lieux_etapes import aeroports_de
 from app.itineraire.schemas import ReponseItineraire, RequeteItineraire
 
 logger = logging.getLogger(__name__)
@@ -40,7 +41,8 @@ async def construire_itineraire(
                                   avec_hebergement=corps.avec_hebergement, k_hebergements=corps.k_hebergements)
     try:
         resultat = await construire(corps.demande, planificateur, getattr(etat, "source_candidats", None),
-                                    getattr(etat, "source_hebergement", None), options)
+                                    getattr(etat, "source_hebergement", None), options,
+                                    aeroports=aeroports_de(etat))
     except SourceIndisponible as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     logger.info("Itinéraire : %s, %d jour(s), %d ms, assoupli=%s, sources=%s, utilisateur=%s", resultat.planificateur,

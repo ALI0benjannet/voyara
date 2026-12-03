@@ -441,7 +441,7 @@ def test_endpoint_nom_de_l_hebergement_et_des_offres(etat):
     corps = r.json()
     studio = sejour("Studio du Souk")
     assert corps["hebergement"] == {"source_id": studio["source_id"], "titre": "Studio du Souk", "prix_nuit": 95.0,
-                                    "capacite": 2, "lien": studio["lien"]}
+                                    "capacite": 2, "lien": studio["lien"], "latitude": None, "longitude": None}
     offres = {o["cle"]: o for o in corps["offres_transport"]}
     assert set(offres) == set(corps["itineraire"]["transport"]) == {"vol_aller", "vol_retour", "voiture"}
     for cle in ("vol_aller", "vol_retour"):

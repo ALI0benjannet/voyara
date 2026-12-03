@@ -1,12 +1,22 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Landmark, Loader2, Mountain, Sparkles, TextSearch, Umbrella, Utensils } from "lucide-react";
+import {
+  Landmark,
+  Loader2,
+  Mountain,
+  Sparkles,
+  TextSearch,
+  Umbrella,
+  Utensils,
+} from "lucide-react";
 
-import { cleErreurComprendre, useComprendre } from "@/features/ai/comprendre";
+import { cleErreurComprendre } from "@/features/ai/comprendre";
+import { useTourDialogue, type ReponseTour } from "@/features/ai/planifier";
 import { useHydratedTranslation } from "@/features/i18n/use-hydrated-language";
 
-import { AiUnderstanding } from "./AiUnderstanding";
+import { DestinationPicker } from "./DestinationPicker";
+import { GuidedConversation } from "./GuidedConversation";
 
 /** Inspirations proposées sous le champ : un clic pré-remplit la demande. */
 const INSPIRATIONS = [
@@ -22,21 +32,37 @@ const INSPIRATIONS = [
  *  composant porte la carte de saisie et les inspirations. La recherche
  *  classique a rejoint l'en-tête (voir `useCondensedHeader`).
  *
- *  Version minimale branchée sur le module 1 du moteur IA (`services/ai`,
- *  ADR-007) : la demande est envoyée à `POST /api/ai/comprendre` via le
- *  gateway, et la carte « Ce que nous avons compris » affiche la réponse. Le
- *  planning complet (« Planifier mon voyage ») viendra à l'étape 9. */
+ *  Étape 9 : la demande libre (et, si le voyageur le souhaite, la destination
+ *  choisie dans le sélecteur : 29 villes + OpenStreetMap) ouvre un dialogue
+ *  guidé (`POST /api/ai/planifier/tour`) : une question à la fois, au plus 4,
+ *  sous des formes variées, puis le récapitulatif et l'itinéraire. */
 export function AiTripPlanner() {
   const { t } = useHydratedTranslation();
   const [prompt, setPrompt] = useState("");
-  const comprendre = useComprendre();
-  const enCours = comprendre.isPending;
+  const [destination, setDestination] = useState<string | null>(null);
+  const [conversation, setConversation] = useState<ReponseTour | null>(null);
+  const [cle, setCle] = useState(0); // nouvelle conversation = composant neuf
+  const tour = useTourDialogue();
+  const enCours = tour.isPending;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const texte = prompt.trim();
-    if (!texte || enCours) return; // aucun envoi vide ni double envoi pendant l'appel
-    comprendre.mutate(texte);
+    if ((!texte && !destination) || enCours) return; // aucun envoi vide ni double envoi pendant l'appel
+    tour.mutate(
+      { texte: texte || undefined, destination_choisie: destination ?? undefined },
+      {
+        onSuccess: (r) => {
+          setConversation(r);
+          setCle((c) => c + 1);
+        },
+      },
+    );
+  };
+
+  const recommencer = () => {
+    setConversation(null);
+    tour.reset();
   };
 
   const inspire = (label: string) => {
@@ -63,6 +89,13 @@ export function AiTripPlanner() {
             className="text-foreground placeholder:text-foreground/40 min-h-11 w-full resize-none bg-transparent text-sm focus:outline-none"
           />
         </div>
+        <div className="mt-2">
+          <DestinationPicker
+            valeur={destination}
+            onChange={(v) => setDestination(v)}
+            etiquette={t("home.aiPlanner.dialogue.place.label")}
+          />
+        </div>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <span className="text-muted-foreground inline-flex items-center gap-2 text-xs font-medium">
             <span aria-hidden className="bg-gold size-2 rounded-full" />
@@ -83,14 +116,16 @@ export function AiTripPlanner() {
           </button>
         </div>
         <p className="text-muted-foreground mt-2 text-xs">{t("home.aiPlanner.note")}</p>
-        {comprendre.isError && (
+        {tour.isError && (
           <p role="alert" className="text-destructive mt-2 text-xs font-medium">
-            {t(`home.aiPlanner.errors.${cleErreurComprendre(comprendre.error)}`)}
+            {t(`home.aiPlanner.errors.${cleErreurComprendre(tour.error)}`)}
           </p>
         )}
       </form>
 
-      {comprendre.isSuccess && !enCours && <AiUnderstanding reponse={comprendre.data} />}
+      {conversation && (
+        <GuidedConversation key={cle} depart={conversation} onRecommencer={recommencer} />
+      )}
 
       {/* Une seule ligne, sans défilement : les pastilles se partagent la
           largeur restante (2 × 2 sur mobile, où le libellé est masqué). */}

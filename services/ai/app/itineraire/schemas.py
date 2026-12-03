@@ -30,6 +30,9 @@ class HebergementRetenu(BaseModel):
     prix_nuit: float | None = None
     capacite: int | None = None
     lien: str | None = None
+    # Étape 9 : position sur la carte du site (None si inconnue).
+    latitude: float | None = None
+    longitude: float | None = None
 
 
 class OffreTransportRetenue(BaseModel):

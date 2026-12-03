@@ -26,10 +26,13 @@ from app.agent.routes import router as router_agent
 from app.clients.catalog import ClientCatalog
 from app.config import settings
 from app.database import Base, SessionLocal, engine
+from app.dialogue.routes import router as router_dialogue
 from app.dl.routes import router as router_dl
 from app.itineraire.construction import SourceCandidatsItineraire, SourceHebergementReelle
+from app.itineraire.lieux_etapes import SourceAeroports
 from app.itineraire.routes import router as router_itineraire
 from app.itineraire.solveur import PlanificateurCPSAT
+from app.lieux_routes import router as router_lieux
 from app.llm.fabrique import creer_client_llm
 from app.llm.journal import JournalLLM
 from app.llm_test.routes import router as router_llm_test
@@ -90,6 +93,8 @@ async def lifespan(app: FastAPI):
     app.state.source_hebergement = SourceHebergementReelle(app.state.recommandation, SessionLocal)
     # Lot O2 : solveur OR-Tools CP-SAT (même interface `Planificateur`), glouton de secours intégré.
     app.state.planificateur = PlanificateurCPSAT()
+    # Étape 9 : positions des aéroports (POI) pour la carte de l'itinéraire, chargées à la 1re demande.
+    app.state.aeroports = SourceAeroports(SessionLocal)
     # Boucle agentique (lot A1, partie 2) : le LLM choisit les outils du contrat A1 (garde-fous dans boucle.py).
     app.state.boucle = BoucleLLM()
     if settings.RECHERCHE_PRECHAUFFAGE:
@@ -135,6 +140,8 @@ app.include_router(router_transport, prefix=settings.API_AI_PREFIX)
 app.include_router(router_recommandation, prefix=settings.API_AI_PREFIX)
 # Modules 4 et 5 (étape 7, lot O3) : itinéraire et budget.
 app.include_router(router_itineraire, prefix=settings.API_AI_PREFIX)
+app.include_router(router_lieux, prefix=settings.API_AI_PREFIX)
+app.include_router(router_dialogue, prefix=settings.API_AI_PREFIX)
 # Module 6 (étape 8, lot A3) : conversation avec l'agent en Server-Sent Events.
 app.include_router(router_agent, prefix=settings.API_AI_PREFIX)
 # Routes /internal/* : appels service → service (clé interne), bloquées par le gateway.
