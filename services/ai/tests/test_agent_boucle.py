@@ -76,9 +76,12 @@ def test_outil_puis_reponse_et_historique_renvoye_au_llm():
     ctx = contexte()
     evts = jouer(BoucleLLM(llm), [Message("user", "Djerba 3 jours en couple, 600 DT")], ctx)
 
-    assert [type(e).__name__ for e in evts] == ["Texte", "OutilDebut", "OutilFin", "Texte", "Fin"]
+    # Destination connue et aucun itinéraire : la boucle enchaîne elle-même construire_itineraire (03/12/2026).
+    assert [type(e).__name__ for e in evts] == ["Texte", "OutilDebut", "OutilFin", "OutilDebut", "OutilFin",
+                                                "Texte", "Fin"]
     assert evts[1] == OutilDebut("analyser_demande", {"texte": "Djerba 3 jours en couple, 600 DT"})
     assert isinstance(evts[2], OutilFin) and evts[2].statut == "ok"
+    assert evts[3] == OutilDebut("construire_itineraire", {"utiliser_recommandations": True})
     assert evts[-1] == Fin("Je regarde.\n\nVous partez à Djerba 3 jours.", 2)
     assert ctx.demande is not None and ctx.demande.destination == "Djerba"  # l'outil a vraiment tourné
 
@@ -87,6 +90,7 @@ def test_outil_puis_reponse_et_historique_renvoye_au_llm():
     assert historique[1].contenu.startswith("Je regarde.\nJ'appelle : analyser_demande(")
     assert historique[2].contenu.startswith("Résultat de l'outil analyser_demande : ")
     assert '"destination": "Djerba"' in historique[2].contenu
+    assert "Résultat de l'outil construire_itineraire : " in historique[2].contenu
 
 
 def test_arguments_invalides_renvoyes_au_llm_qui_corrige():
@@ -181,3 +185,66 @@ def test_conversation_de_bout_en_bout_par_l_endpoint(db):
         app.dependency_overrides.clear()
         del app.state.boucle
         limiter.reset()
+
+
+# --------------------------------------------------------------------------- correctifs du 03/12/2026
+# (premier essai avec un vrai LLM, qwen2.5:3b chez Ali : appels écrits en texte, construction jamais lancée)
+
+from app.agent.boucle import appels_ecrits
+
+
+def test_appel_ecrit_en_texte_execute_pour_de_vrai():
+    llm = FauxLLM([texte('Je cherche le lien.\nJ\'appelle : proposer_reservation({"type": "vol", "identifiant": 3})'),
+                   texte("Voici le lien : /flights")])
+    evts = jouer(BoucleLLM(llm))
+    assert OutilDebut("proposer_reservation", {"type": "vol", "identifiant": 3}) in evts
+    textes = [e.morceau for e in evts if isinstance(e, Texte)]
+    assert textes[0] == "Je cherche le lien." and not any("J'appelle" in t for t in textes)
+    assert "Résultat de l'outil proposer_reservation" in llm.requetes[1]["messages"][-1].contenu
+
+
+@pytest.mark.parametrize(("texte_llm", "noms", "reste"), [
+    ('J\'appelle : rechercher({"texte": "plage", "villes": ["Djerba"]})', ["rechercher"], ""),
+    ('Voici. rechercher_transport({"type": "vol"}) puis fin', ["rechercher_transport"], "Voici.  puis fin"),
+    ("Je vais rechercher des offres pour vous.", [], "Je vais rechercher des offres pour vous."),  # pas de JSON
+    ('J\'appelle : rechercher({"texte": "plage"', [], 'J\'appelle : rechercher({"texte": "plage"'),  # incomplet
+    ('outil_inconnu({"a": 1})', [], 'outil_inconnu({"a": 1})'),
+])
+def test_lecture_des_appels_ecrits(texte_llm, noms, reste):
+    appels, nettoye = appels_ecrits(texte_llm)
+    assert [a.nom for a in appels] == noms
+    assert nettoye == reste.strip()
+
+
+def test_pas_de_chainage_sans_destination():
+    llm = FauxLLM([outil("analyser_demande", texte="Je veux partir 3 jours"), texte("Où voulez-vous aller ?")])
+    evts = jouer(BoucleLLM(llm))
+    assert [e.nom for e in evts if isinstance(e, OutilDebut)] == ["analyser_demande"]
+
+
+def test_pas_de_chainage_si_un_itineraire_existe():
+    ctx = contexte()
+    ctx.etat["itineraire"] = object()  # déjà construit dans ce tour ou la conversation
+    llm = FauxLLM([outil("analyser_demande", texte="Djerba 3 jours"), texte("D'accord.")])
+    evts = jouer(BoucleLLM(llm), ctx=ctx)
+    assert [e.nom for e in evts if isinstance(e, OutilDebut)] == ["analyser_demande"]
+
+
+def test_chainage_valeurs_par_defaut_annoncees(monkeypatch):
+    import app.agent.boucle as b
+
+    vrai = b.executer_outil
+
+    async def executer(nom, arguments, ctx):
+        if nom == "construire_itineraire":  # construction réussie, sans base ni solveur
+            return ResultatOutil(outil=nom, statut="ok", message="Itinéraire version 1", donnees={"version": 1})
+        return await vrai(nom, arguments, ctx)
+
+    monkeypatch.setattr(b, "executer_outil", executer)
+    ctx = contexte()
+    llm = FauxLLM([outil("analyser_demande", texte="Djerba"), texte("Voici votre itinéraire.")])
+    jouer(BoucleLLM(llm), ctx=ctx)
+    relu = llm.requetes[1]["messages"][-1].contenu
+    assert "Valeurs supposées" in relu and "3 jours" in relu and "2 adultes" in relu and "budget libre" in relu
+    d = ctx.demande
+    assert (d.duree_jours, d.nb_adultes, d.budget_illimite) == (3, 2, True)

@@ -201,9 +201,7 @@ de PFE (étape 13).
 | 8 · Lot A4 : 4 scénarios de bout en bout, script de démo et évaluation (boucle simulée en attendant A1) | [etape-08-module6-agent-A4.md](rapports/etape-08-module6-agent-A4.md) |
 | 7 · Lot O2 : solveur CP-SAT et glouton de secours | [etape-07-o2-solveur.md](rapports/etape-07-o2-solveur.md) |
 | 8 · Lot A1 (partie 2) : boucle agentique | [etape-08-a1-boucle.md](rapports/etape-08-a1-boucle.md) |
-| Collecte · Lot 2 : connecteurs API officielles (Duffel, API partenaire) | [etape-collecte-lot-2.md](rapports/etape-collecte-lot-2.md) |
-| Collecte · Lot 6 : qualité et fraîcheur (contrôles, rejets des connecteurs, indicateurs, notebook 06) | [etape-collecte-lot-6-qualite.md](rapports/etape-collecte-lot-6-qualite.md) |
-| 8 · Préparation de la validation : itinéraires réels avec CP-SAT, plan B de l'agent | [etape-08-demo-validation.md](rapports/etape-08-demo-validation.md) |
+
 | Collecte · Lot 1 : socle de collecte des offres | [etape-collecte-lot-1-socle.md](rapports/etape-collecte-lot-1-socle.md) |
 | Collecte · Lot 4 : scraping autorisé | [etape-collecte-lot-4-scraping.md](rapports/etape-collecte-lot-4-scraping.md) |
 | 9 · Choix de la destination (API de lieux) et dialogue guidé question → réponse | [etape-09-dialogue-guide.md](rapports/etape-09-dialogue-guide.md) |
