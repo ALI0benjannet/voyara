@@ -50,7 +50,27 @@ class Category(Base):
     activities = relationship("Activity", back_populates="category")
 
 
-class Activity(Base):
+
+class ProvenanceMixin:
+    """Provenance et promotion d'une offre collectée (2e source de données, lot 1 de la collecte).
+
+    Toutes nulles pour une offre saisie à la main (seed, admin, prestataire). Pour une offre collectée :
+    la source (`sources_donnees.id`), l'identifiant de l'offre chez elle, l'URL d'origine, la date de la
+    dernière collecte, la fin de validité (au-delà, l'offre est retirée automatiquement) et une promotion
+    datée (le prix normal revient seul après `promo_fin`). Colonnes ajoutées aux tables existantes par
+    `app/collecte/migration.py` (idempotent)."""
+
+    source_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    ref_externe: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    source_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    collecte_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    valide_jusqu_au: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    prix_promo: Mapped[float | None] = mapped_column(Float, nullable=True)
+    promo_debut: Mapped[date | None] = mapped_column(Date, nullable=True)
+    promo_fin: Mapped[date | None] = mapped_column(Date, nullable=True)
+
+
+class Activity(ProvenanceMixin, Base):
     __tablename__ = "activities"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -215,7 +235,7 @@ def _remplir_aeroports(table, connection, **_):
     connection.execute(table.insert(), list(AEROPORTS_REFERENCE))
 
 
-class Stay(Base):
+class Stay(ProvenanceMixin, Base):
     """Hébergement : hôtel, riad, maison d'hôtes, appartement…"""
 
     __tablename__ = "stays"
@@ -248,7 +268,7 @@ for _instruction in ddl_trigger_modifie_le("stays"):
     event.listen(Stay.__table__, "after_create", DDL(_instruction))
 
 
-class Flight(Base):
+class Flight(ProvenanceMixin, Base):
     """Vol régulier, une ligne par départ (date + heure)."""
 
     __tablename__ = "flights"
@@ -269,7 +289,7 @@ class Flight(Base):
     places_totales: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 
-class CarRental(Base):
+class CarRental(ProvenanceMixin, Base):
     """Voiture proposée à la location par une agence."""
 
     __tablename__ = "car_rentals"
@@ -292,7 +312,7 @@ class CarRental(Base):
     disponible: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
 
 
-class Transfer(Base):
+class Transfer(ProvenanceMixin, Base):
     """Trajet avec chauffeur, typiquement aéroport ↔ hôtel."""
 
     __tablename__ = "transfers"

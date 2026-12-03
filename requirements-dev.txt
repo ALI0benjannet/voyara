@@ -27,6 +27,8 @@ slowapi==0.1.10
 
 # HTTP inter-services
 httpx==0.28.1
+# Scraping autorisé (catalog, collecte lot 4)
+beautifulsoup4==4.15.0
 
 # E-mail
 fastapi-mail==1.6.5

@@ -1,0 +1,32 @@
+{
+  "nom": "Parc Djerba Explore — billetterie (scraping)",
+  "canal": "scraping",
+  "url": "https://www.djerbaexplore.com/informations-pratiques/",
+  "frequence_min": 10080,
+  "confiance": "manuelle",
+  "preuve_autorisation": "EN ATTENTE — demande d'accord écrit portée par l'établissement. robots.txt (User-agent: * sans interdiction de cette page) relu le 02/12/2026 ; seuls les tarifs publics et le lieu sont repris, ni textes ni photos : docs/ia/sources-scraping-candidates.md",
+  "configuration": {
+    "pages": ["https://www.djerbaexplore.com/informations-pratiques/"],
+    "pages_max": 1,
+    "type_offre": "activite",
+    "element": "div.elementor-widget-text-editor:-soup-contains('Plein tarif')",
+    "champs": {
+      "ref_externe": {"valeur": "billet-acces-general"},
+      "titre": {"valeur": "Parc Djerba Explore : musée, village du patrimoine et crocodiles"},
+      "ville": {"valeur": "Djerba"},
+      "prix_dt": {"css": "p:-soup-contains('Plein tarif')", "regex": "([0-9]+,[0-9]{3}) *dt", "type": "prix"},
+      "source_url": {"valeur": "https://www.djerbaexplore.com/informations-pratiques/"}
+    },
+    "details": {
+      "billet": {"css": "p b"},
+      "tarif_enfant": {"css": "p:-soup-contains('1/2 tarif')", "regex": "([0-9]+,[0-9]{3}) *dt", "type": "prix"},
+      "description": [
+        {"modele": "{billet} Tarif adulte (plus de 12 ans) : {prix_dt} DT ; enfant de 4 à 12 ans : {tarif_enfant} DT ; gratuit pour les moins de 4 ans. Durée indicative de visite : 3 h (estimation Voyara). Tarifs relevés sur le site du parc."},
+        {"modele": "{billet} Tarif adulte : {prix_dt} DT. Durée indicative de visite : 3 h (estimation Voyara). Tarif relevé sur le site du parc."}
+      ],
+      "duree": {"valeur": 180},
+      "localisation": {"valeur": "Route touristique de Midoun, Djerba"},
+      "categorie": {"valeur": "Culture"}
+    }
+  }
+}

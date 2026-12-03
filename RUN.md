@@ -111,6 +111,42 @@ docker compose --profile ollama up -d ollama
 docker compose exec ollama ollama pull qwen2.5:3b     # ~1,9 Go ; qwen2.5:7b demande >= 16 Go de RAM
 ```
 
+`qwen2.5:3b` a été retenu par le **banc LLM** du 02/12/2026 ([résultats](docs/ia/resultats/llm_banc.md),
+[rapport](docs/ia/rapports/etape-04-llm-banc.md)) face à qwen2.5:1.5b, llama3.2:3b, gemma2:2b et phi3.5.
+Réglages par défaut du service (modifiables dans `services/ai/.env`) :
+- `OLLAMA_NUM_CTX=3072` (contexte d'Ollama ; à relever si un prompt grossit) ;
+- `NLU_SCHEMA_MINIMAL=true` (7 champs demandés au LLM) ;
+- dans `docker-compose.yml` : `OLLAMA_NUM_PARALLEL=1` et `OLLAMA_MAX_LOADED_MODELS=1`.
+
+Si ton `services/ai/.env` fixe déjà `OLLAMA_MODEL`, `OLLAMA_NUM_CTX` ou `NLU_SCHEMA_MINIMAL`, ces lignes
+l'emportent sur les valeurs par défaut.
+
+**Poste à 8 Go de RAM : mémoire de Docker (WSL2).** Docker Desktop tourne dans une machine virtuelle
+WSL2, limitée par défaut à la moitié de la RAM (3,7 Go ici). Proposition de
+`C:\Users\<toi>\.wslconfig`, à créer toi-même :
+
+```ini
+[wsl2]
+# Plafond de la VM Docker. Mesuré : Ollama qwen2.5:3b au pic 2,5 à 2,9 Go, les deux Postgres
+# ~0,1 Go. 4 Go laissent ~0,8 Go de marge sans trop prendre à Windows.
+memory=4GB
+# Mémoire d'échange de la VM : un pic ralentit au lieu de tuer le modèle (cas du 7b à l'étape 3).
+swap=4GB
+
+[experimental]
+# Rend progressivement à Windows le cache disque inutilisé de la VM (le fichier du modèle, ~2 Go,
+# reste sinon en cache des deux côtés). C'est le réglage qui aide le plus Windows.
+autoMemoryReclaim=gradual
+# Le disque virtuel rend l'espace libéré (modèles supprimés) au lieu de grossir sans fin.
+sparseVhd=true
+```
+
+Puis `wsl --shutdown` (ferme Docker Desktop) et relancer Docker Desktop. Le nombre de processeurs
+n'est pas limité : le banc n'a montré aucun gain à fixer `num_thread`. Ce fichier ne crée pas de
+RAM. Sur ce poste, le levier qui compte reste de lancer moins de choses à côté pendant une démo :
+Next en dev, navigateur, et e5 du service ai (~1,1 Go, `RECHERCHE_PRECHAUFFAGE=false` si la
+recherche sémantique n'est pas montrée).
+
 Avec une clé Anthropic, la placer **toi-même** dans `services/ai/.env` (`ANTHROPIC_API_KEY=...`),
 jamais dans un fichier versionné. `LLM_PROVIDER=auto` (défaut) essaie Claude puis bascule sur Ollama.
 

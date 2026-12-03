@@ -185,6 +185,7 @@ de PFE (étape 13).
 | 4 · Module 1 : comprendre le voyageur (NLU) — livrée avec réserve | [etape-04-module1-comprehension.md](rapports/etape-04-module1-comprehension.md) |
 | 4 · Accueil branché sur `/api/ai/comprendre` (sous-tâche) | [etape-04-accueil-comprendre.md](rapports/etape-04-accueil-comprendre.md) |
 | 4 · Pistes NLU : jeu de validation, priorité des règles (variante B), statut `delai`, préchauffage (sous-tâche) | [etape-04-pistes-nlu.md](rapports/etape-04-pistes-nlu.md) |
+| 4 · Banc LLM : optimisation d'Ollama, schéma minimal, choix du modèle gratuit (sous-tâche) | [etape-04-llm-banc.md](rapports/etape-04-llm-banc.md) |
 | 5 · Module 2 : recherche hybride (BM25 + e5 + RRF) et transport en direct — livrée avec réserve | [etape-05-module2-recherche-semantique.md](rapports/etape-05-module2-recherche-semantique.md) |
 | 6 · Module 3 : recommandation Top 5 et classement du transport Top 3 — livrée avec réserve (MMR à trancher) | [etape-06-module3-recommandation.md](rapports/etape-06-module3-recommandation.md) |
 | 6 · Choix du λ du MMR sur un jeu de validation (sous-tâche) | [etape-06-mmr.md](rapports/etape-06-mmr.md) |
@@ -200,3 +201,5 @@ de PFE (étape 13).
 | 7 · Lot O2 : solveur CP-SAT et glouton de secours | [etape-07-o2-solveur.md](rapports/etape-07-o2-solveur.md) |
 | 8 · Lot A1 (partie 2) : boucle agentique | [etape-08-a1-boucle.md](rapports/etape-08-a1-boucle.md) |
 | 8 · Préparation de la validation : itinéraires réels avec CP-SAT, plan B de l'agent | [etape-08-demo-validation.md](rapports/etape-08-demo-validation.md) |
+| Collecte · Lot 1 : socle de collecte des offres | [etape-collecte-lot-1-socle.md](rapports/etape-collecte-lot-1-socle.md) |
+| Collecte · Lot 4 : scraping autorisé | [etape-collecte-lot-4-scraping.md](rapports/etape-collecte-lot-4-scraping.md) |
