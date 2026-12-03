@@ -153,4 +153,13 @@ class OllamaProvider(LLMProvider):
             cout_estime=0.0,
             raison_arret="tool_use" if appels else corps.get("done_reason"),
             blocs_bruts=[message],
+            durees=self._durees(corps),
         )
+
+    @staticmethod
+    def _durees(corps: dict) -> dict[str, float] | None:
+        """Durées d'Ollama (nanosecondes) → ms : chargement, évaluation du prompt, génération."""
+        noms = {"load_duration": "chargement_ms", "prompt_eval_duration": "prompt_ms", "eval_duration": "generation_ms"}
+        durees = {cle: round(corps[source] / 1e6, 1) for source, cle in noms.items()
+                  if isinstance(corps.get(source), (int, float))}
+        return durees or None
