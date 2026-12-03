@@ -27,6 +27,7 @@ from app.agent.outils import (
     ResultatOutil,
 )
 from app.agent.simulation import PlanificateurSimule
+from app.itineraire.lieux_etapes import aeroports_de
 
 _SANS_CONVERSATION = "Aucune conversation en cours : impossible de retrouver l'itinéraire."
 
@@ -43,7 +44,8 @@ async def executer_modification(args: ArgsModifierItineraire, ctx: ContexteOutil
     planificateur = getattr(ctx.state, "planificateur", None) or PlanificateurSimule(ctx.date_reference)
     source = getattr(ctx.state, "source_candidats", None)
     try:
-        r = await modifier_itineraire(ctx.session, conversation_id, args.consigne, planificateur, source)
+        r = await modifier_itineraire(ctx.session, conversation_id, args.consigne, planificateur, source,
+                                      aeroports=aeroports_de(ctx.state))
     except (ConsigneNonReconnue, AucunItineraire, ConversationIntrouvable) as exc:
         return ResultatOutil(outil=nom, statut="arguments_invalides", message=str(exc) or _SANS_CONVERSATION)
     except ModificationImpossible as exc:

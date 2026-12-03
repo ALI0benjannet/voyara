@@ -28,6 +28,19 @@ class Settings(CommonSettings):
     # Durée de validité du cache météo
     METEO_CACHE_HEURES: int = 6
 
+    # Suggestions de lieux (étape 9) : référentiel des 29 villes + Photon (OpenStreetMap, sans clé,
+    # fait pour l'autocomplétion). User-Agent en ASCII (un en-tête HTTP refuse les accents).
+    PHOTON_URL: str = "https://photon.komoot.io/api/"
+    LIEUX_PHOTON_ACTIF: bool = True
+    LIEUX_USER_AGENT: str = "VoyaraBot/1.0 (+https://voyara.tn/robot; suggestions de destinations)"
+    LIEUX_DELAI_S: float = 3.0
+    LIEUX_CACHE_S: float = 24 * 3600.0
+    LIEUX_INTERVALLE_S: float = 0.5
+    LIEUX_RAYON_MAX_KM: float = 80.0  # au-delà, le lieu n'est rattaché à aucune ville couverte
+
+    # Dialogue guidé (étape 9) : nombre maximal de questions posées avant de construire l'itinéraire.
+    DIALOGUE_QUESTIONS_MAX: int = 4
+
     # Catalogue (routes /internal/* de l'étape 2-bis). 127.0.0.1 et non localhost :
     # sous Windows, localhost tente d'abord IPv6 (~2 s par appel, architecture.md §12 n° 13).
     CATALOG_SERVICE_URL: str = "http://127.0.0.1:8002"

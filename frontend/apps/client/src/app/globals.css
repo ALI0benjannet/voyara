@@ -9,3 +9,37 @@
   --font-sans: var(--font-albert-sans), "Noto Sans Arabic", system-ui, sans-serif;
   --font-display: var(--font-marcellus), serif;
 }
+
+/* Dialogue guidé (étape 9) : entrée douce d'une question et retour au toucher.
+   Propriétés précises (jamais `all`), courbe ease-out marquée, < 250 ms ; mouvement retiré si
+   l'utilisateur demande moins d'animations (le fondu, lui, aide à comprendre et reste). */
+.entree-douce {
+  transition:
+    opacity 220ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.presse {
+  transition:
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+.presse:active:not(:disabled) {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .entree-douce {
+    transition: opacity 200ms ease;
+    @starting-style {
+      transform: none;
+    }
+  }
+  .presse:active:not(:disabled) {
+    transform: none;
+  }
+}
