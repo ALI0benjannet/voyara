@@ -168,6 +168,11 @@ services:
     profiles: ["ollama"]
     ports:
       - "11434:11434"
+    environment:
+      # Poste 8 Go (banc LLM) : une seule requête à la fois (sinon le cache KV est réservé pour
+      # plusieurs requêtes parallèles) et un seul modèle en mémoire.
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
     volumes:
       - ollama:/root/.ollama
 

@@ -263,17 +263,56 @@ def regenerer_nlu_demandes() -> int:
 
 # --- LLM avec cache -------------------------------------------------------------
 
-class ClientLLMCache:
-    """Enveloppe d'un `ClientLLM` : sorties brutes mises en cache par (demande, schéma)."""
+MODELE_CACHE_HISTORIQUE = "qwen2.5:3b"  # modèle des caches publiés (étape 4, pistes NLU)
 
-    def __init__(self, client: Any, chemin: Path, reessayer: bool = False):
+
+def fichier_cache(modele: str, v2: bool = False) -> str:
+    """Un fichier de cache par modèle : les sorties d'un modèle ne servent jamais à un autre.
+    Le modèle historique garde ses noms d'origine (résultats publiés reproductibles)."""
+    base = "nlu_llm_v2" if v2 else "nlu_llm"
+    if modele == MODELE_CACHE_HISTORIQUE:
+        return f"{base}.jsonl"
+    return f"{base}__{''.join(c if c.isalnum() or c in '.-' else '-' for c in modele)}.jsonl"
+
+
+def etiquette_schema(schema: dict | None, systeme: str | None) -> str:
+    """Étiquette du schéma dans la clé du cache. Les deux schémas historiques (et leur consigne,
+    inchangée) gardent `complet` / `hybride` ; tout autre schéma ou consigne reçoit une empreinte."""
+    from app.nlu.prompt import SYSTEME, SYSTEME_COMPLET_EN_PLUS, SYSTEME_TRANSPORT_EN_PLUS
+    from app.nlu.schemas import schema_llm_complet, schema_llm_hybride
+
+    historiques = (
+        ("complet", schema_llm_complet(), SYSTEME + SYSTEME_COMPLET_EN_PLUS),
+        ("hybride", schema_llm_hybride(), SYSTEME),
+        ("hybride", schema_llm_hybride(transport=True), SYSTEME + SYSTEME_TRANSPORT_EN_PLUS),  # cache v2 à part
+    )
+    for nom, sch, sys_ in historiques:
+        if schema == sch and systeme == sys_:
+            return nom
+    empreinte = hashlib.sha256(json.dumps([schema, systeme], sort_keys=True, ensure_ascii=False).encode())
+    return f"s{empreinte.hexdigest()[:10]}"
+
+
+class CacheModeleIncoherent(RuntimeError):
+    """Le fichier de cache contient les sorties d'un autre modèle que celui demandé."""
+
+
+class ClientLLMCache:
+    """Enveloppe d'un `ClientLLM` : sorties brutes mises en cache par (demande, schéma + consigne),
+    dans un fichier propre au modèle (`fichier_cache`). Une sortie d'un autre modèle est refusée."""
+
+    def __init__(self, client: Any, chemin: Path, reessayer: bool = False, modele: str | None = None):
         self.client = client
         self.chemin = chemin
+        self.modele = modele
         self.entrees: dict[str, dict] = {}
         if chemin.exists():
             for ligne in chemin.read_text(encoding="utf-8").splitlines():
                 if ligne.strip():
                     e = json.loads(ligne)
+                    if modele and e.get("modele") and e["modele"] != modele:
+                        raise CacheModeleIncoherent(
+                            f"{chemin.name} contient des sorties de {e['modele']!r}, pas de {modele!r}")
                     if reessayer and "erreur" in e:
                         continue
                     self.entrees[e["cle"]] = e
@@ -288,14 +327,19 @@ class ClientLLMCache:
     async def generer(self, messages, **params):
         from app.llm.base import LLMIndisponible, LLMSortieInvalide, ReponseLLM
 
-        cle = self.cle_courante + (":complet" if "budget_montant" in (params.get("schema_sortie") or {}).get("properties", {}) else ":hybride")
+        cle = f"{self.cle_courante}:{etiquette_schema(params.get('schema_sortie'), params.get('systeme'))}"
         if cle not in self.entrees:
             self.appels_reels += 1
             debut = time.perf_counter()
             try:
                 r = await self.client.generer(messages, **params)
+                if self.modele and r.modele and r.modele != self.modele:
+                    raise CacheModeleIncoherent(f"Ollama a répondu avec {r.modele!r} au lieu de {self.modele!r}")
                 e = {"cle": cle, "donnees": r.donnees, "provider": r.provider, "modele": r.modele,
-                     "latence_ms": r.latence_ms, "tokens_sortie": r.tokens_sortie}
+                     "latence_ms": r.latence_ms, "tokens_entree": r.tokens_entree,
+                     "tokens_sortie": r.tokens_sortie}
+            except CacheModeleIncoherent:
+                raise
             except Exception as exc:  # noqa: BLE001 — mémorisé, puis relevé comme le ferait le client
                 e = {"cle": cle, "erreur": f"{type(exc).__name__}: {exc}",
                      "latence_ms": round((time.perf_counter() - debut) * 1000)}
@@ -308,7 +352,8 @@ class ClientLLMCache:
                 raise LLMSortieInvalide(e["erreur"], "ollama")
             raise LLMIndisponible(e["erreur"], "ollama")
         return ReponseLLM(texte="", provider=e["provider"], modele=e["modele"], donnees=e["donnees"],
-                          latence_ms=e["latence_ms"], tokens_sortie=e.get("tokens_sortie", 0))
+                          latence_ms=e["latence_ms"], tokens_entree=e.get("tokens_entree", 0),
+                          tokens_sortie=e.get("tokens_sortie", 0))
 
 
 def creer_client_ollama() -> Any:
@@ -320,7 +365,9 @@ def creer_client_ollama() -> Any:
     from app.llm.journal import JournalLLM
     from app.llm.ollama import OllamaProvider
 
-    ollama = OllamaProvider(settings.OLLAMA_URL, settings.OLLAMA_MODEL, settings.OLLAMA_TIMEOUT_S)
+    # Mêmes options que le service (num_ctx, num_thread) : l'évaluation mesure la configuration réelle.
+    ollama = OllamaProvider(settings.OLLAMA_URL, settings.OLLAMA_MODEL, settings.OLLAMA_TIMEOUT_S,
+                            num_ctx=settings.OLLAMA_NUM_CTX, num_thread=settings.OLLAMA_NUM_THREAD)
     claude = ClaudeProvider(api_key=None, modele=settings.CLAUDE_MODEL)  # jamais appelé (mode ollama)
     return ClientLLM("ollama", claude, ollama, JournalLLM(SessionLocal))
 
@@ -348,7 +395,8 @@ class Run:
 
 
 async def executer(methode: str, demandes: list[dict], cache: ClientLLMCache | None, verbeux: bool = True,
-                   transport_llm: bool = False, garde_voyageurs: bool = True, priorite_regles: bool = False) -> Run:
+                   transport_llm: bool = False, garde_voyageurs: bool = True, priorite_regles: bool = False,
+                   schema_minimal: bool = False) -> Run:
     from app.nlu.extraction import AVERTISSEMENT_REPLI, comprendre
 
     run = Run(methode, demandes[0]["jeu"] if demandes else "")
@@ -361,7 +409,8 @@ async def executer(methode: str, demandes: list[dict], cache: ClientLLMCache | N
         debut = time.perf_counter()
         reponse = await comprendre(d["texte"], date.fromisoformat(d["date_reference"]), client_llm=cache,
                                    methode=METHODES_SCRIPT[methode], transport_llm=transport_llm,
-                                   garde_voyageurs=garde_voyageurs, priorite_regles=priorite_regles)
+                                   garde_voyageurs=garde_voyageurs, priorite_regles=priorite_regles,
+                                   schema_minimal=schema_minimal)
         local_ms = round((time.perf_counter() - debut) * 1000)
         llm_ms = cache.derniere.get("latence_ms") if cache is not None and cache.derniere else None
         if cache is not None and cache.derniere and cache.derniere.get("modele"):
@@ -662,9 +711,13 @@ def main() -> None:
     cache = None
     if args.methode != "regles":
         DOSSIER_CACHE.mkdir(parents=True, exist_ok=True)
-        # v1 et v2 ont des caches séparés : aucune sortie d'une variante ne sert à l'autre.
-        fichier_cache = "nlu_llm_v2.jsonl" if v2 else "nlu_llm.jsonl"
-        cache = ClientLLMCache(creer_client_ollama(), DOSSIER_CACHE / fichier_cache, reessayer=args.reessayer)
+        from app.config import settings
+
+        # Un cache par modèle, et v1 / v2 séparés : aucune sortie ne sert à un autre modèle ou à une
+        # autre variante ; dans un même fichier, la clé distingue aussi le schéma et la consigne.
+        nom_cache = fichier_cache(settings.OLLAMA_MODEL, v2)
+        cache = ClientLLMCache(creer_client_ollama(), DOSSIER_CACHE / nom_cache, reessayer=args.reessayer,
+                               modele=settings.OLLAMA_MODEL)
         print(f"Ollama : {len(cache.entrees)} sorties déjà en cache")
     print(f"{FICHIER_DEMANDES.name} : {total} demandes retenues · évaluation : {len(demandes)} demandes "
           f"({args.methode}, {args.jeu})", flush=True)

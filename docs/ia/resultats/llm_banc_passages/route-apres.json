@@ -1,0 +1,224 @@
+{
+ "nom": "apres",
+ "url": "http://127.0.0.1:8000",
+ "modele": "qwen2.5:3b",
+ "prechauffage": {
+  "statut": "pret",
+  "duree_s": 147.5
+ },
+ "date": "2026-12-02 01:33",
+ "commit": "80367d4",
+ "note": "config retenue : qwen2.5:3b, num_ctx 3072, num_predict 150, schéma minimal, OLLAMA_NUM_PARALLEL=1 ; pile sans Next ; 2e lancement (le 1er s'est arrêté sur un délai de /health non intercepté)",
+ "ram_libre_windows_debut_go": 0.79,
+ "n": 29,
+ "replis": 0,
+ "erreurs_http": 0,
+ "p50": 11185,
+ "p95": 23910,
+ "f1_macro_route": 0.8506980969028761,
+ "demandes": [
+  {
+   "id": "V-002",
+   "code": 200,
+   "duree_ms": 13690,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-003",
+   "code": 200,
+   "duree_ms": 8968,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-004",
+   "code": 200,
+   "duree_ms": 10965,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-005",
+   "code": 200,
+   "duree_ms": 10290,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-006",
+   "code": 200,
+   "duree_ms": 11185,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-007",
+   "code": 200,
+   "duree_ms": 10715,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-008",
+   "code": 200,
+   "duree_ms": 9923,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-009",
+   "code": 200,
+   "duree_ms": 11145,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-010",
+   "code": 200,
+   "duree_ms": 11556,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-011",
+   "code": 200,
+   "duree_ms": 10240,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-012",
+   "code": 200,
+   "duree_ms": 20572,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-013",
+   "code": 200,
+   "duree_ms": 10128,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-014",
+   "code": 200,
+   "duree_ms": 10282,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-015",
+   "code": 200,
+   "duree_ms": 8992,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-016",
+   "code": 200,
+   "duree_ms": 9576,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-017",
+   "code": 200,
+   "duree_ms": 9039,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-018",
+   "code": 200,
+   "duree_ms": 10039,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-019",
+   "code": 200,
+   "duree_ms": 14934,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-020",
+   "code": 200,
+   "duree_ms": 23036,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-021",
+   "code": 200,
+   "duree_ms": 14027,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-022",
+   "code": 200,
+   "duree_ms": 13197,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-023",
+   "code": 200,
+   "duree_ms": 11708,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-024",
+   "code": 200,
+   "duree_ms": 16542,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-025",
+   "code": 200,
+   "duree_ms": 11403,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-026",
+   "code": 200,
+   "duree_ms": 21303,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-027",
+   "code": 200,
+   "duree_ms": 24522,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-028",
+   "code": 200,
+   "duree_ms": 23910,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-029",
+   "code": 200,
+   "duree_ms": 15678,
+   "methode": "hybride",
+   "repli": false
+  },
+  {
+   "id": "V-030",
+   "code": 200,
+   "duree_ms": 9627,
+   "methode": "hybride",
+   "repli": false
+  }
+ ]
+}

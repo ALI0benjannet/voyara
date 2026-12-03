@@ -1,0 +1,419 @@
+{
+ "nom": "banc-llama3.2-3b",
+ "phase": "banc",
+ "jeu": "validation",
+ "modele": "llama3.2:3b",
+ "num_ctx": 3072,
+ "num_thread": null,
+ "num_predict": 150,
+ "schema": "minimal",
+ "limite": null,
+ "num_predict_effectif": 150,
+ "digest": "a80c4f17acd5",
+ "version_ollama": "0.40.6",
+ "commit": "80367d4",
+ "modifications_non_commitees": true,
+ "date": "2026-12-02 00:55",
+ "pile": "arrêtée (postgres, postgres-ai, ollama seulement)",
+ "note": "configuration retenue à la partie 1",
+ "ram_libre_windows_debut_go": 0.03,
+ "ram_pic_conteneur_mo": 2745,
+ "ram_limite_conteneur_mo": 3781,
+ "ollama_ps": {
+  "taille_mo": 2336,
+  "contexte": 3072
+ },
+ "prechauffage": {
+  "fait": true,
+  "methode": "hybride",
+  "duree_ms": 103912,
+  "tokens_prompt_froid": 868
+ },
+ "sorties_en_cache_au_depart": 0,
+ "appels_reels": 29,
+ "troncature": false,
+ "journal_troncature": [],
+ "n": 29,
+ "replis": 0,
+ "replis_erreur": 0,
+ "p50": 10204,
+ "p95": 12991,
+ "latence_moyenne": 10493,
+ "latence_max": 13647,
+ "tokens_sortie_max": 80,
+ "f1_sans_delai": 0.833957637278166,
+ "ic_sans_delai": [
+  0.7539090869181488,
+  0.890752949994475
+ ],
+ "f1_api": 0.833957637278166,
+ "ic_api": [
+  0.7539090869181488,
+  0.890752949994475
+ ],
+ "f1_transport_sans_delai": 0.8275401069518716,
+ "champs_macro": [
+  "destination",
+  "duree_jours",
+  "nb_nuits",
+  "budget_montant",
+  "budget_devise",
+  "budget_base",
+  "nb_voyageurs",
+  "nb_adultes",
+  "nb_enfants",
+  "type_voyage",
+  "preferences",
+  "niveau_marche_max",
+  "langue",
+  "voiture",
+  "transfert",
+  "budget_inclut_transport",
+  "champs_manquants"
+ ],
+ "f1_llm": {
+  "f1_macro": 0.7040816326530612,
+  "champs_macro": [
+   "nb_voyageurs",
+   "nb_adultes",
+   "nb_enfants",
+   "preferences"
+  ],
+  "par_champ": {
+   "nb_voyageurs": {
+    "support": 23,
+    "precision": 0.7692307692307693,
+    "rappel": 0.8695652173913043,
+    "f1": 0.8163265306122449
+   },
+   "nb_adultes": {
+    "support": 22,
+    "precision": 0.7692307692307693,
+    "rappel": 0.9090909090909091,
+    "f1": 0.8333333333333334
+   },
+   "nb_enfants": {
+    "support": 6,
+    "precision": 0.8333333333333334,
+    "rappel": 0.8333333333333334,
+    "f1": 0.8333333333333334
+   },
+   "preferences": {
+    "support": 15,
+    "precision": 0.3333333333333333,
+    "rappel": 0.3333333333333333,
+    "f1": 0.3333333333333333
+   },
+   "activites_souhaitees": {
+    "support": 3,
+    "precision": 0.2857142857142857,
+    "rappel": 0.6666666666666666,
+    "f1": 0.4
+   },
+   "mobilite_reduite": {
+    "support": 2,
+    "precision": 1.0,
+    "rappel": 0.5,
+    "f1": 0.6666666666666666
+   },
+   "hors_sujet": {
+    "support": 2,
+    "precision": 0.6666666666666666,
+    "rappel": 1.0,
+    "f1": 0.8
+   }
+  }
+ },
+ "demandes": [
+  {
+   "id": "V-002",
+   "langue": "fr",
+   "latence_ms": 11760,
+   "tokens_entree": 888,
+   "tokens_sortie": 70,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-003",
+   "langue": "fr",
+   "latence_ms": 11546,
+   "tokens_entree": 881,
+   "tokens_sortie": 61,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-004",
+   "langue": "fr",
+   "latence_ms": 12353,
+   "tokens_entree": 884,
+   "tokens_sortie": 75,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-005",
+   "langue": "fr",
+   "latence_ms": 10657,
+   "tokens_entree": 885,
+   "tokens_sortie": 69,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-006",
+   "langue": "fr",
+   "latence_ms": 10892,
+   "tokens_entree": 887,
+   "tokens_sortie": 70,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-007",
+   "langue": "fr",
+   "latence_ms": 10283,
+   "tokens_entree": 883,
+   "tokens_sortie": 61,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-008",
+   "langue": "fr",
+   "latence_ms": 9710,
+   "tokens_entree": 879,
+   "tokens_sortie": 61,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-009",
+   "langue": "fr",
+   "latence_ms": 9548,
+   "tokens_entree": 882,
+   "tokens_sortie": 61,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-010",
+   "langue": "fr",
+   "latence_ms": 12991,
+   "tokens_entree": 888,
+   "tokens_sortie": 61,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-011",
+   "langue": "fr",
+   "latence_ms": 9979,
+   "tokens_entree": 880,
+   "tokens_sortie": 61,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-012",
+   "langue": "fr",
+   "latence_ms": 9719,
+   "tokens_entree": 879,
+   "tokens_sortie": 61,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-013",
+   "langue": "fr",
+   "latence_ms": 10782,
+   "tokens_entree": 881,
+   "tokens_sortie": 69,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-014",
+   "langue": "darija",
+   "latence_ms": 10880,
+   "tokens_entree": 890,
+   "tokens_sortie": 67,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-015",
+   "langue": "darija",
+   "latence_ms": 9532,
+   "tokens_entree": 881,
+   "tokens_sortie": 61,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-016",
+   "langue": "darija",
+   "latence_ms": 10364,
+   "tokens_entree": 882,
+   "tokens_sortie": 64,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-017",
+   "langue": "darija",
+   "latence_ms": 9699,
+   "tokens_entree": 885,
+   "tokens_sortie": 61,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-018",
+   "langue": "ar",
+   "latence_ms": 10204,
+   "tokens_entree": 885,
+   "tokens_sortie": 64,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-019",
+   "langue": "ar",
+   "latence_ms": 9707,
+   "tokens_entree": 878,
+   "tokens_sortie": 61,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-020",
+   "langue": "ar",
+   "latence_ms": 13647,
+   "tokens_entree": 900,
+   "tokens_sortie": 80,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-021",
+   "langue": "ar",
+   "latence_ms": 10381,
+   "tokens_entree": 889,
+   "tokens_sortie": 61,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-022",
+   "langue": "ar",
+   "latence_ms": 10176,
+   "tokens_entree": 886,
+   "tokens_sortie": 62,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-023",
+   "langue": "en",
+   "latence_ms": 12057,
+   "tokens_entree": 882,
+   "tokens_sortie": 71,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-024",
+   "langue": "en",
+   "latence_ms": 9693,
+   "tokens_entree": 875,
+   "tokens_sortie": 61,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-025",
+   "langue": "en",
+   "latence_ms": 9021,
+   "tokens_entree": 866,
+   "tokens_sortie": 58,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-026",
+   "langue": "fr",
+   "latence_ms": 10004,
+   "tokens_entree": 882,
+   "tokens_sortie": 61,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-027",
+   "langue": "fr",
+   "latence_ms": 9548,
+   "tokens_entree": 881,
+   "tokens_sortie": 61,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-028",
+   "langue": "darija",
+   "latence_ms": 9589,
+   "tokens_entree": 881,
+   "tokens_sortie": 61,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-029",
+   "langue": "ar",
+   "latence_ms": 10362,
+   "tokens_entree": 896,
+   "tokens_sortie": 61,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  },
+  {
+   "id": "V-030",
+   "langue": "ar",
+   "latence_ms": 9205,
+   "tokens_entree": 865,
+   "tokens_sortie": 61,
+   "erreur": null,
+   "repli": false,
+   "methode": "hybride"
+  }
+ ]
+}
