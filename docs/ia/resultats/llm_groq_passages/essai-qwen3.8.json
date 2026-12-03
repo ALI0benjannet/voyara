@@ -1,0 +1,128 @@
+{
+ "nom": "essai-qwen3.8",
+ "fournisseur": "groq",
+ "modele": "qwen/qwen3.8-27b",
+ "jeu": "validation",
+ "rythme": true,
+ "schema": "minimal",
+ "exemples": "fixes",
+ "variante": "B + garde-fou",
+ "raisonnement": "none",
+ "marge_raisonnement": 0,
+ "attente_429_max_s": 3.0,
+ "commit": "bf3f4b8",
+ "modifications_non_commitees": true,
+ "date": "2026-12-03 19:30",
+ "note": null,
+ "sorties_en_cache_au_depart": 0,
+ "appels_reels": 2,
+ "duree_s": 4.7,
+ "pause_rythme_s": 2.0,
+ "limites_fin": {
+  "requetes_jour": 1000,
+  "requetes_restantes": 998,
+  "jetons_minute": 8000,
+  "jetons_restants": 6493,
+  "remise_jetons_s": 11.302
+ },
+ "hors_gratuit": false,
+ "n": 2,
+ "replis": 0,
+ "replis_erreur": 0,
+ "refus_limite": 0,
+ "n429": 0,
+ "reprises_429": 0,
+ "p50": 1181,
+ "p95": 1261,
+ "latence_moyenne": 1221,
+ "latence_max": 1261,
+ "jetons_total": 1852,
+ "jetons_par_demande": 926,
+ "f1_sans_delai": null,
+ "ic_sans_delai": null,
+ "f1_api": null,
+ "ic_api": null,
+ "f1_transport_sans_delai": null,
+ "champs_macro": [],
+ "f1_llm": {
+  "f1_macro": null,
+  "champs_macro": [],
+  "par_champ": {
+   "nb_voyageurs": {
+    "support": 2,
+    "precision": 1.0,
+    "rappel": 1.0,
+    "f1": 1.0
+   },
+   "nb_adultes": {
+    "support": 2,
+    "precision": 1.0,
+    "rappel": 1.0,
+    "f1": 1.0
+   },
+   "nb_enfants": {
+    "support": 1,
+    "precision": 1.0,
+    "rappel": 1.0,
+    "f1": 1.0
+   },
+   "preferences": {
+    "support": 2,
+    "precision": 1.0,
+    "rappel": 1.0,
+    "f1": 1.0
+   },
+   "activites_souhaitees": {
+    "support": 0,
+    "precision": 0.0,
+    "rappel": null,
+    "f1": 0.0
+   },
+   "mobilite_reduite": {
+    "support": 0,
+    "precision": null,
+    "rappel": null,
+    "f1": null
+   },
+   "hors_sujet": {
+    "support": 0,
+    "precision": null,
+    "rappel": null,
+    "f1": null
+   }
+  }
+ },
+ "demandes": [
+  {
+   "id": "V-002",
+   "langue": "fr",
+   "latence_ms": 1261,
+   "tokens_entree": 863,
+   "tokens_sortie": 72,
+   "jetons_raisonnement": null,
+   "erreur": null,
+   "repli": false,
+   "refus_limite": false,
+   "methode": "hybride",
+   "n429": 0,
+   "reprises_429": 0,
+   "attente_429_ms": 0
+  },
+  {
+   "id": "V-003",
+   "langue": "fr",
+   "latence_ms": 1181,
+   "tokens_entree": 857,
+   "tokens_sortie": 60,
+   "jetons_raisonnement": null,
+   "erreur": null,
+   "repli": false,
+   "refus_limite": false,
+   "methode": "hybride",
+   "n429": 0,
+   "reprises_429": 0,
+   "attente_429_ms": 0
+  }
+ ],
+ "phase": "essai"
+}

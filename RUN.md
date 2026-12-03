@@ -150,6 +150,13 @@ recherche sémantique n'est pas montrée).
 Avec une clé Anthropic, la placer **toi-même** dans `services/ai/.env` (`ANTHROPIC_API_KEY=...`),
 jamais dans un fichier versionné. `LLM_PROVIDER=auto` (défaut) essaie Claude puis bascule sur Ollama.
 
+**Groq, niveau gratuit (facultatif).** Fournisseur en ligne, sans coût au niveau gratuit, utilisable
+avec `LLM_PROVIDER=groq` (Groq seul) ou `auto` (Claude, puis Groq, puis Ollama en repli : quota par
+minute atteint, panne, réseau). Clé à placer **toi-même** dans `services/ai/.env` (`GROQ_API_KEY=...`).
+À savoir avant de l'activer : les demandes des voyageurs partent chez un tiers ; le quota gratuit est
+de 8 000 jetons par minute et par modèle ; sans réseau, seul Ollama fonctionne. Mesures et
+configuration recommandée : [rapport Groq](docs/ia/rapports/etape-04-llm-groq.md).
+
 ---
 
 ## 5. Première fois seulement : créer les bases, les tables et les données de démo

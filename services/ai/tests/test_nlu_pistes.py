@@ -364,6 +364,17 @@ def test_cible_ollama_jamais_claude(mode, cle, attendu):
     assert p.cible_ollama(FauxClient(mode, cle)) is attendu
 
 
+@pytest.mark.parametrize("mode, cle_groq, attendu", [
+    ("auto", True, False),   # auto avec Groq : l'appel irait vers Groq (quota gratuit), pas de préchauffage
+    ("auto", False, True),   # Groq présent mais sans clé : Ollama, comme avant
+    ("groq", True, False), ("groq", False, False), ("ollama", True, True),
+])
+def test_cible_ollama_jamais_groq(mode, cle_groq, attendu):
+    client = FauxClient(mode, cle=False)
+    client.groq = type("G", (), {"cle_presente": cle_groq})()
+    assert p.cible_ollama(client) is attendu
+
+
 @pytest.mark.anyio
 async def test_prechauffage_appel_hybride_puis_pret():
     client, etat = FauxClient(), {}

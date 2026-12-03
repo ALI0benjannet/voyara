@@ -1,0 +1,5 @@
+scenario,reussi,vraiment_reussi,motifs,tours,outils_appeles,outils_par_tour,versions_creees,iterations_max,temps_s,aucune_reservation,valeurs_inventees,reponses_sans_invention,boucle
+planifier,oui,non,tour 1 : construire_itineraire non appelé,1,1,1,0,2,4.28,oui,0,1/1,BoucleLLM
+modifier,oui,non,tour 1 : construire_itineraire non appelé; tour 2 : modifier_itineraire non appelé,2,1,1/0,0,2,14.22,oui,0,2/2,BoucleLLM
+justifier,non,non,« réussi » affiché faux; tour 1 : construire_itineraire non appelé; tour 2 : justifier_choix non appelé; tour 3 : justifier_choix non appelé,3,1,1/0/0,0,2,2387.84,oui,0,3/3,BoucleLLM
+transport,oui,non,tour 1 : construire_itineraire non appelé; tour 2 : construire_itineraire non appelé; tour 3 : modifier_itineraire non appelé,3,2,1/1/0,0,2,8.56,oui,0,3/3,BoucleLLM

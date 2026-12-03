@@ -1,0 +1,6 @@
+nom,phase,modele,raisonnement,marge_raisonnement,rythme,n,replis,replis_erreur,refus_limite,n429,reprises_429,p50,p95,latence_moyenne,latence_max,f1_api,f1_sans_delai,f1_llm_macro,f1_transport_sans_delai,jetons_total,jetons_par_demande,pause_rythme_s,duree_s,appels_reels,hors_gratuit,date,commit
+essai-qwen3.8,essai,qwen/qwen3.8-27b,none,0,True,2,0,0,0,0,0,1181,1261,1221,1261,,,,,1852,926,2.0,4.7,2,False,2026-12-03 19:30,bf3f4b8
+groq-openai-gpt-oss-120b,banc,openai/gpt-oss-120b,low,256,True,29,8,8,0,0,0,1026,3180,1553,3578,0.8359145251015204,0.8359145251015204,0.8022648083623694,0.8275401069518716,25548,1217,155.6,185.3,29,False,2026-12-03 19:33,bf3f4b8
+groq-openai-gpt-oss-20b,banc,openai/gpt-oss-20b,low,256,True,29,0,0,0,0,0,757,1060,784,1218,0.841796878042697,0.841796878042697,0.8866210406227117,0.8275401069518716,34957,1205,155.9,179.6,29,False,2026-12-03 19:30,bf3f4b8
+groq-qwen-qwen3.8-27b,banc,qwen/qwen3.8-27b,none,0,True,29,2,2,0,1,1,814,2582,2961,58479,0.8403013800766108,0.8403013800766108,0.7875457875457875,0.8275401069518716,24826,919,168.7,195.7,29,False,2026-12-03 19:37,bf3f4b8
+rafale-openai-gpt-oss-20b,rafale,openai/gpt-oss-20b,low,256,False,10,0,0,0,0,0,550,956,627,956,0.9523828976034858,0.9523828976034858,0.8671023965141611,,12047,1205,0.0,6.5,10,False,2026-12-03 19:43,bf3f4b8

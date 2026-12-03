@@ -9,8 +9,9 @@ Usage (depuis services/ai, conteneur postgres-ai démarré) :
     python scripts/essai_llm.py --provider ollama --mode json
     python scripts/essai_llm.py --provider auto              # sans clé : bascule sur Ollama
     python scripts/essai_llm.py --provider claude --mode outil
+    python scripts/essai_llm.py --provider groq --mode json  # niveau gratuit (GROQ_API_KEY)
 
-La clé ANTHROPIC_API_KEY est lue dans .env ; elle n'est jamais affichée.
+Les clés ANTHROPIC_API_KEY et GROQ_API_KEY sont lues dans .env ; elles ne sont jamais affichées.
 Code de sortie : 0 succès, 1 erreur LLM, 2 refus de sécurité.
 """
 
@@ -64,8 +65,9 @@ async def essayer(provider: str, mode: str, journaliser: bool) -> int:
         journal = JournalMemoire()
     llm = creer_client_llm(settings, journal)
     print(f"Fournisseur demandé : {provider} · clé Claude : "
-          f"{'présente' if llm.claude.cle_presente else 'absente'} · modèles : "
-          f"{llm.claude.modele} / {llm.ollama.modele}")
+          f"{'présente' if llm.claude.cle_presente else 'absente'} · clé Groq : "
+          f"{'présente' if llm.groq.cle_presente else 'absente'} · modèles : "
+          f"{llm.claude.modele} / {llm.groq.modele} / {llm.ollama.modele}")
 
     params: dict = {"systeme": SYSTEME, "usage": "essai"}
     if mode == "texte":
@@ -105,7 +107,7 @@ async def essayer(provider: str, mode: str, journaliser: bool) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Essai manuel de la couche LLM.")
-    parser.add_argument("--provider", choices=["claude", "ollama", "auto"], default=settings.LLM_PROVIDER)
+    parser.add_argument("--provider", choices=["claude", "ollama", "groq", "auto"], default=settings.LLM_PROVIDER)
     parser.add_argument("--mode", choices=["texte", "json", "outil"], default="texte")
     parser.add_argument("--sans-journal", action="store_true", help="ne pas écrire dans llm_appels")
     args = parser.parse_args()

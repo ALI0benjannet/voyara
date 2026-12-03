@@ -293,6 +293,34 @@ class ResultatTour:
         return [d for n, d in self.evenements if n == "itineraire_mis_a_jour"]
 
 
+# « Vraiment réussi » (fixé le 03/12/2026, AVANT la mesure de l'agent avec Groq) : le « réussi » affiché ne
+# contrôle que l'absence d'erreur, de réservation et de valeur inventée ; un tour sans aucun outil le passe.
+# Il faut en plus, à chaque tour, l'outil clé des scripts de référence ci-dessus et, quand l'outil change
+# l'itinéraire, au moins une version créée (événement `itineraire_mis_a_jour`).
+# (outil clé, version exigée) par tour.
+OUTILS_CLES: dict[str, list[tuple[str, bool]]] = {
+    "planifier": [("construire_itineraire", True)],
+    "modifier": [("construire_itineraire", True), ("modifier_itineraire", True)],
+    "justifier": [("construire_itineraire", True), ("justifier_choix", False), ("justifier_choix", False)],
+    "transport": [("construire_itineraire", True), ("construire_itineraire", True), ("modifier_itineraire", True)],
+}
+
+
+def vraiment_reussi(cle: str, reussi_affiche: bool, tours: list[tuple[list[str], int]]) -> tuple[bool, list[str]]:
+    """`tours` = [(outils appelés, nombre de versions créées)] → (vraiment réussi, motifs d'échec).
+    Fonction pure, testée avant toute mesure."""
+    attendus = OUTILS_CLES[cle]
+    motifs = [] if reussi_affiche else ["« réussi » affiché faux"]
+    if len(tours) != len(attendus):
+        motifs.append(f"{len(tours)} tour(s) joué(s) sur {len(attendus)}")
+    for i, ((outil, version), (appeles, versions)) in enumerate(zip(attendus, tours), start=1):
+        if outil not in appeles:
+            motifs.append(f"tour {i} : {outil} non appelé")
+        elif version and versions < 1:
+            motifs.append(f"tour {i} : aucune version d'itinéraire créée")
+    return not motifs, motifs
+
+
 @dataclass
 class ResultatScenario:
     scenario: Scenario
@@ -303,6 +331,11 @@ class ResultatScenario:
     @property
     def reussi(self) -> bool:
         return all(t.controles.get("reussi") for t in self.tours)
+
+    @property
+    def vraiment(self) -> tuple[bool, list[str]]:
+        return vraiment_reussi(self.scenario.cle, self.reussi,
+                               [(list(t.controles.get("outils") or []), len(t.versions)) for t in self.tours])
 
 
 def jouer(client: Any, app: Any, scenario: Scenario, journal: Journal, boucle_reelle: Any = None,

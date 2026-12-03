@@ -79,6 +79,15 @@ class LLMIndisponible(ErreurLLM):
     """Réseau, délai dépassé, saturation (429) ou erreur serveur (5xx) : réessayable."""
 
 
+class LLMLimiteDebit(LLMIndisponible):
+    """Limite de débit du fournisseur atteinte (429), par exemple le quota du niveau gratuit de Groq.
+    `attente_s` = délai annoncé par `retry-after` (None s'il est absent). Bascule comme une panne."""
+
+    def __init__(self, message: str, provider: str = "", attente_s: float | None = None):
+        super().__init__(message, provider)
+        self.attente_s = attente_s
+
+
 class LLMRequeteInvalide(ErreurLLM):
     """Requête refusée par le fournisseur (400, 404 modèle inconnu...) : bug à corriger."""
 

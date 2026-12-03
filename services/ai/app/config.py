@@ -34,7 +34,8 @@ class Settings(CommonSettings):
     CATALOG_TIMEOUT_S: float = 5.0
 
     # --- Couche LLM hybride (étape 3) --------------------------------------
-    # claude | ollama | auto (Claude, puis Ollama en cas de panne ou de clé absente)
+    # claude | ollama | groq | auto (Claude, puis Groq, puis Ollama en cas de panne ou de clé absente).
+    # Attention : en `auto`, une GROQ_API_KEY présente fait passer les appels par Groq avant Ollama.
     LLM_PROVIDER: str = "auto"
     # Secret : uniquement dans .env, jamais dans le code ni les rapports.
     ANTHROPIC_API_KEY: str | None = None
@@ -56,6 +57,22 @@ class Settings(CommonSettings):
     OLLAMA_NUM_CTX: int | None = 3072
     # Défaut d'Ollama gardé : 4 threads ne gagnent que 4,8 % (< 5 %) sur 10 demandes de validation.
     OLLAMA_NUM_THREAD: int | None = None
+    # Groq (sous-tâche du 03/12/2026), NIVEAU GRATUIT UNIQUEMENT. Secret : uniquement dans .env. Utilisé
+    # seulement si LLM_PROVIDER = groq, ou auto avec la clé (voir docs/ia/rapports/etape-04-llm-groq.md).
+    GROQ_API_KEY: str | None = None
+    GROQ_MODEL: str = "openai/gpt-oss-20b"
+    GROQ_TIMEOUT_S: float = 20.0
+    # 429 (quota gratuit : 8 000 jetons/minute par modèle) : une seule nouvelle tentative si `retry-after`
+    # est au plus de N s, sinon bascule (auto) ou erreur propre. Court : la route /comprendre a 25 s.
+    GROQ_ATTENTE_429_MAX_S: float = 3.0
+    # reasoning_effort ; vide = minimum du modèle (gpt-oss : low, qwen3 : none).
+    GROQ_RAISONNEMENT: str | None = None
+    # Jetons ajoutés à max_completion_tokens pour le raisonnement de gpt-oss (compté dans la sortie).
+    GROQ_MARGE_RAISONNEMENT: int = 256
+    # Garde-fou : au-delà de GROQ_TPM_MAX_GRATUIT jetons/minute annoncés, la clé est sur un plan payant
+    # (Developer : 250 000) et le fournisseur se coupe pour la durée du processus.
+    GROQ_EXIGER_GRATUIT: bool = True
+    GROQ_TPM_MAX_GRATUIT: int = 30000
 
     # --- Module 1, compréhension (étape 4) ---------------------------------
     # Délai du LLM pour POST /api/ai/comprendre, au-delà : réponse des règles seules. Inférieur au

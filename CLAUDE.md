@@ -75,6 +75,7 @@ cd services\ai; ..\..\.venv\Scripts\python scripts\evaluer_recherche.py       # 
 cd services\ai; ..\..\.venv\Scripts\python scripts\evaluer_transport.py       # exactitude du transport (catalog réel)
 cd services\ai; ..\..\.venv\Scripts\python scripts\banc_llm.py rapport        # banc LLM (passage / tailles / route / choisir) → docs/ia/resultats/llm_banc.md
 cd services\ai; ..\..\.venv\Scripts\python scripts\banc_fewshot.py rapport    # exemples few-shot fixes / dynamiques (passage / tailles / choisir) → docs/ia/resultats/llm_fewshot.md
+cd services\ai; ..\..\.venv\Scripts\python scripts\banc_groq.py rapport       # Groq niveau gratuit sur la validation (passage / rafale / choisir) → docs/ia/resultats/llm_groq.md
 cd services\ai; ..\..\.venv\Scripts\python scripts\evaluer_reco.py            # module 3 : précision@5, ablation, Top 1 transport (--capturer-transport : catalog démarré)
 cd services\ai; ..\..\.venv\Scripts\python scripts\evaluer_reco.py --choisir-lambda   # MMR sur reco_validation.jsonl (--final : passage unique sur reco_cas, fait le 01/12/2026)
 cd services\review; ..\..\.venv\Scripts\python -m pytest   # route interne des notes (postgres démarré)
@@ -119,6 +120,10 @@ retenu par le banc LLM du 02/12/2026 : `scripts/banc_llm.py`, validation seuleme
 `NLU_SCHEMA_MINIMAL=true`). Le cache d'`evaluer_nlu.py` est séparé par modèle, par schéma et par jeu d'exemples.
 Exemples few-shot : les 5 exemples fixes (`NLU_EXEMPLES=fixes`) ; les exemples dynamiques (e5, `app/nlu/exemples.py`)
 existent mais ne sont pas retenus (banc few-shot du 02/12/2026 : ils cassent le cache de prompt d'Ollama).
+Groq (`app/llm/groq.py`) : **niveau gratuit uniquement** (garde-fou du plan payant), `LLM_PROVIDER=groq` ou `auto`
+(Claude → Groq → Ollama, repli sur 429 / panne / délai) ; recommandé pour la NLU par le banc du 03/12/2026
+(gpt-oss-20b, F1 API 0,842, p95 1,1 s) mais **non activé** (poste en `ollama`) ; agent 0/4 avec Groq
+(rapport `etape-04-llm-groq.md`). Les tests vident `GROQ_API_KEY` (aucun appel réseau).
 
 **Module 3 (étape 6)** : `POST /api/ai/recommander` (`services/ai/app/recommandation/`) — score pondéré
 explicable sans LLM, poids figés dans `app/recommandation/parametres.toml` (modifiables à l'étape 10), MMR

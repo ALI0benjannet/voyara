@@ -96,8 +96,9 @@ async def lifespan(app: FastAPI):
         app.state.encodeur.prechauffer()  # thread : le démarrage ne l'attend pas
     # Module 1 : exemples few-shot dynamiques (même encodeur e5) ; None tant que NLU_EXEMPLES=fixes.
     app.state.selecteur_exemples = creer_selecteur(settings, app.state.encodeur)
-    logger.info("Fournisseur LLM : %s (clé Claude %s)", settings.LLM_PROVIDER,
-                "présente" if settings.ANTHROPIC_API_KEY else "absente")
+    logger.info("Fournisseur LLM : %s (clé Claude %s, clé Groq %s)", settings.LLM_PROVIDER,
+                "présente" if settings.ANTHROPIC_API_KEY else "absente",
+                "présente" if settings.GROQ_API_KEY else "absente")
     # Préchauffage d'Ollama en arrière-plan : le démarrage ne l'attend pas (pistes NLU).
     tache = lancer_prechauffage(app, settings)
     yield
