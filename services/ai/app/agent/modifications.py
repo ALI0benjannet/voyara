@@ -44,6 +44,7 @@ from app.agent.planification import (
 )
 from app.config import Settings
 from app.config import settings as settings_defaut
+from app.itineraire.lieux_etapes import Aeroports, nommer_etapes
 from app.nlu.schemas import DemandeVoyage
 
 TypeModification = Literal["moins_marcher", "sans_voiture", "vol_plus_tot"]
@@ -229,7 +230,7 @@ class ResultatModification:
 async def modifier_itineraire(fabrique_session: Callable[[], AbstractContextManager],
                               conversation_id: uuid.UUID | str, texte: str, planificateur: Planificateur,
                               source: SourceCandidats | None = None, config: Settings = settings_defaut,
-                              tentatives: int = 2) -> ResultatModification:
+                              tentatives: int = 2, aeroports: Aeroports | None = None) -> ResultatModification:
     """Applique la consigne à la DERNIÈRE version et enregistre la suivante.
 
     Si une autre version est enregistrée pendant le calcul, le calcul est refait depuis la nouvelle
@@ -246,6 +247,7 @@ async def modifier_itineraire(fabrique_session: Callable[[], AbstractContextMana
             raise AucunItineraire("aucun itinéraire à modifier dans cette conversation : le construire d'abord")
         preparation = await preparer(consigne, base, source, config)
         itineraire = await planificateur.planifier(preparation.demande, preparation.contexte)
+        itineraire = nommer_etapes(itineraire, preparation.contexte, aeroports)  # frise et carte (étape 9)
         changements = differences(base.itineraire, itineraire)
         if changements.vide:
             raise ModificationImpossible("la modification ne change pas l'itinéraire")

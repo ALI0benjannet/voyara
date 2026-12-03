@@ -29,6 +29,7 @@ from app.database import Base, SessionLocal, engine
 from app.dialogue.routes import router as router_dialogue
 from app.dl.routes import router as router_dl
 from app.itineraire.construction import SourceCandidatsItineraire, SourceHebergementReelle
+from app.itineraire.lieux_etapes import SourceAeroports
 from app.itineraire.routes import router as router_itineraire
 from app.itineraire.solveur import PlanificateurCPSAT
 from app.lieux_routes import router as router_lieux
@@ -91,6 +92,8 @@ async def lifespan(app: FastAPI):
     app.state.source_hebergement = SourceHebergementReelle(app.state.recommandation, SessionLocal)
     # Lot O2 : solveur OR-Tools CP-SAT (même interface `Planificateur`), glouton de secours intégré.
     app.state.planificateur = PlanificateurCPSAT()
+    # Étape 9 : positions des aéroports (POI) pour la carte de l'itinéraire, chargées à la 1re demande.
+    app.state.aeroports = SourceAeroports(SessionLocal)
     # Boucle agentique (lot A1, partie 2) : le LLM choisit les outils du contrat A1 (garde-fous dans boucle.py).
     app.state.boucle = BoucleLLM()
     if settings.RECHERCHE_PRECHAUFFAGE:
