@@ -203,3 +203,4 @@ de PFE (étape 13).
 | Collecte · Lot 1 : socle de collecte des offres | [etape-collecte-lot-1-socle.md](rapports/etape-collecte-lot-1-socle.md) |
 | Collecte · Lot 4 : scraping autorisé | [etape-collecte-lot-4-scraping.md](rapports/etape-collecte-lot-4-scraping.md) |
 | 9 · Choix de la destination (API de lieux) et dialogue guidé question → réponse | [etape-09-dialogue-guide.md](rapports/etape-09-dialogue-guide.md) |
+| 9 · Frise complète et carte de l'itinéraire (noms et positions des étapes) | [etape-09-frise-carte.md](rapports/etape-09-frise-carte.md) |
