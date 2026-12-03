@@ -93,3 +93,17 @@ def test_boucle_reelle_recoit_le_client_llm(mode):
 def test_boucle_avec_son_propre_client_gardee_telle_quelle():
     boucle_app = BoucleLLM(client_llm=object())
     assert choisir_boucle("reelle", boucle_app, llm_factice(cle=True), True, "ok") is boucle_app
+
+
+@pytest.mark.parametrize(("mode", "cle_groq", "ollama", "attendu"), [
+    ("groq", True, False, True),
+    ("groq", False, True, False),   # Ollama joignable ne compte pas en mode groq
+    ("auto", True, False, True),    # auto : Groq suffit sans Claude ni Ollama
+    ("auto", False, False, False),
+])
+def test_etat_llm_avec_groq(mode, cle_groq, ollama, attendu):
+    llm = llm_factice(mode, False, ollama)
+    llm.groq = SimpleNamespace(cle_presente=cle_groq, modele="openai/gpt-oss-20b")
+    disponible, description = etat_llm(llm)
+    assert disponible is attendu
+    assert f"clé Groq {'présente' if cle_groq else 'absente'}" in description

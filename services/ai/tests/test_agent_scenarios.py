@@ -62,6 +62,8 @@ def jouer_scenario(cle, journal):
         assert tour.controles["valeurs_inventees"] == [], (tour.texte_agent, tour.controles["valeurs_inventees"])
         assert tour.controles["outils_en_echec"] == [], [(a["nom"], a["message"]) for a in tour.appels]
     assert resultat.reussi
+    # Les scripts de référence remplissent le critère « vraiment réussi » (outil clé + version) à chaque tour.
+    assert resultat.vraiment == (True, [])
     return resultat
 
 

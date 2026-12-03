@@ -27,11 +27,15 @@ TEXTE_PRECHAUFFAGE = "préchauffage : séjour à Sousse 3 jours"
 
 
 def cible_ollama(client_llm: Any) -> bool:
-    """Vrai si un appel du client irait vers Ollama, et jamais vers Claude (appel payant)."""
+    """Vrai si un appel du client irait vers Ollama, et jamais vers Claude (appel payant) ni vers Groq
+    (rien à charger, et le quota gratuit ne doit pas servir à préchauffer)."""
     mode = getattr(client_llm, "mode", None)
     if mode == "ollama":
         return True
-    return mode == "auto" and not getattr(getattr(client_llm, "claude", None), "cle_presente", True)
+    if mode != "auto" or getattr(getattr(client_llm, "claude", None), "cle_presente", True):
+        return False
+    groq = getattr(client_llm, "groq", None)
+    return groq is None or not groq.cle_presente
 
 
 async def prechauffer(client_llm: Any, delai_s: float, etat: dict[str, Any], priorite_regles: bool = False,

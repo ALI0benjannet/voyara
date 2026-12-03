@@ -94,3 +94,39 @@ def test_scenarios_lances_avec_le_fournisseur_choisi(config, monkeypatch):
     # --boucle reelle : sans LLM au moment des scénarios, arrêt (code 2) au lieu d'une bascule muette sur la simulée
     assert lancements[0][0][1:] == ["--boucle", "reelle", "--donnees", "reelles"]
     assert lancements[0][1] == "ollama"
+
+
+# --- Groq (niveau gratuit) ------------------------------------------------------------------------------
+
+@pytest.mark.parametrize(("provider", "cle_groq", "ollama", "attendu"), [
+    ("groq", None, True, None),           # pas de clé Groq : arrêt clair, pas de bascule muette
+    ("groq", "gsk-test", False, "groq"),
+    ("auto", "gsk-test", False, "auto"),  # auto sans Claude ni Ollama : Groq suffit
+])
+def test_diagnostic_groq(config, monkeypatch, capsys, provider, cle_groq, ollama, attendu):
+    config(None, ollama)
+    monkeypatch.setattr(script.settings, "GROQ_API_KEY", cle_groq)
+    assert script.diagnostic(provider) == attendu
+    sortie = capsys.readouterr().out
+    assert "gsk-test" not in sortie and "clé Groq" in sortie
+
+
+def test_groq_et_dossier_de_sortie_transmis(config, monkeypatch, tmp_path):
+    config(None, False)
+    monkeypatch.setattr(script.settings, "GROQ_API_KEY", "gsk-test")
+    lancements = []
+
+    async def essayer(provider, mode, journaliser):
+        return 0
+
+    import scripts.essai_llm as essai
+
+    monkeypatch.setattr(essai, "essayer", essayer)
+    monkeypatch.setattr(sys, "argv", ["essai_agent_reel.py", "--provider", "groq", "--donnees", "reelles",
+                                      "--sortie", str(tmp_path / "agent_groq")])
+    monkeypatch.setattr(script.subprocess, "call",
+                        lambda cmd, cwd, env: lancements.append((cmd[1:], env["LLM_PROVIDER"])) or 0)
+    assert script.main() == 0
+    assert lancements[0][0][1:] == ["--boucle", "reelle", "--donnees", "reelles", "--sortie",
+                                    str((tmp_path / "agent_groq").resolve())]
+    assert lancements[0][1] == "groq"

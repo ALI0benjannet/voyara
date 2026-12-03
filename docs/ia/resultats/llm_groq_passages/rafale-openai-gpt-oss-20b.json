@@ -1,0 +1,271 @@
+{
+ "nom": "rafale-openai-gpt-oss-20b",
+ "fournisseur": "groq",
+ "modele": "openai/gpt-oss-20b",
+ "jeu": "validation",
+ "rythme": false,
+ "schema": "minimal",
+ "exemples": "fixes",
+ "variante": "B + garde-fou",
+ "raisonnement": "low",
+ "marge_raisonnement": 256,
+ "attente_429_max_s": 3.0,
+ "commit": "bf3f4b8",
+ "modifications_non_commitees": true,
+ "date": "2026-12-03 19:43",
+ "note": null,
+ "sorties_en_cache_au_depart": 0,
+ "appels_reels": 10,
+ "duree_s": 6.5,
+ "pause_rythme_s": 0.0,
+ "limites_fin": {
+  "requetes_jour": 1000,
+  "requetes_restantes": 965,
+  "jetons_minute": 8000,
+  "jetons_restants": 1807,
+  "remise_jetons_s": 46.447
+ },
+ "hors_gratuit": false,
+ "n": 10,
+ "replis": 0,
+ "replis_erreur": 0,
+ "refus_limite": 0,
+ "n429": 0,
+ "reprises_429": 0,
+ "p50": 550,
+ "p95": 956,
+ "latence_moyenne": 627,
+ "latence_max": 956,
+ "jetons_total": 12047,
+ "jetons_par_demande": 1205,
+ "f1_sans_delai": 0.9523828976034858,
+ "ic_sans_delai": [
+  0.8598583877995644,
+  1.0
+ ],
+ "f1_api": 0.9523828976034858,
+ "ic_api": [
+  0.8598583877995644,
+  1.0
+ ],
+ "f1_transport_sans_delai": null,
+ "champs_macro": [
+  "destination",
+  "duree_jours",
+  "nb_nuits",
+  "budget_montant",
+  "budget_devise",
+  "budget_base",
+  "nb_voyageurs",
+  "nb_adultes",
+  "type_voyage",
+  "preferences",
+  "langue",
+  "champs_manquants"
+ ],
+ "f1_llm": {
+  "f1_macro": 0.8671023965141611,
+  "champs_macro": [
+   "nb_voyageurs",
+   "nb_adultes",
+   "preferences"
+  ],
+  "par_champ": {
+   "nb_voyageurs": {
+    "support": 8,
+    "precision": 0.8,
+    "rappel": 1.0,
+    "f1": 0.8888888888888888
+   },
+   "nb_adultes": {
+    "support": 8,
+    "precision": 0.8,
+    "rappel": 1.0,
+    "f1": 0.8888888888888888
+   },
+   "nb_enfants": {
+    "support": 2,
+    "precision": 0.6666666666666666,
+    "rappel": 1.0,
+    "f1": 0.8
+   },
+   "preferences": {
+    "support": 7,
+    "precision": 0.7,
+    "rappel": 1.0,
+    "f1": 0.8235294117647058
+   },
+   "activites_souhaitees": {
+    "support": 2,
+    "precision": 1.0,
+    "rappel": 1.0,
+    "f1": 1.0
+   },
+   "mobilite_reduite": {
+    "support": 1,
+    "precision": 1.0,
+    "rappel": 1.0,
+    "f1": 1.0
+   },
+   "hors_sujet": {
+    "support": 0,
+    "precision": null,
+    "rappel": null,
+    "f1": null
+   }
+  }
+ },
+ "demandes": [
+  {
+   "id": "V-002",
+   "langue": "fr",
+   "latence_ms": 956,
+   "tokens_entree": 1088,
+   "tokens_sortie": 121,
+   "jetons_raisonnement": 47.0,
+   "erreur": null,
+   "repli": false,
+   "refus_limite": false,
+   "methode": "hybride",
+   "n429": 0,
+   "reprises_429": 0,
+   "attente_429_ms": 0
+  },
+  {
+   "id": "V-003",
+   "langue": "fr",
+   "latence_ms": 761,
+   "tokens_entree": 1081,
+   "tokens_sortie": 119,
+   "jetons_raisonnement": 53.0,
+   "erreur": null,
+   "repli": false,
+   "refus_limite": false,
+   "methode": "hybride",
+   "n429": 0,
+   "reprises_429": 0,
+   "attente_429_ms": 0
+  },
+  {
+   "id": "V-004",
+   "langue": "fr",
+   "latence_ms": 805,
+   "tokens_entree": 1082,
+   "tokens_sortie": 150,
+   "jetons_raisonnement": 72.0,
+   "erreur": null,
+   "repli": false,
+   "refus_limite": false,
+   "methode": "hybride",
+   "n429": 0,
+   "reprises_429": 0,
+   "attente_429_ms": 0
+  },
+  {
+   "id": "V-005",
+   "langue": "fr",
+   "latence_ms": 833,
+   "tokens_entree": 1084,
+   "tokens_sortie": 132,
+   "jetons_raisonnement": 59.0,
+   "erreur": null,
+   "repli": false,
+   "refus_limite": false,
+   "methode": "hybride",
+   "n429": 0,
+   "reprises_429": 0,
+   "attente_429_ms": 0
+  },
+  {
+   "id": "V-006",
+   "langue": "fr",
+   "latence_ms": 441,
+   "tokens_entree": 1084,
+   "tokens_sortie": 106,
+   "jetons_raisonnement": 29.0,
+   "erreur": null,
+   "repli": false,
+   "refus_limite": false,
+   "methode": "hybride",
+   "n429": 0,
+   "reprises_429": 0,
+   "attente_429_ms": 0
+  },
+  {
+   "id": "V-007",
+   "langue": "fr",
+   "latence_ms": 400,
+   "tokens_entree": 1080,
+   "tokens_sortie": 116,
+   "jetons_raisonnement": 48.0,
+   "erreur": null,
+   "repli": false,
+   "refus_limite": false,
+   "methode": "hybride",
+   "n429": 0,
+   "reprises_429": 0,
+   "attente_429_ms": 0
+  },
+  {
+   "id": "V-008",
+   "langue": "fr",
+   "latence_ms": 420,
+   "tokens_entree": 1079,
+   "tokens_sortie": 135,
+   "jetons_raisonnement": 63.0,
+   "erreur": null,
+   "repli": false,
+   "refus_limite": false,
+   "methode": "hybride",
+   "n429": 0,
+   "reprises_429": 0,
+   "attente_429_ms": 0
+  },
+  {
+   "id": "V-009",
+   "langue": "fr",
+   "latence_ms": 621,
+   "tokens_entree": 1080,
+   "tokens_sortie": 113,
+   "jetons_raisonnement": 47.0,
+   "erreur": null,
+   "repli": false,
+   "refus_limite": false,
+   "methode": "hybride",
+   "n429": 0,
+   "reprises_429": 0,
+   "attente_429_ms": 0
+  },
+  {
+   "id": "V-010",
+   "langue": "fr",
+   "latence_ms": 550,
+   "tokens_entree": 1088,
+   "tokens_sortie": 122,
+   "jetons_raisonnement": 56.0,
+   "erreur": null,
+   "repli": false,
+   "refus_limite": false,
+   "methode": "hybride",
+   "n429": 0,
+   "reprises_429": 0,
+   "attente_429_ms": 0
+  },
+  {
+   "id": "V-011",
+   "langue": "fr",
+   "latence_ms": 483,
+   "tokens_entree": 1080,
+   "tokens_sortie": 107,
+   "jetons_raisonnement": 41.0,
+   "erreur": null,
+   "repli": false,
+   "refus_limite": false,
+   "methode": "hybride",
+   "n429": 0,
+   "reprises_429": 0,
+   "attente_429_ms": 0
+  }
+ ],
+ "phase": "rafale"
+}

@@ -52,9 +52,14 @@ def etat_llm(llm: Any) -> tuple[bool, str]:
     if llm is None:
         return False, "couche LLM absente (app.state.llm)"
     cle = bool(llm.claude.cle_presente)
+    groq = getattr(llm, "groq", None)
+    cle_groq = bool(groq is not None and groq.cle_presente)
     ollama = asyncio.run(llm.ollama.est_joignable()) if llm.mode in ("ollama", "auto") else None
-    disponible = {"claude": cle, "ollama": bool(ollama)}.get(llm.mode, cle or bool(ollama))
+    disponible = {"claude": cle, "ollama": bool(ollama), "groq": cle_groq}.get(
+        llm.mode, cle or cle_groq or bool(ollama))
     description = f"LLM_PROVIDER={llm.mode}, clé Claude {'présente' if cle else 'absente'}"
+    if groq is not None:
+        description += f", clé Groq {'présente' if cle_groq else 'absente'} ({groq.modele})"
     if ollama is not None:
         description += f", Ollama {llm.ollama.modele} {'joignable' if ollama else 'injoignable'}"
     return disponible, description
@@ -126,8 +131,10 @@ def _md_transcription(resultats, boucle: str, donnees: str, planificateur: str, 
                    "que la chaîne outils → mémoire → SSE fonctionne. La boucle A1 d'Ons la remplacera dès que "
                    "`app.state.boucle` existera."), ""]
     for r in resultats:
+        vraiment, motifs = r.vraiment
         lignes += [f"## {r.scenario.titre}", "", (f"Conversation `{r.conversation_id}` · "
-                   f"{'réussi' if r.reussi else '**échec**'}"), ""]
+                   f"{'réussi' if r.reussi else '**échec**'} · vraiment réussi : "
+                   f"{'oui' if vraiment else 'non (' + '; '.join(motifs) + ')'}"), ""]
         for i, t in enumerate(r.tours, 1):
             c = t.controles
             lignes += [f"### Tour {i} ({t.duree_s:.2f} s)", "", f"**Voyageur** : {t.texte_voyageur}", ""]
@@ -153,9 +160,12 @@ def _evaluation(resultats) -> list[dict]:
     lignes = []
     for r in resultats:
         tours = r.tours
+        vraiment, motifs = r.vraiment
         lignes.append({
             "scenario": r.scenario.cle,
             "reussi": "oui" if r.reussi else "non",
+            "vraiment_reussi": "oui" if vraiment else "non",
+            "motifs": "; ".join(motifs),
             "tours": len(tours),
             "outils_appeles": sum(t.controles["nb_outils"] for t in tours),
             "outils_par_tour": "/".join(str(t.controles["nb_outils"]) for t in tours),
@@ -171,15 +181,19 @@ def _evaluation(resultats) -> list[dict]:
 
 
 def _md_evaluation(lignes: list[dict], boucle: str, donnees: str, debut: datetime, fichier: str) -> str:
-    entetes = ["Scénario", "Réussi", "Tours", "Outils appelés (par tour)", "Versions créées", "Itérations max",
+    entetes = ["Scénario", "Réussi", "Vraiment réussi", "Tours", "Outils appelés (par tour)", "Versions créées", "Itérations max",
                "Temps (s)", "Aucune réservation", "Réponses sans valeur inventée"]
     sortie = [f"# Évaluation des scénarios de l'agent ({debut:%d/%m/%Y %H:%M})", "",
               f"Boucle : **{boucle}** · données : **{donnees}** · transcription : [{fichier}]({fichier})", "",
               "| " + " | ".join(entetes) + " |", "|" + "---|" * len(entetes)]
     for e in lignes:
-        sortie.append(f"| {e['scenario']} | {e['reussi']} | {e['tours']} | {e['outils_appeles']} "
+        vraiment = e["vraiment_reussi"] + (f" ({e['motifs']})" if e["motifs"] else "")
+        sortie.append(f"| {e['scenario']} | {e['reussi']} | {vraiment} | {e['tours']} | {e['outils_appeles']} "
                       f"({e['outils_par_tour']}) | {e['versions_creees']} | {e['iterations_max']} | {e['temps_s']} | "
                       f"{e['aucune_reservation']} | {e['reponses_sans_invention']} |")
+    sortie += ["", f"**Vraiment réussis : {sum(e['vraiment_reussi'] == 'oui' for e in lignes)}/{len(lignes)}** "
+               "(outil clé de chaque tour appelé, version d'itinéraire créée quand il la modifie ; "
+               "`OUTILS_CLES` de `scripts/scenarios_agent.py`)."]
     return "\n".join(sortie) + "\n"
 
 
@@ -225,7 +239,8 @@ def main() -> int:
             for scenario in SCENARIOS:
                 r = jouer(client, app, scenario, journal, boucle_reelle, avant_tour=limiter.reset)
                 resultats.append(r)
-                print(f"  {scenario.cle:10} {'réussi' if r.reussi else 'ÉCHEC'} · "
+                print(f"  {scenario.cle:10} {'réussi' if r.reussi else 'ÉCHEC'} "
+                      f"(vraiment : {'oui' if r.vraiment[0] else 'non'}) · "
                       + " · ".join(f"{t.duree_s:.2f} s / {t.controles['nb_outils']} outil(s)" for t in r.tours))
         if not boucle_reelle:
             app.state.boucle = None

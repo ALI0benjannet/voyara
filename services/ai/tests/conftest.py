@@ -8,6 +8,8 @@ from app.recherche.sql import preparer_base
 
 # Aucun appel LLM réel dans les tests : le lifespan (`with TestClient(app)`) ne préchauffe pas Ollama.
 settings.NLU_PRECHAUFFAGE = False
+# Ni appel à Groq : la clé du .env (niveau gratuit, quota partagé) est retirée pour toute la suite.
+settings.GROQ_API_KEY = None
 # Ni chargement d'e5 (≈ 1 min, 0,6 Go) : les tests de recherche injectent un faux encodeur.
 settings.RECHERCHE_PRECHAUFFAGE = False
 
