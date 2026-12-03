@@ -39,7 +39,7 @@ def instructions() -> list[str]:
 
 
 def appliquer(connexion: Connection) -> None:
-    tables = [Base.metadata.tables[n] for n in ("sources_donnees", "collectes", "offres_importees")]
+    tables = [Base.metadata.tables[n] for n in ("sources_donnees", "collectes", "offres_importees", "cles_api_prestataire")]
     Base.metadata.create_all(connexion, tables=tables, checkfirst=True)
     for instruction in instructions():
         connexion.execute(text(instruction))

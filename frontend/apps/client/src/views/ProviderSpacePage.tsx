@@ -1,48 +1,45 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { FerrisWheel, ListChecks, Trash2 } from "lucide-react";
+import {
+  BedDouble,
+  FerrisWheel,
+  FileUp,
+  KeyRound,
+  ListChecks,
+  Percent,
+  Trash2,
+} from "lucide-react";
 
-import { toApiError } from "@voyara/api/errors";
 import { cn } from "@voyara/ui/lib/utils";
 
+import { ApiKeysPanel } from "@/components/provider/ApiKeysPanel";
+import { ImportPanel } from "@/components/provider/ImportPanel";
+import { PromoEditor } from "@/components/provider/PromoEditor";
+import {
+  Field,
+  FIELD_CLASS,
+  StatutBadge,
+  SubmitButton,
+  errorMessage,
+} from "@/components/provider/ProviderUi";
+import { StayForm } from "@/components/provider/StayForm";
+import { PromoPrice } from "@/components/offres/PromoPrice";
+import { formatPrice } from "@/features/catalog/format";
 import { useCategories } from "@/features/catalog/hooks";
 import { categoryName } from "@/features/catalog/i18n-content";
-import { formatPrice } from "@/features/catalog/format";
+import type { PromoFields } from "@/features/offres/promo";
 import {
   useCreateActivity,
   useDeleteActivity,
   useMyActivities,
+  useMyOffresEnvoyees,
+  type EtatOffreEnvoyee,
+  type OfferKind,
   type Statut,
 } from "@/features/prestataire/hooks";
 
-type Tab = "activity" | "mine";
-
-const FIELD_CLASS =
-  "border-border bg-card w-full rounded-xl border px-4 py-3 text-sm transition focus-visible:ring-ring focus:outline-none focus-visible:ring-2";
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="block space-y-2">
-      <span className="text-foreground/85 block text-sm font-medium">{label}</span>
-      {children}
-    </label>
-  );
-}
-
-function StatutBadge({ statut }: { statut: Statut }) {
-  const { t } = useTranslation();
-  const tone = {
-    en_attente: "bg-amber-100 text-amber-800",
-    publiee: "bg-emerald-100 text-emerald-800",
-    refusee: "bg-red-100 text-red-700",
-  }[statut];
-  return (
-    <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", tone)}>
-      {t(`provider.statut.${statut}`)}
-    </span>
-  );
-}
+type Tab = "activity" | "stay" | "mine" | "import" | "api";
 
 /** Champ fichier traduit : le texte natif (« Aucun fichier choisi »…) suit la
  *  langue du navigateur, pas celle du site — l'input est donc masqué derrière
@@ -72,23 +69,6 @@ function PhotoInput({ name }: { name: string }) {
       </span>
     </span>
   );
-}
-
-function SubmitButton({ pending, children }: { pending: boolean; children: ReactNode }) {
-  return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="bg-primary text-primary-foreground hover:bg-primary-hover rounded-lg px-6 py-3 text-sm font-semibold transition-colors disabled:opacity-60"
-    >
-      {children}
-    </button>
-  );
-}
-
-function errorMessage(t: (key: string) => string, error: unknown) {
-  const { message } = toApiError(error);
-  return message.startsWith("errors.") ? t(message) : message;
 }
 
 /** Brouillon du formulaire : enregistré à chaque saisie dans `sessionStorage`
@@ -248,10 +228,26 @@ function ActivityForm({ onDone }: { onDone: () => void }) {
   );
 }
 
+interface Row {
+  key: string;
+  kind: OfferKind;
+  id: number;
+  title: string;
+  ref: string | null | undefined;
+  normalPrice: number;
+  unitKey: string;
+  offer: PromoFields;
+  statut: Statut;
+  onDelete: (() => void) | null;
+}
+
+/** Mes activités (statut de modération, prix du jour, promotion datée) puis toutes les offres
+ *  envoyées par import, formulaire ou API, avec leur état dans la file d'attente et le motif d'un refus. */
 function MyPublications() {
   const { t } = useTranslation();
   const { data: activities, isLoading } = useMyActivities();
   const deleteActivity = useDeleteActivity();
+  const [promoFor, setPromoFor] = useState<string | null>(null);
 
   const onDeleteError = (error: unknown) => toast.error(errorMessage(t, error));
 
@@ -259,48 +255,158 @@ function MyPublications() {
     return <div className="bg-muted h-40 animate-pulse rounded-2xl" />;
   }
 
-  const rows = (activities ?? []).map((a) => ({
+  // Une offre publiée peut avoir des réservations : sa suppression passe par l'admin.
+  const rows: Row[] = (activities ?? []).map((a) => ({
     key: `a-${a.id}`,
-    kind: t("provider.kind.activity"),
+    kind: "activity" as const,
+    id: a.id,
     title: a.titre,
-    detail: formatPrice(a.prix),
+    ref: a.ref_externe,
+    normalPrice: a.prix,
+    unitKey: "catalog.perPerson",
+    offer: a,
     statut: a.statut,
-    // Une activité publiée peut avoir des réservations : suppression via l'admin.
     onDelete:
       a.statut === "publiee" ? null : () => deleteActivity.mutate(a.id, { onError: onDeleteError }),
   }));
 
-  if (rows.length === 0) {
-    return (
-      <p className="border-input text-muted-foreground rounded-2xl border border-dashed px-5 py-12 text-center">
-        {t("provider.empty")}
-      </p>
-    );
-  }
-
   return (
-    <ul className="divide-border border-border bg-card divide-y rounded-2xl border">
-      {rows.map((row) => (
-        <li key={row.key} className="flex items-center gap-4 px-5 py-4">
-          <div className="min-w-0 flex-1">
-            <div className="text-muted-foreground text-xs font-medium uppercase">{row.kind}</div>
-            <div className="truncate font-semibold">{row.title}</div>
-            <div className="text-muted-foreground truncate text-sm">{row.detail}</div>
-          </div>
-          <StatutBadge statut={row.statut} />
-          {row.onDelete && (
-            <button
-              type="button"
-              onClick={row.onDelete}
-              title={t("provider.delete")}
-              className="text-muted-foreground rounded-lg p-2 transition-colors hover:bg-red-50 hover:text-red-600"
+    <div className="space-y-8">
+      {rows.length === 0 ? (
+        <p className="border-input text-muted-foreground rounded-2xl border border-dashed px-5 py-12 text-center">
+          {t("provider.empty")}
+        </p>
+      ) : (
+        <ul className="divide-border border-border bg-card divide-y rounded-2xl border">
+          {rows.map((row) => (
+            <li key={row.key} className="px-5 py-4">
+              <div className="flex flex-wrap items-center gap-4">
+                <div className="min-w-0 flex-1">
+                  <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs font-medium uppercase">
+                    <span>{t(`provider.kind.${row.kind}`)}</span>
+                    {row.ref && (
+                      <code dir="ltr" className="bg-muted rounded px-1.5 normal-case">
+                        {row.ref}
+                      </code>
+                    )}
+                  </div>
+                  <div className="truncate font-semibold">{row.title}</div>
+                  <PromoPrice
+                    normalPrice={row.normalPrice}
+                    offer={row.offer}
+                    unitKey={row.unitKey}
+                  />
+                  {row.offer.prix_promo != null && row.offer.promo_debut && row.offer.promo_fin && (
+                    <div className="text-muted-foreground text-xs">
+                      {t("provider.promo.period", {
+                        price: row.offer.prix_promo,
+                        start: row.offer.promo_debut,
+                        end: row.offer.promo_fin,
+                      })}
+                    </div>
+                  )}
+                </div>
+                <StatutBadge statut={row.statut} />
+                <button
+                  type="button"
+                  onClick={() => setPromoFor(promoFor === row.key ? null : row.key)}
+                  aria-expanded={promoFor === row.key}
+                  className="hover:bg-muted inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold"
+                >
+                  <Percent className="size-3.5" />
+                  {t("provider.promo.button")}
+                </button>
+                {row.onDelete && (
+                  <button
+                    type="button"
+                    onClick={row.onDelete}
+                    title={t("provider.delete")}
+                    className="text-muted-foreground rounded-lg p-2 transition-colors hover:bg-red-50 hover:text-red-600"
+                  >
+                    <Trash2 className="size-4" />
+                  </button>
+                )}
+              </div>
+              {promoFor === row.key && (
+                <PromoEditor
+                  kind={row.kind}
+                  id={row.id}
+                  normalPrice={row.normalPrice}
+                  offer={row.offer}
+                  onClose={() => setPromoFor(null)}
+                />
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <OffresEnvoyees />
+    </div>
+  );
+}
+
+const TON_ETAT: Record<EtatOffreEnvoyee, string> = {
+  en_attente: "bg-amber-100 text-amber-800",
+  publiee: "bg-emerald-100 text-emerald-800",
+  rejetee: "bg-red-100 text-red-700",
+  doublon: "bg-muted text-muted-foreground",
+};
+
+/** Offres envoyées par import, formulaire ou API : état dans la file d'attente de Voyara. */
+function OffresEnvoyees() {
+  const { t } = useTranslation();
+  const { data: offres, isLoading } = useMyOffresEnvoyees();
+  if (isLoading) return <div className="bg-muted h-24 animate-pulse rounded-2xl" />;
+  if (!offres || offres.length === 0) return null;
+  return (
+    <section className="space-y-3" aria-labelledby="offres-envoyees">
+      <div>
+        <h2 id="offres-envoyees" className="text-lg font-semibold">
+          {t("provider.sent.title")}
+        </h2>
+        <p className="text-muted-foreground text-sm">{t("provider.sent.subtitle")}</p>
+      </div>
+      <ul className="divide-border border-border bg-card divide-y rounded-2xl border">
+        {offres.map((o) => (
+          <li key={o.id} className="flex flex-wrap items-start gap-3 px-5 py-3">
+            <div className="min-w-0 flex-1">
+              <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs font-medium uppercase">
+                <span>{t(`provider.sent.types.${o.type_offre}`)}</span>
+                <code dir="ltr" className="bg-muted rounded px-1.5 normal-case">
+                  {o.ref_externe}
+                </code>
+              </div>
+              <div className="truncate font-semibold">{o.titre}</div>
+              {o.prix_dt != null && (
+                <div className="text-muted-foreground text-sm tabular-nums">
+                  {formatPrice(o.prix_dt)}
+                  {o.prix_promo_dt != null && o.promo_debut && o.promo_fin && (
+                    <>
+                      {" · "}
+                      {t("provider.promo.period", {
+                        price: o.prix_promo_dt,
+                        start: o.promo_debut,
+                        end: o.promo_fin,
+                      })}
+                    </>
+                  )}
+                </div>
+              )}
+              {o.motif_rejet && (
+                <p className="text-sm text-red-700" dir="auto">
+                  {t("provider.sent.reason")} {o.motif_rejet}
+                </p>
+              )}
+            </div>
+            <span
+              className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", TON_ETAT[o.etat])}
             >
-              <Trash2 className="size-4" />
-            </button>
-          )}
-        </li>
-      ))}
-    </ul>
+              {t(`provider.sent.etat.${o.etat}`)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -310,7 +416,10 @@ export default function ProviderSpacePage() {
 
   const tabs = [
     { id: "activity" as const, label: t("provider.tabs.activity"), Icon: FerrisWheel },
+    { id: "stay" as const, label: t("provider.tabs.stay"), Icon: BedDouble },
     { id: "mine" as const, label: t("provider.tabs.mine"), Icon: ListChecks },
+    { id: "import" as const, label: t("provider.tabs.import"), Icon: FileUp },
+    { id: "api" as const, label: t("provider.tabs.api"), Icon: KeyRound },
   ];
 
   return (
@@ -338,9 +447,12 @@ export default function ProviderSpacePage() {
       </div>
 
       {tab === "activity" && <ActivityForm onDone={() => setTab("mine")} />}
+      {tab === "stay" && <StayForm onDone={() => setTab("mine")} />}
       {tab === "mine" && <MyPublications />}
+      {tab === "import" && <ImportPanel />}
+      {tab === "api" && <ApiKeysPanel />}
 
-      {tab !== "mine" && (
+      {(tab === "activity" || tab === "stay") && (
         <p className="text-muted-foreground mt-6 text-sm">{t("provider.moderationNote")}</p>
       )}
     </main>

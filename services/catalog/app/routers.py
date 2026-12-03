@@ -9,6 +9,7 @@ from voyara_common.pagination import Page, paginate
 
 from app.database import get_db
 from app.models import Activity, Availability, CarRental, Category, Flight, Stay, Transfer
+from app.promotions import prix_actuel
 from app.schemas import ActivityRead, AvailabilityRead, CategoryRead
 from app.tags_ia import tags_de
 
@@ -255,7 +256,10 @@ def activities_batch(ids: str = Query(...), db: Session = Depends(get_db)):
             "titre": a.titre,
             "titre_en": a.titre_en,
             "titre_ar": a.titre_ar,
-            "prix": float(a.prix or 0.0),
+            # Prix du jour, promotion datée comprise (collecte, lot 3) : c'est ce montant que le
+            # booking-service facture, comme le site l'affiche.
+            "prix": prix_actuel(a, a.prix or 0.0),
+            "prix_normal": float(a.prix or 0.0),
             # `photos` permet aux autres services (réservations) d'afficher la
             # vignette sans un second appel au catalogue.
             "photos": a.photos,

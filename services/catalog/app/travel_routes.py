@@ -5,15 +5,16 @@ aux admins pour l'instant (lecture comprise) : le site client n'affiche encore
 qu'une page « bientôt disponible ». Les routes publiques viendront avec lui.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from voyara_common.auth import require_admin
 
+from app import promotions
 from app.database import Base, get_db
 from app.lieux import completer_lieux
 from app.models import Aeroport, CarRental, Flight, Stay, Transfer
@@ -49,6 +50,21 @@ class StayRead(StayIn):
     model_config = ConfigDict(from_attributes=True)
     id: int
     photos: str | None = None
+    # Promotion datée (collecte, lot 3) : active seulement entre ses deux dates, prix normal ensuite.
+    prix_promo: float | None = None
+    promo_debut: date | None = None
+    promo_fin: date | None = None
+
+    @computed_field
+    @property
+    def promo_active(self) -> bool:
+        return promotions.promo_active(self)
+
+    @computed_field
+    @property
+    def prix_actuel(self) -> float:
+        """Prix de la nuit aujourd'hui, promotion en cours comprise."""
+        return promotions.prix_actuel(self, self.prix_nuit)
 
 
 class FlightIn(BaseModel):

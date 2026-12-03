@@ -76,8 +76,9 @@ def executer_source(db: Session, source: SourceDonneesModele, instant: datetime 
 
 
 def sources_a_lancer(db: Session, instant: datetime) -> list[SourceDonneesModele]:
+    # Canal « partenaire » (lot 3) : le prestataire envoie ses offres (import, API) ; rien à aller chercher.
     return list(db.scalars(select(SourceDonneesModele).where(
-        SourceDonneesModele.actif.is_(True),
+        SourceDonneesModele.actif.is_(True), SourceDonneesModele.canal != "partenaire",
         or_(SourceDonneesModele.prochain_passage.is_(None), SourceDonneesModele.prochain_passage <= instant),
     ).order_by(SourceDonneesModele.id)))
 

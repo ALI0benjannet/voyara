@@ -216,7 +216,8 @@ def test_vol_expire_n_est_plus_proposable(db):
 
 
 def test_execution_journalisee_et_prochain_passage(db):
-    src = source(db)
+    # Canal « api » : une source « partenaire » reçoit ses offres et n'est jamais planifiée (lot 3).
+    src = source(db, canal="api")
     collecte = executer_source(db, src, INSTANT, connecteur=FauxConnecteur([sejour(src), vol(src)]))
     assert (collecte.statut, collecte.lues, collecte.creees, collecte.erreur) == ("ok", 2, 2, None)
     assert src.dernier_passage == INSTANT and src.prochain_passage == INSTANT + timedelta(minutes=60)

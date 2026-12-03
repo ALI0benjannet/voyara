@@ -120,7 +120,7 @@ export default async function ActivityDetailPage({ params }: { params: Params })
           <ActivityLocation activity={activity} />
         </article>
 
-        <BookingCard activityId={activity.id} prix={activity.prix} />
+        <BookingCard activityId={activity.id} prix={activity.prix} offer={activity} />
       </div>
     </main>
   );

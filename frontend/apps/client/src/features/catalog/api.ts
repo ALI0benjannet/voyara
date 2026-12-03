@@ -1,6 +1,8 @@
 import { api } from "@voyara/api/axios";
 import { endpoints } from "@voyara/api/endpoints";
 
+import type { PromoFields } from "@/features/offres/promo";
+
 export interface Category {
   id: number;
   nom: string;
@@ -8,7 +10,8 @@ export interface Category {
   nom_ar?: string | null;
 }
 
-export interface Activity {
+/** Activité ; promotion datée possible (collecte, lot 3). */
+export interface Activity extends PromoFields {
   id: number;
   titre: string;
   description: string;

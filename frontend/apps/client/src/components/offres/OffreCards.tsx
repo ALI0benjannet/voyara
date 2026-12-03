@@ -4,6 +4,7 @@ import { ArrowRight, Briefcase, Clock, Fuel, Plane, Settings2, Users } from "luc
 
 import { ActivityImage } from "@/components/activities/ActivityImage";
 import { BookSoonBadge } from "@/components/offres/OffresLayout";
+import { PromoPrice } from "@/components/offres/PromoPrice";
 import { formatDuration, formatPrice } from "@/features/catalog/format";
 import {
   stayDescription,
@@ -75,7 +76,7 @@ export function StayCard({ stay }: { stay: Stay }) {
           </div>
         )}
         <div className="mt-auto flex items-center justify-between gap-2 pt-3">
-          <Price value={stay.prix_nuit} unitKey="offres.perNight" />
+          <PromoPrice normalPrice={stay.prix_nuit} offer={stay} unitKey="offres.perNight" />
           <BookSoonBadge />
         </div>
       </div>

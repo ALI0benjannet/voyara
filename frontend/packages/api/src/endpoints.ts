@@ -47,6 +47,16 @@ export const endpoints = {
     activities: "/api/v1/prestataire/activities",
     activity: (id: string | number) => `/api/v1/prestataire/activities/${id}`,
     activityPhoto: (id: string | number) => `/api/v1/prestataire/activities/${id}/photo`,
+    activityPromo: (id: string | number) => `/api/v1/prestataire/activities/${id}/promo`,
+    /** Flux des partenaires (collecte, lot 3) : tout passe par la file du lot 1. */
+    offres: "/api/v1/prestataire/offres",
+    offresImportees: "/api/v1/prestataire/offres-importees",
+    import: "/api/v1/prestataire/import",
+    importTemplate: "/api/v1/prestataire/import/modele",
+    apiKeys: "/api/v1/prestataire/cles",
+    apiKey: (id: string | number) => `/api/v1/prestataire/cles/${id}`,
+    /** Poussée par le système du partenaire (en-tête X-Api-Key, sans JWT). */
+    pushOffers: "/api/v1/prestataire/api/offres",
   },
   moderation: {
     activities: "/api/v1/moderation/activities",
