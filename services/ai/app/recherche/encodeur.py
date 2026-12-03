@@ -105,6 +105,13 @@ class Encodeur:
         return np.asarray(self._modele.encode([f"passage: {t}" for t in textes], normalize_embeddings=True,
                                               batch_size=self._taille_lot), dtype=np.float32)
 
+    def encoder_requetes(self, textes: Sequence[str]) -> np.ndarray:
+        """Préfixe `query:` pour chaque texte (comparaison symétrique demande ↔ demande, module 1)."""
+        if self._modele is None:
+            raise RuntimeError("encodeur non chargé")
+        return np.asarray(self._modele.encode([f"query: {t}" for t in textes], normalize_embeddings=True,
+                                              batch_size=self._taille_lot), dtype=np.float32)
+
     def encoder_requete(self, texte: str) -> np.ndarray:
         if self._modele is None:
             raise RuntimeError("encodeur non chargé")

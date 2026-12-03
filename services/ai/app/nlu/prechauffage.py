@@ -35,7 +35,7 @@ def cible_ollama(client_llm: Any) -> bool:
 
 
 async def prechauffer(client_llm: Any, delai_s: float, etat: dict[str, Any], priorite_regles: bool = False,
-                      schema_minimal: bool = False) -> None:
+                      schema_minimal: bool = False, selecteur: Any = None) -> None:
     """Un appel hybride neutre. `etat` (dans `app.state`) suit : `en_cours`, puis `pret`, `repli`,
     `ignore` ou `injoignable`, avec la durée. Ne lève jamais (sauf annulation à l'arrêt).
     `priorite_regles` et `schema_minimal` : ceux de la route, pour construire le cache du même prompt."""
@@ -52,7 +52,7 @@ async def prechauffer(client_llm: Any, delai_s: float, etat: dict[str, Any], pri
     try:
         reponse = await comprendre(TEXTE_PRECHAUFFAGE, date.today(), client_llm=client_llm,
                                    methode="hybride", delai_s=delai_s, priorite_regles=priorite_regles,
-                                   schema_minimal=schema_minimal)
+                                   schema_minimal=schema_minimal, selecteur=selecteur)
     except Exception:  # noqa: BLE001 — `comprendre` ne lève pas ; garde-fou du démarrage
         logger.exception("Préchauffage : erreur inattendue")
         reponse = None
@@ -70,5 +70,6 @@ def lancer_prechauffage(app: Any, settings: Any) -> asyncio.Task | None:
     return asyncio.create_task(
         prechauffer(getattr(app.state, "llm", None), settings.NLU_DELAI_PRECHAUFFAGE_S, app.state.prechauffage,
                     priorite_regles=getattr(settings, "NLU_PRIORITE_REGLES", False),
-                    schema_minimal=getattr(settings, "NLU_SCHEMA_MINIMAL", False)),
+                    schema_minimal=getattr(settings, "NLU_SCHEMA_MINIMAL", False),
+                    selecteur=getattr(app.state, "selecteur_exemples", None)),
         name="prechauffage-ollama")

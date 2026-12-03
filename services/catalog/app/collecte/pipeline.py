@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session
 
 from app.collecte.contrat import OffreNormalisee
 from app.collecte.modeles import OffreImportee, SourceDonneesModele
+from app.collecte.qualite import ContexteQualite, controler_qualite
 from app.lieux import completer_lieux, normaliser
 from app.models import Activity, Aeroport, CarRental, Category, Flight, Stay, Transfer
 
@@ -159,6 +160,7 @@ def traiter(db: Session, source: SourceDonneesModele, offres: list[OffreNormalis
     """Fait entrer une liste d'offres dans la file, puis publie celles d'une source de confiance."""
     instant = instant or maintenant()
     bilan = Bilan(lues=len(offres))
+    contexte = ContexteQualite.charger(db)  # contrôles de qualité du lot 6 (référentiels chargés une fois)
     for offre in offres:
         if offre.source_id != source.id:
             raise ValueError(f"offre de la source {offre.source_id} traitée avec la source {source.id}")
@@ -171,7 +173,7 @@ def traiter(db: Session, source: SourceDonneesModele, offres: list[OffreNormalis
         ligne.collecte_id, ligne.donnees, ligne.empreinte = collecte_id, offre.model_dump(mode="json"), emp
         ligne.motif_rejet = None
 
-        motif = controler(offre, instant)
+        motif = controler(offre, instant) or controler_qualite(contexte, offre, instant)
         if motif:
             ligne.etat, ligne.motif_rejet = "rejetee", motif
             bilan.rejetees += 1

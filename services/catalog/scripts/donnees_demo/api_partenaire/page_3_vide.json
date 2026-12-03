@@ -1,0 +1,6 @@
+{
+  "_origine": "COPIE pour la démo du lot 6 (scripts/demo_qualite.py) de tests/donnees/api_partenaire/page_3_vide.json, qui n'est pas modifié. Ajouts : type, description, localisation (et capacité de SEJ-005) des offres valides, champs exigés par le pipeline pour un séjour. Éléments invalides inchangés. CONSTRUIT pour les tests — API partenaire fictive. Page 3 : vide (fin de la pagination par page).",
+  "data": {
+    "offres": []
+  }
+}

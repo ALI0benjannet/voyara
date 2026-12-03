@@ -6,6 +6,7 @@ réponse attendue est l'annotation relue, réduite aux champs du schéma demand�
 """
 
 import json
+from collections.abc import Sequence
 from functools import lru_cache
 from typing import Any
 
@@ -109,16 +110,19 @@ def reponse_exemple(attendu: dict[str, Any], complet: bool, transport: bool = Fa
 
 
 def construire_messages(texte: str, complet: bool = False, transport: bool = False,
-                        minimal: bool = False) -> tuple[str, list[Message]]:
+                        minimal: bool = False,
+                        exemples: Sequence[dict[str, Any]] | None = None) -> tuple[str, list[Message]]:
     """(consigne système, messages) : exemples few-shot en tours user / assistant, puis la demande.
-    `minimal=True` : schéma minimal de la variante B (ignoré avec `complet` ou `transport`)."""
+    `minimal=True` : schéma minimal de la variante B (ignoré avec `complet` ou `transport`).
+    `exemples` : demandes du dev choisies pour cette demande (`exemples.SelecteurExemples`) ; `None`
+    → les 5 exemples fixes."""
     minimal = minimal and not complet and not transport
     if minimal:
         systeme = SYSTEME_MINIMAL
     else:
         systeme = SYSTEME + (SYSTEME_COMPLET_EN_PLUS if complet else SYSTEME_TRANSPORT_EN_PLUS if transport else "")
     messages: list[Message] = []
-    for d in exemples_dev():
+    for d in (exemples_dev() if exemples is None else exemples):
         messages.append(Message("user", d["texte"]))
         reponse = reponse_exemple(d["attendu"], complet, transport=transport and not complet, minimal=minimal)
         messages.append(Message("assistant", json.dumps(reponse, ensure_ascii=False)))

@@ -293,13 +293,28 @@ def etiquette_schema(schema: dict | None, systeme: str | None) -> str:
     return f"s{empreinte.hexdigest()[:10]}"
 
 
+def etiquette_exemples(messages: list) -> str:
+    """Étiquette des exemples few-shot dans la clé du cache (sous-tâche few-shot dynamique).
+    Les exemples sont les tours `user` avant la demande (dernier message). Les 5 exemples fixes
+    historiques (ou aucun exemple) → "" : les clés publiées restent identiques. Tout autre jeu
+    d'exemples → `:x<empreinte>` des textes, dans l'ordre (l'ordre change le prompt)."""
+    from app.nlu.prompt import exemples_dev
+
+    textes = [m.contenu for m in messages[:-1] if m.role == "user"]
+    if not textes or textes == [d["texte"] for d in exemples_dev()]:
+        return ""
+    empreinte = hashlib.sha256(json.dumps(textes, ensure_ascii=False).encode()).hexdigest()[:10]
+    return f":x{empreinte}"
+
+
 class CacheModeleIncoherent(RuntimeError):
     """Le fichier de cache contient les sorties d'un autre modèle que celui demandé."""
 
 
 class ClientLLMCache:
-    """Enveloppe d'un `ClientLLM` : sorties brutes mises en cache par (demande, schéma + consigne),
-    dans un fichier propre au modèle (`fichier_cache`). Une sortie d'un autre modèle est refusée."""
+    """Enveloppe d'un `ClientLLM` : sorties brutes mises en cache par (demande, schéma + consigne,
+    exemples few-shot), dans un fichier propre au modèle (`fichier_cache`). Une sortie d'un autre
+    modèle est refusée."""
 
     def __init__(self, client: Any, chemin: Path, reessayer: bool = False, modele: str | None = None):
         self.client = client
@@ -327,7 +342,8 @@ class ClientLLMCache:
     async def generer(self, messages, **params):
         from app.llm.base import LLMIndisponible, LLMSortieInvalide, ReponseLLM
 
-        cle = f"{self.cle_courante}:{etiquette_schema(params.get('schema_sortie'), params.get('systeme'))}"
+        cle = (f"{self.cle_courante}:{etiquette_schema(params.get('schema_sortie'), params.get('systeme'))}"
+               f"{etiquette_exemples(messages)}")
         if cle not in self.entrees:
             self.appels_reels += 1
             debut = time.perf_counter()
@@ -338,6 +354,8 @@ class ClientLLMCache:
                 e = {"cle": cle, "donnees": r.donnees, "provider": r.provider, "modele": r.modele,
                      "latence_ms": r.latence_ms, "tokens_entree": r.tokens_entree,
                      "tokens_sortie": r.tokens_sortie}
+                if getattr(r, "durees", None):
+                    e["durees"] = r.durees
             except CacheModeleIncoherent:
                 raise
             except Exception as exc:  # noqa: BLE001 — mémorisé, puis relevé comme le ferait le client
@@ -382,6 +400,7 @@ class Resultat:
     methode: str
     repli: bool
     llm_latence_ms: int | None = None
+    exemples: dict | None = None  # exemples dynamiques choisis (ids, similarités, durée) ; None = fixes
 
 
 @dataclass
@@ -396,7 +415,7 @@ class Run:
 
 async def executer(methode: str, demandes: list[dict], cache: ClientLLMCache | None, verbeux: bool = True,
                    transport_llm: bool = False, garde_voyageurs: bool = True, priorite_regles: bool = False,
-                   schema_minimal: bool = False) -> Run:
+                   schema_minimal: bool = False, selecteur: Any = None) -> Run:
     from app.nlu.extraction import AVERTISSEMENT_REPLI, comprendre
 
     run = Run(methode, demandes[0]["jeu"] if demandes else "")
@@ -406,11 +425,13 @@ async def executer(methode: str, demandes: list[dict], cache: ClientLLMCache | N
             cache.cle_courante = cache.cle(d)
             cache.derniere = None
         appels_avant = cache.appels_reels if cache is not None else 0
+        if selecteur is not None:
+            selecteur.dernier = None  # demande sans appel LLM : aucun exemple hérité de la précédente
         debut = time.perf_counter()
         reponse = await comprendre(d["texte"], date.fromisoformat(d["date_reference"]), client_llm=cache,
                                    methode=METHODES_SCRIPT[methode], transport_llm=transport_llm,
                                    garde_voyageurs=garde_voyageurs, priorite_regles=priorite_regles,
-                                   schema_minimal=schema_minimal)
+                                   schema_minimal=schema_minimal, selecteur=selecteur)
         local_ms = round((time.perf_counter() - debut) * 1000)
         llm_ms = cache.derniere.get("latence_ms") if cache is not None and cache.derniere else None
         if cache is not None and cache.derniere and cache.derniere.get("modele"):
@@ -420,7 +441,8 @@ async def executer(methode: str, demandes: list[dict], cache: ClientLLMCache | N
         appel_reel = cache is not None and cache.appels_reels > appels_avant
         latence = local_ms if appel_reel or cache is None else local_ms + (llm_ms or 0)
         run.resultats.append(Resultat(d, predit, latence,
-                                      reponse.methode, AVERTISSEMENT_REPLI in reponse.avertissements, llm_ms))
+                                      reponse.methode, AVERTISSEMENT_REPLI in reponse.avertissements, llm_ms,
+                                      getattr(selecteur, "dernier", None)))
         if verbeux and cache is not None:
             print(f"  [{i}/{len(demandes)}] {d['id']} {reponse.methode} {((llm_ms or 0) / 1000):.0f} s", flush=True)
     run.duree_s = time.perf_counter() - debut_run

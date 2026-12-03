@@ -1,0 +1,54 @@
+{
+ "qwen2.5:3b": {
+  "date": "2026-12-02 23:22",
+  "demande": "V-010",
+  "usages": {
+   "fixes": {
+    "tokens_prompt": 886,
+    "tokens_sortie": 61,
+    "marge": 2036,
+    "latence_ms": 61853,
+    "exemples": "fixes"
+   },
+   "dynamiques_k5_pire_cas": {
+    "tokens_prompt": 1094,
+    "tokens_sortie": 79,
+    "marge": 1828,
+    "latence_ms": 63322,
+    "exemples": [
+     "H-129",
+     "H-101",
+     "H-033",
+     "H-119",
+     "H-123"
+    ]
+   }
+  }
+ },
+ "qwen2.5:1.5b": {
+  "date": "2026-12-02 23:24",
+  "demande": "V-010",
+  "usages": {
+   "fixes": {
+    "tokens_prompt": 886,
+    "tokens_sortie": 61,
+    "marge": 2036,
+    "latence_ms": 25180,
+    "exemples": "fixes"
+   },
+   "dynamiques_k5_pire_cas": {
+    "tokens_prompt": 1094,
+    "tokens_sortie": 71,
+    "marge": 1828,
+    "latence_ms": 31789,
+    "exemples": [
+     "H-129",
+     "H-101",
+     "H-033",
+     "H-119",
+     "H-123"
+    ]
+   }
+  }
+ }
+}

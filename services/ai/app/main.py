@@ -39,6 +39,7 @@ from app.llm_test.routes import router as router_llm_test
 from app.nlu.prechauffage import lancer_prechauffage
 from app.nlu.routes import router as router_nlu
 from app.recherche.encodeur import Encodeur
+from app.nlu.exemples import creer_selecteur
 from app.recherche.internes import EtatIndexation
 from app.recherche.internes import router as router_internes
 from app.recherche.moteur import MoteurRecherche
@@ -98,6 +99,8 @@ async def lifespan(app: FastAPI):
     app.state.boucle = BoucleLLM()
     if settings.RECHERCHE_PRECHAUFFAGE:
         app.state.encodeur.prechauffer()  # thread : le démarrage ne l'attend pas
+    # Module 1 : exemples few-shot dynamiques (même encodeur e5) ; None tant que NLU_EXEMPLES=fixes.
+    app.state.selecteur_exemples = creer_selecteur(settings, app.state.encodeur)
     logger.info("Fournisseur LLM : %s (clé Claude %s)", settings.LLM_PROVIDER,
                 "présente" if settings.ANTHROPIC_API_KEY else "absente")
     # Préchauffage d'Ollama en arrière-plan : le démarrage ne l'attend pas (pistes NLU).

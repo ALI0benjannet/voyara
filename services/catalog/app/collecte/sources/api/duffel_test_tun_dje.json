@@ -1,0 +1,25 @@
+{
+  "nom": "Duffel — vols de test TUN → DJE (API officielle, mode test)",
+  "canal": "api",
+  "url": "https://api.duffel.com",
+  "frequence_min": 360,
+  "confiance": "manuelle",
+  "actif": false,
+  "preuve_autorisation": "API officielle Duffel, compte de test — conditions acceptées le JJ/MM/2026",
+  "configuration": {
+    "connecteur": "duffel",
+    "cle_env": "DUFFEL_TOKEN",
+    "lignes": [["TUN", "DJE"]],
+    "jours": [7, 14],
+    "classes": ["economy"],
+    "max_connexions": 0,
+    "max_requetes": 2,
+    "frequence_h": 6,
+    "places_par_defaut": 9,
+    "taux_change": {
+      "date": "2026-12-01",
+      "source": "TEST — taux fictifs, à remplacer par les taux BCT du jour",
+      "taux": {"EUR": 3.40, "GBP": 4.00, "USD": 3.10}
+    }
+  }
+}

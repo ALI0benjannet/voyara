@@ -1,0 +1,11 @@
+{
+  "_origine": "CONSTRUIT d'après la documentation Duffel v2 (Response handling, Errors) — PAS une vraie réponse.",
+  "errors": [{
+    "type": "authentication_error",
+    "code": "access_token_not_found",
+    "title": "Access token not found",
+    "message": "The provided access token was not found",
+    "documentation_url": "https://duffel.com/docs/api/overview/response-handling"
+  }],
+  "meta": {"status": 401, "request_id": "REQ_TEST_401"}
+}
