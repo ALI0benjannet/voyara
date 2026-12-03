@@ -111,13 +111,15 @@ def offres_expirees(db: Session, source_id: int, instant: datetime) -> int:
     return total
 
 
-def doublons_entre_canaux(db: Session) -> tuple[list[dict[str, Any]], Counter]:
+def doublons_entre_canaux(db: Session, source_ids: set[int] | None = None) -> tuple[list[dict[str, Any]], Counter]:
     """Paires de canaux qui partagent des empreintes, et nombre d'offres de chaque source concernées."""
     par_empreinte: dict[str, set[tuple[int, str]]] = defaultdict(set)
-    for emp, source_id, canal in db.execute(
-            select(OffreImportee.empreinte, OffreImportee.source_id, SourceDonneesModele.canal)
-            .join(SourceDonneesModele, SourceDonneesModele.id == OffreImportee.source_id)
-            .where(OffreImportee.etat != "rejetee")):
+    requete = (select(OffreImportee.empreinte, OffreImportee.source_id, SourceDonneesModele.canal)
+               .join(SourceDonneesModele, SourceDonneesModele.id == OffreImportee.source_id)
+               .where(OffreImportee.etat != "rejetee"))
+    if source_ids is not None:
+        requete = requete.where(OffreImportee.source_id.in_(source_ids))
+    for emp, source_id, canal in db.execute(requete):
         par_empreinte[emp].add((source_id, canal))
     paires: Counter = Counter()
     par_source: Counter = Counter()
@@ -134,13 +136,18 @@ def doublons_entre_canaux(db: Session) -> tuple[list[dict[str, Any]], Counter]:
     return lignes, par_source
 
 
-def calculer(db: Session, instant: datetime | None = None, fenetre_jours: int = 7) -> dict[str, Any]:
-    """Indicateurs de toutes les sources à `instant` (maintenant par défaut), collectes de la fenêtre."""
+def calculer(db: Session, instant: datetime | None = None, fenetre_jours: int = 7,
+             source_ids: set[int] | None = None) -> dict[str, Any]:
+    """Indicateurs des sources (toutes, ou `source_ids`) à `instant` (maintenant par défaut), collectes de la
+    fenêtre. Seules les collectes commencées avant `instant` sont vues (indicateurs « à un instant donné »)."""
     instant = _aware(instant) or datetime.now(UTC)
     debut_fenetre = instant - timedelta(days=fenetre_jours)
-    paires, entre_canaux = doublons_entre_canaux(db)
+    paires, entre_canaux = doublons_entre_canaux(db, source_ids)
     sources = []
-    for s in db.scalars(select(SourceDonneesModele).order_by(SourceDonneesModele.id)):
+    requete = select(SourceDonneesModele).order_by(SourceDonneesModele.id)
+    if source_ids is not None:
+        requete = requete.where(SourceDonneesModele.id.in_(source_ids))
+    for s in db.scalars(requete):
         ind = IndicateursSource(source_id=s.id, nom=s.nom, canal=s.canal, actif=s.actif, confiance=s.confiance,
                                 frequence_min=s.frequence_min, doublons_entre_canaux=entre_canaux[s.id])
         derniere = db.scalar(select(Collecte).where(Collecte.source_id == s.id, Collecte.debut <= instant)

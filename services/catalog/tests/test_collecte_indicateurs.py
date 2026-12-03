@@ -212,3 +212,41 @@ def test_export_csv(db, tmp_path):
     with open(tmp_path / "collecte_offres_age.csv", encoding="utf-8") as f:
         assert {"source": "Source export", "canal": "partenaire", "type_offre": "sejour", "age_h": "1.0"} in list(
             csv.DictReader(f))
+
+
+# ------------------------------------------------------------------------------------------ démo du lot 6
+
+
+@pytest.fixture
+def aucun_reseau(monkeypatch):
+    import httpx
+
+    def interdit(*_args, **_kwargs):
+        raise AssertionError("appel réseau interdit dans les tests")
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", interdit)
+
+
+def test_demo_transaction_annulee_et_csv(test_engine, tmp_path, aucun_reseau):
+    from scripts.demo_qualite import TABLES, compter, jouer_demo
+
+    avant = compter(test_engine)
+    r = jouer_demo(test_engine, tmp_path)
+    assert compter(test_engine) == avant and r["comptes"] == (avant, avant) and set(avant) == set(TABLES)
+    attendus = {"collecte_sources.csv", "collecte_doublons_canaux.csv", "collecte_collectes.csv",
+                "collecte_offres_age.csv", "collecte_motifs.csv", "collecte_retard.csv", "collecte_controles.csv",
+                "collecte_indicateurs.md"}
+    assert attendus <= {p.name for p in tmp_path.iterdir()}
+    sources = {s["nom"]: s for s in r["indicateurs"]["sources"]}
+    assert len(sources) == 4  # seules les sources de la démo, même si la base en contient d'autres
+    duffel = sources["DÉMO Duffel (réponse enregistrée)"]
+    assert duffel["collectes_en_erreur"] == 12  # panne du jour 3 au jour 5 : 3 jours × 4 passages
+    en_retard = {x["instant"] for releve in r["retard"] for x in releve
+                 if x["source"] == duffel["nom"] and x["en_retard"]}
+    assert min(en_retard) == "2026-12-03T12:00:00+01:00" and max(en_retard) == "2026-12-06T00:00:00+01:00"
+    assert r["indicateurs"]["doublons_entre_canaux"] == [
+        {"canal_a": "partenaire", "canal_b": "scraping", "offres_communes": 2}]
+    controles = {c["controle"]: c for c in r["controles"]}
+    assert (controles["prix"]["offres_refusees"], controles["remise"]["offres_refusees"]) == (1, 1)
+    assert controles["promo_sans_fin"]["actif"] is False and controles["promo_sans_fin"]["offres_refusees"] == 2
+    assert sources["DÉMO API partenaire fictive"]["taux_rejet"] == 1.0

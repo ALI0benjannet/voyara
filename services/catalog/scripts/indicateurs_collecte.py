@@ -6,7 +6,7 @@ Deux modes, sans aucun appel réseau :
   poste qui a des collectes réelles (celui d'Ons) ;
 - `--demo` : scénario de 7 jours simulés joué dans une TRANSACTION ANNULÉE de `voyara_catalog` (comme les
   tests), avec des réponses enregistrées et des sources construites ; les comptes des tables touchées sont
-  vérifiés identiques avant et après (voir `app/collecte/demo_qualite.py`).
+  vérifiés identiques avant et après (voir `scripts/demo_qualite.py`).
 
 Usage (depuis services/catalog, Postgres démarré) :
     ..\\..\\.venv\\Scripts\\python scripts\\indicateurs_collecte.py --demo
@@ -48,12 +48,16 @@ def ecrire(chemin: Path, colonnes: list[str] | tuple[str, ...], lignes: list[dic
         ecrivain.writerows(lignes)
 
 
-def lignes_collectes(db: Session, instant: datetime, fenetre_jours: int) -> list[dict[str, Any]]:
+def lignes_collectes(db: Session, instant: datetime, fenetre_jours: int,
+                     source_ids: set[int] | None = None) -> list[dict[str, Any]]:
     debut = instant - timedelta(days=fenetre_jours)
+    requete = (select(Collecte, SourceDonneesModele)
+               .join(SourceDonneesModele, SourceDonneesModele.id == Collecte.source_id)
+               .where(Collecte.debut > debut, Collecte.debut <= instant).order_by(Collecte.debut, Collecte.id))
+    if source_ids is not None:
+        requete = requete.where(Collecte.source_id.in_(source_ids))
     lignes = []
-    for c, s in db.execute(select(Collecte, SourceDonneesModele).join(
-            SourceDonneesModele, SourceDonneesModele.id == Collecte.source_id)
-            .where(Collecte.debut > debut, Collecte.debut <= instant).order_by(Collecte.debut, Collecte.id)):
+    for c, s in db.execute(requete):
         lignes.append({"source": s.nom, "canal": s.canal, "debut": _aware(c.debut).isoformat(), "statut": c.statut,
                        "lues": c.lues, "creees": c.creees, "mises_a_jour": c.mises_a_jour,
                        "en_attente": c.en_attente, "rejetees": c.rejetees, "doublons": c.doublons,
@@ -61,8 +65,9 @@ def lignes_collectes(db: Session, instant: datetime, fenetre_jours: int) -> list
     return lignes
 
 
-def lignes_ages(db: Session, instant: datetime) -> list[dict[str, Any]]:
-    noms = {s.id: (s.nom, s.canal) for s in db.scalars(select(SourceDonneesModele))}
+def lignes_ages(db: Session, instant: datetime, source_ids: set[int] | None = None) -> list[dict[str, Any]]:
+    noms = {s.id: (s.nom, s.canal) for s in db.scalars(select(SourceDonneesModele))
+            if source_ids is None or s.id in source_ids}
     lignes = []
     for modele in MODELES:
         for source_id, collecte_le in db.execute(select(modele.source_id, modele.collecte_le).where(
@@ -73,10 +78,12 @@ def lignes_ages(db: Session, instant: datetime) -> list[dict[str, Any]]:
     return lignes
 
 
-def exporter(db: Session, instant: datetime, fenetre_jours: int, sortie: Path) -> dict[str, Any]:
-    """Écrit les CSV tirés de la base (sources, motifs, doublons entre canaux, collectes, âges)."""
+def exporter(db: Session, instant: datetime, fenetre_jours: int, sortie: Path,
+             source_ids: set[int] | None = None) -> dict[str, Any]:
+    """Écrit les CSV tirés de la base (sources, doublons entre canaux, collectes, âges) ; renvoie les
+    indicateurs et, dans `_motifs_pipeline`, les motifs des offres rejetées (CSV des motifs écrit par l'appelant)."""
     sortie.mkdir(parents=True, exist_ok=True)
-    resultat = calculer(db, instant, fenetre_jours)
+    resultat = calculer(db, instant, fenetre_jours, source_ids)
     sources = []
     motifs = []
     for s in resultat["sources"]:
@@ -90,8 +97,9 @@ def exporter(db: Session, instant: datetime, fenetre_jours: int, sortie: Path) -
            resultat["doublons_entre_canaux"])
     ecrire(sortie / "collecte_collectes.csv", ("source", "canal", "debut", "statut", "lues", "creees",
                                                "mises_a_jour", "en_attente", "rejetees", "doublons", "erreur"),
-           lignes_collectes(db, instant, fenetre_jours))
-    ecrire(sortie / "collecte_offres_age.csv", ("source", "canal", "type_offre", "age_h"), lignes_ages(db, instant))
+           lignes_collectes(db, instant, fenetre_jours, source_ids))
+    ecrire(sortie / "collecte_offres_age.csv", ("source", "canal", "type_offre", "age_h"),
+           lignes_ages(db, instant, source_ids))
     resultat["_motifs_pipeline"] = motifs
     return resultat
 
@@ -108,7 +116,7 @@ def main() -> int:
     from app.database import engine
 
     if args.demo:
-        from app.collecte.demo_qualite import jouer_demo
+        from scripts.demo_qualite import jouer_demo
 
         jouer_demo(engine, args.sortie)
         return 0
