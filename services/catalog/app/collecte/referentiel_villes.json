@@ -1,0 +1,15 @@
+{
+  "_origine": "Référentiel des villes du contrôle « ville inconnue » (lot 6). Complété au contrôle par les villes des aéroports et celles déjà présentes dans le catalogue. Liste établie à la main le 03/12/2026 : les 24 chefs-lieux de gouvernorat et les principaux lieux touristiques de Tunisie. Comparaison sans accents, casse ni séparateurs (app.lieux.normaliser).",
+  "gouvernorats": [
+    "Tunis", "Ariana", "Ben Arous", "La Manouba", "Nabeul", "Zaghouan", "Bizerte", "Béja", "Jendouba", "Le Kef",
+    "Siliana", "Sousse", "Monastir", "Mahdia", "Sfax", "Kairouan", "Kasserine", "Sidi Bouzid", "Gabès", "Médenine",
+    "Tataouine", "Gafsa", "Tozeur", "Kébili"
+  ],
+  "lieux_touristiques": [
+    "Djerba", "Houmt Souk", "Midoun", "Aghir", "Zarzis", "Hammamet", "Yasmine Hammamet", "Nabeul", "Kélibia",
+    "Korba", "El Haouaria", "Port El Kantaoui", "Hammam Sousse", "Skanès", "Enfidha", "Gammarth", "La Marsa",
+    "Sidi Bou Saïd", "Carthage", "La Goulette", "Tabarka", "Aïn Draham", "El Jem", "Douz", "Matmata", "Nefta",
+    "Chebika", "Tamerza", "Ksar Ghilane", "Kerkennah", "Dougga", "Testour", "Ghar El Melh", "Raf Raf", "Mahrès",
+    "Chenini", "Tataouine", "Bulla Regia", "Zaghouan", "Djerba Midoun", "Djerba Houmt Souk"
+  ]
+}
