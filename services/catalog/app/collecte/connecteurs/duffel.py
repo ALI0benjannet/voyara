@@ -19,8 +19,12 @@ Conversion d'une offre Duffel en `OffreNormalisee` (type `vol`) :
 - `valide_jusqu_au` = collecte + 2 × `frequence_h`, sans dépasser le départ (décision d'équipe : l'expiration
   Duffel, trop courte, est gardée dans `details.offre_expire_le`) ;
 - `details` reprend les colonnes de `flights` (horaires en heure locale de l'aéroport, sans fuseau, comme
-  `flights.depart_le`) ; `places_disponibles` vaut `None` : Duffel ne la donne pas (valeur par défaut à fixer
-  par le pipeline du lot 1) ;
+  `flights.depart_le`). Duffel ne donne pas le nombre de places : `places_disponibles` vaut
+  `places_par_defaut` de la configuration (9 pour la source de test), avec `details.places_estimees = true`
+  pour dire que ce nombre est une estimation Voyara et non une donnée de Duffel ; sans `places_par_defaut`,
+  il vaut `None` (le pipeline du lot 1 en fait 0 et le vol est masqué) ;
+- un vol avec plus de `max_connexions` correspondances est écarté (`Rejet`) : `flights` n'a pas de colonne
+  d'escales, un vol avec correspondance y paraîtrait direct ;
 - prix converti en DT avec les taux datés de la configuration, recopiés dans `details.taux_change`.
 
 Une offre illisible ou dans une devise sans taux est écartée (`Rejet`) ; une recherche en échec fait échouer
@@ -87,6 +91,7 @@ class ConfigDuffel(BaseModel):
     supplier_timeout_ms: int = Field(10_000, ge=2_000, le=60_000)
     delai_s: float = Field(20.0, gt=0)
     taux_change: TauxChange
+    places_par_defaut: int | None = Field(None, ge=1, le=500)  # Duffel ne donne pas les places : estimation
     autoriser_production: bool = False
 
     @field_validator("lignes")
@@ -243,6 +248,9 @@ class ConnecteurDuffel:
         segments_bruts = brute["slices"][0]["segments"]
         if not segments_bruts:
             raise ValueError("offre sans segment")
+        if len(segments_bruts) - 1 > cfg.max_connexions:
+            raise ValueError(f"vol avec {len(segments_bruts) - 1} correspondance(s) alors que max_connexions = "
+                             f"{cfg.max_connexions}")
         segments = [self._segment(s) for s in segments_bruts]
         premier, dernier = segments[0], segments[-1]
 
@@ -271,7 +279,8 @@ class ConnecteurDuffel:
             "depart_le": premier.depart.isoformat(),
             "arrivee_le": dernier.arrivee.isoformat(),
             "classe": classe,
-            "places_disponibles": None,  # Duffel ne la donne pas : valeur par défaut à fixer par le lot 1
+            "places_disponibles": cfg.places_par_defaut,  # Duffel ne la donne pas : estimation de la source
+            "places_estimees": cfg.places_par_defaut is not None,
             # Propres à Duffel
             "escales": len(segments) - 1,
             "segments": [{"numero": s.numero, "origine": s.origine, "destination": s.destination,

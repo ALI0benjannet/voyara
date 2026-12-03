@@ -1,6 +1,6 @@
 # Collecte des offres — Lot 2 : connecteurs API officielles (Duffel, API partenaire générique)
 
-> Date : 2026-12-02 · Branche : collecte/lot-2-api · Module(s) : 2e source de données (service catalog) · Responsable : Boutheina Rjab
+> Date : 2026-12-02, branchement sur le pipeline du lot 1 le 2026-12-03 (§9) · Branche : collecte/lot-2-api · Module(s) : 2e source de données (service catalog) · Responsable : Boutheina Rjab
 
 Plan de référence : `plan-collecte-offres.pdf` (27/11/2026), §3.2 (canal B), §6 (lot 2) et annexe (contrat).
 Partie 1, déjà livrée (PR n° 10) : le contrat commun `OffreNormalisee` / `Connecteur` / `SourceDonnees`
@@ -188,6 +188,7 @@ Pas de mesure sur de vraies données Duffel : en attente de l'accord et des taux
 ## 6. Limites, dette technique, risques
 
 - **Publication non testée de bout en bout** (critères 1 et 2 du plan) : elle dépend du pipeline du lot 1.
+  **Fait le 03/12/2026** (§9), avec la réponse enregistrée rejouée par le vrai pipeline.
   Déjà prouvé ici :
   - les `details` alimentent un `Flight` (test qui construit la ligne) ;
   - deux collectes du même vol avec des `id` Duffel différents donnent la même `ref_externe` et le nouveau
@@ -196,6 +197,7 @@ Pas de mesure sur de vraies données Duffel : en attente de l'accord et des taux
 - **À signaler à Ons (lot 1)** :
   1. `places_disponibles` vaut `None` pour Duffel. Le pipeline doit fixer une valeur par défaut à la
      publication : `flights.places_disponibles` vaut 0 par défaut, et un vol à 0 place n'est pas réservable ;
+     **réglé le 03/12 côté connecteur** (`places_par_defaut`, §9) ;
   2. le pipeline doit attraper `ErreurCollecte` (statut `echec` + message), et peut appeler
      `collecter_detaille()` pour remplir `collectes.rejetees` ;
   3. `frequence_h` est lue dans `configuration`, faute de colonne dans l'interface `SourceDonnees` :
@@ -243,3 +245,143 @@ Pas de mesure sur de vraies données Duffel : en attente de l'accord et des taux
 - Lot 1 (Ons) : pipeline, tables, publication, puis intégration des deux connecteurs (critères 1 et 2).
 - Lot 6 (Boutheina) : contrôles et déduplication entre canaux, indicateurs. `collecter_detaille().rejets`
   fournit le taux de rejet par source.
+
+## 9. Suite du 03/12/2026 : branchement sur le pipeline du lot 1
+
+Le pipeline d'Ons (lots 1 et 4) est arrivé dans `main`. La branche a été mise à jour avec `main` (commit de
+fusion `62df9a7` ; conflits de `docs/ia/README.md`, `docs/ia/journal.md` et `docs/plan.md` résolus en gardant
+les deux côtés ; catalog **236 passed** après la fusion). Plan validé par Boutheina avant le code.
+
+### 9.1 Réalisé
+
+| Fichier | Créé / modifié | Propriétaire | Rôle (une ligne) |
+|---|---|---|---|
+| `services/catalog/app/collecte/connecteurs/aiguilleur.py` | créé | Boutheina | `ConnecteurApi` : un seul connecteur pour le canal `api`, aiguille vers Duffel ou l'API partenaire selon `configuration.connecteur`. |
+| `services/catalog/app/collecte/connecteurs/__init__.py` | modifié | Boutheina | Exporte `ConnecteurApi`. |
+| `services/catalog/app/collecte/connecteurs/duffel.py` | modifié | Boutheina | `places_par_defaut` (1 à 500), `details.places_estimees` ; vol avec plus de `max_connexions` correspondances écarté. |
+| `services/catalog/app/collecte/sources/api/duffel_test_tun_dje.json` | créé | Boutheina | Source de test TUN → DJE, inactive, confiance manuelle, taux marqués TEST. |
+| `services/catalog/scripts/sources_api.py` | créé | Boutheina | Enregistre les sources de `sources/api/` (sans collecter). **Pas encore lancé** : attend l'accord. |
+| `services/catalog/tests/test_collecte_lot2_pipeline.py` | créé | Boutheina | 12 tests : aiguillage, critères 1 et 2 par le vrai pipeline, fichier de la source. |
+| `services/catalog/tests/test_connecteur_duffel.py` | modifié | Boutheina | 5 tests : places estimées, bornes, correspondance écartée. |
+| `services/catalog/app/main.py` | modifié (+2 lignes) | Ons | `enregistrer_connecteur(ConnecteurApi())` et son import. |
+| `services/catalog/tests/test_collecte_socle.py` | modifié (1 ligne) | Ons | `test_canal_sans_connecteur` : canal `"api"` → `"partenaire"` (le lot 3 n'a pas encore de connecteur). |
+
+Non modifiés : `pipeline.py`, `planificateur.py`, `contrat.py`, `scripts/sources_scraping.py`,
+`api_partenaire.py`.
+
+### 9.2 Choix techniques
+
+- **Aiguilleur plutôt qu'un registre par (canal, nom).** Le planificateur garde un connecteur par canal
+  (`_CONNECTEURS[connecteur.canal]`). `ConnecteurApi` est enregistré pour `api` et lit
+  `configuration.connecteur` (`"duffel"` ou `"api_partenaire"`). La clé est retirée avant de passer la source
+  au connecteur, car les configurations Duffel et partenaire refusent tout champ inconnu
+  (`extra="forbid"`). Clé absente ou inconnue → `ConfigurationInvalide`, collecte en `erreur`, aucune requête.
+  Alternative écartée : changer le registre du planificateur, qui modifiait davantage le code d'Ons.
+- **Fréquences cohérentes.** Pour Duffel, `frequence_min` du registre doit valoir `frequence_h × 60` (la
+  validité des offres est calculée sur `frequence_h`). Sinon la collecte échoue avec un message. Ça règle le
+  point 3 du §6 sans toucher à l'interface `SourceDonnees`.
+- **Places : option A (valeur dans le connecteur).** Duffel ne donne pas les places, et le pipeline fait de
+  `None` un 0, qui masque le vol (et 0 sert aussi de marque d'expiration). La source fixe
+  `places_par_defaut = 9` (9 = maximum de passagers de la recherche interne) et le connecteur ajoute
+  `details.places_estimees = true`. Le champ va dans `details`, qui est un `dict[str, Any]` libre :
+  `extra="forbid"` ne porte que sur les champs du haut de `OffreNormalisee`, donc le **contrat ne change pas**.
+  Option B (valeur par défaut dans `pipeline._colonnes`) écartée pour ne pas modifier le code d'Ons.
+- **Vols avec escale écartés quand `max_connexions = 0`.** `flights` n'a pas de colonne d'escales : un vol
+  Duffel avec correspondance deviendrait une seule ligne TUN → DJE et la recherche interne l'annoncerait
+  direct. La source de test demande donc `max_connexions: 0`, et le connecteur écarte avec un motif toute
+  offre qui dépasse cette limite, même si Duffel la renvoie quand même.
+- **Source de test prudente** : `actif: false` (même avec `COLLECTE_AUTO`, rien n'appelle Duffel),
+  `confiance: manuelle` (aucun vol de test publié sans l'admin), une ligne, 2 recherches au plus, taux
+  fictifs marqués « TEST ». Le fichier est dans `sources/api/` : `scripts/sources_scraping.py` ne lit que
+  `sources/*.json` (recherche non récursive), il n'est donc pas touché.
+- **Tests sur la réponse enregistrée, horaires décalés.** Les routes de recherche comparent à l'heure réelle
+  (départ au plus tôt dans 3 h) et la réponse enregistrée part le 09/12/2026. Le test décale les horaires à
+  J+7 et donne l'heure réelle au connecteur. Le reste de la réponse n'est pas modifié.
+
+### 9.3 Vérification
+
+Environnement : Windows 11, `.venv` Python 3.11.9, Postgres démarré (`docker compose up -d postgres`).
+Base `voyara_catalog` réelle, transaction annulée à la fin de chaque test ; garde-fou réseau actif.
+
+Après la fusion de `main`, avant le code :
+```
+cd services\catalog; ..\..\.venv\Scripts\python -m pytest -q
+236 passed, 25 warnings in 7.76s
+```
+Connecteurs (avec les 5 nouveaux tests Duffel) :
+```
+..\..\.venv\Scripts\python -m pytest -q tests/test_connecteur_duffel.py tests/test_connecteur_api_partenaire.py
+64 passed, 6 warnings in 4.20s
+```
+Nouveau fichier d'intégration, premier passage : 2 échecs, tous deux des erreurs du test. Le chemin public
+des vols est `/api/v1/offres/vols` (et non `/api/v1/vols`) ; sans lecture de la promotion, l'offre SEJ-005
+de la page fictive devient valide (4 offres lues, pas 3), et elle n'a pas de capacité. Après correction :
+```
+..\..\.venv\Scripts\python -m pytest -q tests/test_collecte_lot2_pipeline.py
+12 passed, 6 warnings in 0.79s
+```
+Suite complète, après les corrections ruff :
+```
+cd services\catalog; ..\..\.venv\Scripts\python -m pytest -q
+253 passed, 25 warnings in 4.27s
+```
+236 + 17. Ruff : 11 alertes dans les nouveaux fichiers (ordre des imports, `noqa` inutiles, forme des
+imports), corrigées par `--fix`, 0 restante. Les 9 alertes restantes dans les fichiers touchés existaient
+déjà (8 × `B008` dans `app/collecte/routes.py`, `I001` dans `app/main.py`) ; non modifiées.
+
+Critères du lot 2, vérifiés **sans appel à Duffel** :
+1. **Vols visibles** : collecte `ok`, 1 vol publié (A1/A2 fusionnés au moins cher, B1 écarté pour sa
+   correspondance, C1 en JPY sans taux), 180 DT (45 GBP × 4,0 TEST), 9 places estimées. Il est renvoyé par
+   `GET /api/v1/offres/vols?depart=TUN&arrivee=DJE&jour=…` et par
+   `GET /internal/flights/search?origine=TUN&destination=DJE&date=…` (direct, 9 places restantes, encore
+   proposé pour 9 passagers).
+2. **2e collecte sans doublon** : nouveaux `id` Duffel et prix + 5 GBP → `creees 0`, `mises_a_jour 1`,
+   toujours 1 ligne `flights` et 1 `offres_importees`, prix 200 DT.
+3. **Clé absente** : déjà couvert au §4 ; en plus, configuration sans `connecteur` ou avec un connecteur
+   inconnu → collecte en `erreur`, aucune requête, rien en file.
+
+Ni appel réel à Duffel, ni seed, ni indexer, ni `scripts/sources_api.py` lancé ; `.env` non touché ; aucune
+donnée supprimée.
+
+### 9.4 Métriques
+
+| Mesure | Valeur |
+|---|---|
+| Nouveaux tests | 17 (12 d'intégration + 5 Duffel) |
+| Suite catalog | 236 → 253 passed, 4,27 s |
+| Réponse enregistrée rejouée par le pipeline | 4 offres reçues → 1 vol publié, 2 rejets connecteur, 1 tarif fusionné |
+| 2e collecte | 0 créé, 1 mis à jour, 0 doublon |
+
+### 9.5 Limites et points ouverts
+
+- **Vols avec escale non pris en charge** : une offre Duffel avec correspondance ne peut pas devenir une seule
+  ligne `flights` sans paraître directe. Elle est écartée quand `max_connexions = 0`. Pour l'accepter un jour :
+  publier une ligne par segment (la recherche interne compose déjà les correspondances) ou ajouter une colonne
+  d'escales. Avec `max_connexions = 1`, le problème revient : ne pas l'utiliser avant cette évolution.
+- **Places estimées réécrites à chaque collecte** : la mise à jour remet `places_disponibles` à 9 et efface ce
+  que les réservations ont décompté entre deux collectes. Boutheina proposera à Ons de garder les places
+  existantes lors d'une mise à jour quand l'offre n'en fournit pas (changement à faire dans `pipeline.py`).
+- **9 places est une estimation Voyara** affichée comme un nombre réel. `details.places_estimees` (dans
+  `offres_importees.donnees`) permet de le savoir, mais `flights` n'a pas de colonne pour le montrer sur le site.
+- **Rejets des connecteurs non comptés** dans `collectes.rejetees` : `executer_source` appelle `collecter()`
+  et non `collecter_detaille()`. Les rejets n'apparaissent que dans les journaux. **Reporté au lot 6.**
+- **`preuve_autorisation` à compléter** : la date d'acceptation des conditions Duffel est encore « JJ/MM/2026 »
+  dans le fichier de la source.
+- Les taux de change de la source sont fictifs (« TEST ») : à remplacer par les taux BCT datés avant tout
+  essai réel.
+
+### 9.6 À vérifier par moi
+
+1. `cd services\catalog; ..\..\.venv\Scripts\python -m pytest -q` → `253 passed`.
+2. Relire `app/collecte/sources/api/duffel_test_tun_dje.json`, et remplacer « JJ/MM/2026 » par la vraie date.
+3. Avec ton accord : `..\..\.venv\Scripts\python scripts\sources_api.py` (écrit la source en base, inactive,
+   sans collecter).
+4. Transmettre à Ons : la ligne ajoutée dans `app/main.py`, le changement de `test_canal_sans_connecteur`, et la
+   proposition de garder les places existantes lors d'une mise à jour.
+
+### 9.7 Étape suivante recommandée
+
+- Avec ton accord et les taux BCT : essai réel Duffel (§7.4), puis activation manuelle de la source et
+  validation des vols par l'admin.
+- Lot 6 : `collectes.rejetees` alimenté par `collecter_detaille()`, indicateurs par source.
+- Avec Ons : places gardées lors d'une mise à jour ; avec l'équipe : prise en charge des vols avec escale.

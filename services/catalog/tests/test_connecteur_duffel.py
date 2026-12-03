@@ -110,7 +110,7 @@ def test_vol_direct_converti_et_tarif_le_moins_cher_garde():
     assert (d["ville_depart"], d["ville_arrivee"]) == ("Tunis", "Djerba")
     assert (d["depart_le"], d["arrivee_le"]) == ("2026-12-09T08:00:00", "2026-12-09T09:05:00")
     assert d["classe"] == "economy" and d["classe_duffel"] == "economy"
-    assert d["places_disponibles"] is None
+    assert d["places_disponibles"] is None and d["places_estimees"] is False  # sans places_par_defaut
     assert d["escales"] == 0
     assert d["offre_duffel_id"] == "off_test_A1"
     assert d["offre_expire_le"] == "2026-12-02T09:30:00.000Z"
@@ -153,6 +153,30 @@ def test_details_alimentent_les_colonnes_de_flights():
     ligne = Flight(**valeurs, prix=vol.prix_dt)
     assert ligne.depart_le.tzinfo is None  # même convention que flights : heure locale, sans fuseau
     assert len(ligne.numero_vol) <= Flight.__table__.c.numero_vol.type.length
+
+
+def test_places_par_defaut_marquees_comme_estimees():
+    """Duffel ne donne pas les places : la source fixe une estimation, signalée dans `details` (le contrat
+    `OffreNormalisee` ne change pas : `details` est un dictionnaire libre)."""
+    offres = connecteur(FauxDuffel(charger("offres_tun_dje.json"))).collecter(source(places_par_defaut=9))
+    assert offres and all(o.details["places_disponibles"] == 9 for o in offres)
+    assert all(o.details["places_estimees"] is True for o in offres)
+
+
+@pytest.mark.parametrize("valeur", [0, -1, 501])
+def test_places_par_defaut_hors_bornes_refusees(valeur):
+    with pytest.raises(ConfigurationInvalide, match="places_par_defaut"):
+        connecteur(FauxDuffel(charger("offres_tun_dje.json"))).collecter(source(places_par_defaut=valeur))
+
+
+def test_correspondance_ecartee_si_max_connexions_0():
+    """`flights` n'a pas de colonne d'escales : avec max_connexions = 0, un vol avec correspondance renvoyé
+    quand même est écarté avec un motif, au lieu de paraître direct dans le catalogue."""
+    resultat = connecteur(FauxDuffel(charger("offres_tun_dje.json"))).collecter_detaille(source(max_connexions=0))
+    assert all(o.details["escales"] == 0 for o in resultat.offres)
+    assert [r.ref_externe for r in resultat.rejets if "correspondance" in r.motif] == ["off_test_B1"]
+    assert "1 correspondance(s) alors que max_connexions = 0" in next(
+        r.motif for r in resultat.rejets if r.ref_externe == "off_test_B1")
 
 
 def test_reference_stable_entre_deux_collectes():
