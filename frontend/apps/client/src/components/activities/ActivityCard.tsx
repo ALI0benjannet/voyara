@@ -3,9 +3,10 @@
 import Link from "next/link";
 
 import { ActivityImage } from "@/components/activities/ActivityImage";
+import { PromoPrice } from "@/components/offres/PromoPrice";
 import { FavoriteButton } from "@/components/activities/FavoriteButton";
 import type { Activity } from "@/features/catalog/api";
-import { formatDuration, formatPrice } from "@/features/catalog/format";
+import { formatDuration } from "@/features/catalog/format";
 import { activityTitle, categoryName } from "@/features/catalog/i18n-content";
 import { useHydratedTranslation } from "@/features/i18n/use-hydrated-language";
 
@@ -58,10 +59,7 @@ export function ActivityCard({ activity, rating }: { activity: Activity; rating?
           </div>
         )}
         <div className="mt-auto flex items-center justify-between pt-2">
-          <div>
-            <span className="text-lg font-bold">{formatPrice(activity.prix)}</span>
-            <span className="text-muted-foreground text-xs"> {t("catalog.perPerson")}</span>
-          </div>
+          <PromoPrice normalPrice={activity.prix} offer={activity} unitKey="catalog.perPerson" />
           <Link
             href={detailPath}
             tabIndex={-1}

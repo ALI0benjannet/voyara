@@ -1012,10 +1012,13 @@
   },
   "provider": {
     "title": "Espace prestataire",
-    "subtitle": "Proposez vos activités aux voyageurs Voyara.",
+    "subtitle": "Proposez vos activités et vos séjours aux voyageurs Voyara, et tenez vos prix et promotions à jour.",
     "tabs": {
       "activity": "Publier une activité",
-      "mine": "Mes publications"
+      "mine": "Mes publications",
+      "stay": "Publier un séjour",
+      "import": "Importer",
+      "api": "API"
     },
     "fields": {
       "title": "Titre",
@@ -1035,13 +1038,92 @@
       "refusee": "Refusée"
     },
     "kind": {
-      "activity": "Activité"
+      "activity": "Activité",
+      "stay": "Séjour"
     },
     "submit": "Envoyer pour validation",
     "submitted": "Publication envoyée : elle sera visible après validation par l'équipe Voyara.",
     "moderationNote": "Chaque publication est vérifiée par l'équipe Voyara avant d'être visible des voyageurs.",
     "empty": "Vous n'avez encore rien publié.",
-    "delete": "Supprimer"
+    "delete": "Supprimer",
+    "cancel": "Annuler",
+    "stay": {
+      "name": "Nom de l'hébergement",
+      "type": "Type",
+      "stars": "Étoiles",
+      "noStars": "Non classé",
+      "capacity": "Voyageurs max",
+      "pricePerNight": "Prix par nuit (DT)",
+      "amenities": "Équipements",
+      "amenitiesPlaceholder": "wifi,piscine,climatisation",
+      "reference": "Votre référence (facultatif : pour mettre l'offre à jour plus tard)"
+    },
+    "promo": {
+      "button": "Promo",
+      "help": "La promotion s'affiche sur le site du premier au dernier jour inclus, puis disparaît seule.",
+      "price": "Prix promo (DT)",
+      "start": "Début",
+      "end": "Fin",
+      "save": "Enregistrer la promo",
+      "remove": "Retirer la promo",
+      "saved": "Promotion enregistrée.",
+      "removed": "Promotion retirée.",
+      "period": "Promo {{price}} DT du {{start}} au {{end}}",
+      "errors": {
+        "incomplete": "Indiquez le prix promo, la date de début et la date de fin.",
+        "positive": "Le prix promo doit être supérieur à 0.",
+        "belowPrice": "Le prix promo doit être inférieur au prix normal.",
+        "dates": "La date de fin est avant la date de début."
+      }
+    },
+    "import": {
+      "templateTitle": "Modèle de fichier",
+      "templateHelp": "Une ligne par offre (séjour ou activité). La colonne ref_externe est votre référence : réimporter la même référence met l'offre à jour au lieu de la dupliquer.",
+      "download": {
+        "csv": "Modèle CSV",
+        "json": "Modèle JSON"
+      },
+      "chooseFile": "Choisir un fichier .csv ou .json",
+      "noFile": "Choisissez d'abord un fichier.",
+      "submit": "Importer les offres",
+      "summary": "{{accepted}} offre(s) enregistrée(s) sur {{read}} ligne(s).",
+      "details": "{{pending}} en attente de validation, {{updated}} mise(s) à jour, {{created}} publiée(s).",
+      "errorsTitle": "{{count}} ligne refusée",
+      "errorsTitle_other": "{{count}} lignes refusées",
+      "line": "Ligne {{line}}"
+    },
+    "api": {
+      "help": "Votre système peut envoyer vos offres à Voyara automatiquement. Créez une clé, gardez-la secrète et révoquez-la au moindre doute.",
+      "name": "Nom de la clé",
+      "namePlaceholder": "Synchronisation de mon site",
+      "create": "Créer une clé",
+      "showOnce": "Copiez cette clé maintenant : elle ne sera plus jamais affichée.",
+      "copy": "Copier",
+      "copied": "Clé copiée.",
+      "empty": "Aucune clé pour l'instant.",
+      "createdOn": "créée le",
+      "lastUsed": "dernière utilisation le",
+      "revoked": "Révoquée",
+      "revoke": "Révoquer",
+      "revokedToast": "Clé révoquée : elle est refusée dès maintenant.",
+      "usageTitle": "Envoyer vos offres",
+      "usageHelp": "Même format que le modèle JSON. La réponse liste les offres acceptées et les erreurs ligne par ligne."
+    },
+    "sent": {
+      "title": "Offres envoyées",
+      "subtitle": "Import, formulaire ou API : chaque offre passe par la validation de l'équipe Voyara. Une offre déjà validée est mise à jour directement.",
+      "reason": "Motif :",
+      "types": {
+        "sejour": "Séjour",
+        "activite": "Activité"
+      },
+      "etat": {
+        "en_attente": "En attente",
+        "publiee": "Publiée",
+        "rejetee": "Refusée",
+        "doublon": "Déjà au catalogue"
+      }
+    }
   },
   "offres": {
     "count": "{{count}} offre",
@@ -1076,7 +1158,11 @@
     "duration": "Durée",
     "pickup": "Prise en charge",
     "agency": "Agence",
-    "flightsHint": "Vols directs à venir avec des places disponibles."
+    "flightsHint": "Vols directs à venir avec des places disponibles.",
+    "promo": {
+      "badge": "-{{discount}} %",
+      "oldPrice": "Prix normal"
+    }
   },
   "dlTest": {
     "badge": "Démonstration temporaire · sans LLM",

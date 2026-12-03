@@ -9,14 +9,26 @@ import { api, getAuthErrorCode, toApiError } from "@voyara/api";
 import { endpoints } from "@voyara/api/endpoints";
 import { useAuth } from "@voyara/auth/hooks/use-auth";
 
+import { PromoPrice } from "@/components/offres/PromoPrice";
 import { formatPrice } from "@/features/catalog/format";
 import { useAvailabilities } from "@/features/catalog/hooks";
 import { useCreateBooking } from "@/features/bookings/hooks";
+import { promoDisplay, type PromoFields } from "@/features/offres/promo";
 import { paths } from "@/routes/paths";
 import { useHydratedTranslation } from "@/features/i18n/use-hydrated-language";
 
-/** Carte de réservation (page détail) — créneaux réels + voyageurs + saga booking. */
-export function BookingCard({ activityId, prix }: { activityId: number; prix: number }) {
+/** Carte de réservation (page détail) — créneaux réels + voyageurs + saga booking.
+ *  `offer` : promotion datée en cours (collecte, lot 3) ; le booking-service
+ *  facture ce même prix du jour. */
+export function BookingCard({
+  activityId,
+  prix,
+  offer = {},
+}: {
+  activityId: number;
+  prix: number;
+  offer?: PromoFields;
+}) {
   const { t, language } = useHydratedTranslation();
   const router = useRouter();
   const { isAuthenticated } = useAuth();
@@ -68,7 +80,7 @@ export function BookingCard({ activityId, prix }: { activityId: number; prix: nu
     return `${label} · ${t("detail.seatsLeft", { count: seats })}`;
   };
 
-  const baseTotal = prix * guests;
+  const baseTotal = promoDisplay(prix, offer).price * guests;
   const total = promo ? Math.round(baseTotal * (1 - promo.reduction / 100) * 100) / 100 : baseTotal;
 
   const confirm = async () => {
@@ -102,10 +114,7 @@ export function BookingCard({ activityId, prix }: { activityId: number; prix: nu
     >
       {/* Bandeau prix : détache l'information décisive du reste du formulaire. */}
       <div className="border-border bg-secondary/50 border-b px-6 py-5">
-        <div className="flex items-baseline gap-1.5">
-          <span className="text-primary-hover text-3xl font-bold">{formatPrice(prix)}</span>
-          <span className="text-muted-foreground text-sm">{t("catalog.perPerson")}</span>
-        </div>
+        <PromoPrice normalPrice={prix} offer={offer} unitKey="catalog.perPerson" size="lg" />
       </div>
 
       <div className="p-6">

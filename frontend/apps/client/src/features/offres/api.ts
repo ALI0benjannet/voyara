@@ -1,6 +1,9 @@
 /** Offres de voyage publiques (catalog-service, `/api/v1/offres/*`). */
 
-export interface Stay {
+import type { PromoFields } from "./promo";
+
+/** Séjour ; promotion datée possible (collecte, lot 3). */
+export interface Stay extends PromoFields {
   id: number;
   nom: string;
   type: "hotel" | "riad" | "maison_hotes" | "appartement";

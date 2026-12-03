@@ -1012,10 +1012,13 @@
   },
   "provider": {
     "title": "Provider space",
-    "subtitle": "List your activities for Voyara travelers.",
+    "subtitle": "List your activities and stays for Voyara travelers, and keep your prices and promotions up to date.",
     "tabs": {
       "activity": "Post an activity",
-      "mine": "My posts"
+      "mine": "My posts",
+      "stay": "Post a stay",
+      "import": "Import",
+      "api": "API"
     },
     "fields": {
       "title": "Title",
@@ -1035,13 +1038,92 @@
       "refusee": "Rejected"
     },
     "kind": {
-      "activity": "Activity"
+      "activity": "Activity",
+      "stay": "Stay"
     },
     "submit": "Submit for review",
     "submitted": "Post submitted: it will be visible once approved by the Voyara team.",
     "moderationNote": "Every post is reviewed by the Voyara team before travelers can see it.",
     "empty": "You haven't posted anything yet.",
-    "delete": "Delete"
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "stay": {
+      "name": "Property name",
+      "type": "Type",
+      "stars": "Stars",
+      "noStars": "Unrated",
+      "capacity": "Max guests",
+      "pricePerNight": "Price per night (TND)",
+      "amenities": "Amenities",
+      "amenitiesPlaceholder": "wifi,pool,air conditioning",
+      "reference": "Your reference (optional: to update the offer later)"
+    },
+    "promo": {
+      "button": "Promo",
+      "help": "The promotion is shown on the site from its first to its last day included, then disappears on its own.",
+      "price": "Promo price (TND)",
+      "start": "Start",
+      "end": "End",
+      "save": "Save promotion",
+      "remove": "Remove promotion",
+      "saved": "Promotion saved.",
+      "removed": "Promotion removed.",
+      "period": "Promo {{price}} TND from {{start}} to {{end}}",
+      "errors": {
+        "incomplete": "Enter the promo price, the start date and the end date.",
+        "positive": "The promo price must be greater than 0.",
+        "belowPrice": "The promo price must be lower than the regular price.",
+        "dates": "The end date is before the start date."
+      }
+    },
+    "import": {
+      "templateTitle": "File template",
+      "templateHelp": "One row per offer (stay or activity). The ref_externe column is your own reference: importing the same reference again updates the offer instead of duplicating it.",
+      "download": {
+        "csv": "CSV template",
+        "json": "JSON template"
+      },
+      "chooseFile": "Choose a .csv or .json file",
+      "noFile": "Choose a file first.",
+      "submit": "Import offers",
+      "summary": "{{accepted}} offer(s) saved out of {{read}} row(s).",
+      "details": "{{pending}} awaiting review, {{updated}} updated, {{created}} published.",
+      "errorsTitle": "{{count}} row rejected",
+      "errorsTitle_other": "{{count}} rows rejected",
+      "line": "Row {{line}}"
+    },
+    "api": {
+      "help": "Your system can send your offers to Voyara automatically. Create a key, keep it secret and revoke it if in doubt.",
+      "name": "Key name",
+      "namePlaceholder": "My website sync",
+      "create": "Create a key",
+      "showOnce": "Copy this key now: it will never be shown again.",
+      "copy": "Copy",
+      "copied": "Key copied.",
+      "empty": "No keys yet.",
+      "createdOn": "created on",
+      "lastUsed": "last used on",
+      "revoked": "Revoked",
+      "revoke": "Revoke",
+      "revokedToast": "Key revoked: it is rejected from now on.",
+      "usageTitle": "Send your offers",
+      "usageHelp": "Same format as the JSON template. The response lists accepted offers and errors row by row."
+    },
+    "sent": {
+      "title": "Sent offers",
+      "subtitle": "File import, form or API: every offer is reviewed by the Voyara team. An offer that was already approved is updated directly.",
+      "reason": "Reason:",
+      "types": {
+        "sejour": "Stay",
+        "activite": "Activity"
+      },
+      "etat": {
+        "en_attente": "Pending",
+        "publiee": "Published",
+        "rejetee": "Rejected",
+        "doublon": "Already in the catalogue"
+      }
+    }
   },
   "offres": {
     "count": "{{count}} offer",
@@ -1076,7 +1158,11 @@
     "duration": "Duration",
     "pickup": "Pick-up",
     "agency": "Agency",
-    "flightsHint": "Upcoming direct flights with seats available."
+    "flightsHint": "Upcoming direct flights with seats available.",
+    "promo": {
+      "badge": "-{{discount}}%",
+      "oldPrice": "Regular price"
+    }
   },
   "dlTest": {
     "badge": "Temporary demo · no LLM",
