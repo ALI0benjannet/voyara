@@ -1,0 +1,52 @@
+# Seuils des contrôles de qualité de la collecte (lot 6) — lus par app/collecte/qualite.py.
+# Modifiables sans toucher au code. Une offre hors de ces bornes est rejetée avec un motif lisible
+# (offres_importees.etat = « rejetee »), jamais avec une exception.
+
+[promotion]
+# Remise maximale acceptée : (prix - prix promo) / prix. Au-delà, l'offre est jugée aberrante.
+remise_max = 0.80
+# Promotion sans date de fin → rejet. DÉSACTIVÉ : les sources de scraping (Traveltodo, Carthage Land)
+# publient des promotions sans date de fin ; à activer après `scripts/controles_qualite.py --rejouer`.
+exiger_date_fin = false
+
+[dates]
+# Validité maximale d'une offre après sa collecte.
+horizon_validite_jours = 400
+# Tolérance sur une date de collecte dans le futur (horloges décalées).
+tolerance_collecte_future_min = 60
+# Vols : départ au plus tard dans N jours, durée réelle (fuseaux du référentiel) entre ces bornes.
+vol_depart_max_jours = 330
+vol_duree_min_min = 20
+vol_duree_max_h = 20
+
+[villes]
+# Ville inconnue (ni dans referentiel_villes.json, ni dans le catalogue, ni ville d'un aéroport) → rejet.
+# DÉSACTIVÉ tant qu'Ons n'a pas lancé `scripts/controles_qualite.py --rejouer` sur ses données réelles.
+actif = false
+
+# Prix plausibles par type d'offre, en DT. Bornes larges tirées du catalogue du 03/12/2026
+# (séjours 95–560 DT/nuit, activités 15–320, vols 179–1 902, voitures 90–390/jour, transferts 15–650).
+[prix.sejour]
+min = 20
+max = 3000
+unite = "par nuit"
+
+[prix.activite]
+min = 0          # activités gratuites acceptées
+max = 2000
+unite = "par personne"
+
+[prix.vol]
+min = 40
+max = 10000
+unite = "par passager"
+
+[prix.voiture]
+min = 20
+max = 2000
+unite = "par jour"
+
+[prix.transfert]
+min = 5
+max = 3000
+unite = "par trajet"

@@ -135,9 +135,10 @@ def test_vols_duffel_publies_et_visibles_dans_la_recherche(db, client, cle_inter
     collecte = executer_source(db, src, connecteur=connecteur)
 
     # 4 offres reçues : A1 et A2 (même vol, le moins cher gardé), B1 (correspondance, max_connexions = 0) et
-    # C1 (JPY sans taux) écartés par le connecteur → 1 vol publié.
+    # C1 (JPY sans taux) écartés par le connecteur → 1 vol publié. Depuis le lot 6, les 2 rejets du connecteur
+    # sont comptés dans lues et rejetees.
     assert collecte.statut == "ok", collecte.erreur
-    assert (collecte.lues, collecte.creees, collecte.mises_a_jour, collecte.rejetees) == (1, 1, 0, 0)
+    assert (collecte.lues, collecte.creees, collecte.mises_a_jour, collecte.rejetees) == (3, 1, 0, 2)
     assert len(requetes) == 1
     vol = db.scalar(select(Flight).where(Flight.source_id == src.id))
     assert vol.ref_externe == REF_ZZ1234.format(jour=jour.isoformat())
@@ -187,7 +188,7 @@ def test_deuxieme_collecte_met_a_jour_sans_doublon(db):
     seconde, _ = aiguilleur(reponse_duffel(jour, supplement=5.0, nouveaux_ids=True))
     collecte = executer_source(db, src, connecteur=seconde)
     assert collecte.statut == "ok", collecte.erreur
-    assert (collecte.lues, collecte.creees, collecte.mises_a_jour, collecte.doublons) == (1, 0, 1, 0)
+    assert (collecte.lues, collecte.creees, collecte.mises_a_jour, collecte.doublons) == (3, 0, 1, 0)
     assert db.scalar(select(func.count(Flight.id)).where(Flight.source_id == src.id)) == 1
     assert db.scalar(select(func.count(OffreImportee.id)).where(OffreImportee.source_id == src.id)) == 1
     vol = db.scalar(select(Flight).where(Flight.source_id == src.id))
@@ -226,7 +227,7 @@ def test_api_partenaire_aiguillee_jusqu_au_pipeline(db):
     db.flush()
     collecte = executer_source(db, src, connecteur=ConnecteurApi(api_partenaire=partenaire))
     assert collecte.statut == "ok", collecte.erreur
-    assert len(requetes) == 3 and (collecte.lues, collecte.rejetees) == (4, 4)
+    assert len(requetes) == 3 and (collecte.lues, collecte.rejetees) == (7, 7)  # 4 au pipeline + 3 au connecteur
     motifs = list(db.scalars(select(OffreImportee.motif_rejet).where(OffreImportee.source_id == src.id)))
     assert len(motifs) == 4  # SEJ-005 n'a pas non plus de capacité : « …, localisation, capacite »
     assert all(m.startswith("champs manquants pour un(e) sejour : type, description, localisation") for m in motifs)
