@@ -1,0 +1,13 @@
+{
+  "_origine": "CONSTRUIT pour les tests — API partenaire fictive (aucun partenaire réel). Page 1 : 2 séjours valides (dont une promo et un prix « 95,500 »), 1 séjour sans prix.",
+  "data": {
+    "offres": [
+      {"id": "SEJ-001", "nom": "Dar Yasmine, Houmt Souk", "tarif": {"montant": 180}, "lieu": {"ville": "Djerba"},
+       "promo": {"prix": 150, "debut": "2026-12-01", "fin": "2026-12-20"}, "fin_validite": "2027-01-31T23:59:00",
+       "capacite": 4, "classement": 3, "lien": "https://partenaire.example/sejours/SEJ-001"},
+      {"id": "SEJ-002", "nom": "Studio Midoun", "tarif": {"montant": "95,500"}, "lieu": {"ville": "Djerba"},
+       "capacite": 2, "lien": "https://partenaire.example/sejours/SEJ-002"},
+      {"id": "SEJ-003", "nom": "Riad sans prix", "tarif": {}, "lieu": {"ville": "Tunis"}, "capacite": 2}
+    ]
+  }
+}
