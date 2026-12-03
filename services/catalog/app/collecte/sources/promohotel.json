@@ -1,0 +1,43 @@
+{
+  "nom": "Promohotel — hôtels et promotions (scraping)",
+  "canal": "scraping",
+  "url": "https://www.promohotel.tn/",
+  "frequence_min": 1440,
+  "confiance": "manuelle",
+  "preuve_autorisation": "EN ATTENTE — demande d'accord écrit portée par l'établissement. robots.txt vide (tout permis) et conditions générales (article 10 : propriété des contenus, aucune clause sur la lecture) relus le 02/12/2026 ; seuls des faits sont repris (nom, ville, étoiles, prix, dates de promotion), ni textes ni photos : docs/ia/sources-scraping-candidates.md",
+  "configuration": {
+    "pages": [
+      "https://www.promohotel.tn/",
+      "https://www.promohotel.tn/landing-page/hotel/detente",
+      "https://www.promohotel.tn/landing-page/hotel/hotel-daffaire",
+      "https://www.promohotel.tn/landing-page/hotel/petit-budget"
+    ],
+    "pages_max": 4,
+    "type_offre": "sejour",
+    "element": "div.card:has(h3.price)",
+    "tables": {
+      "ville_par_hotel": "\"hotel\":\"([a-z0-9-]+)\",\"ville_id\":[0-9]+,\"ville_name\":\"([^\"]+)\""
+    },
+    "champs": {
+      "ref_externe": {"css": "a[href*='/hotel/details/']", "attr": "href", "regex": "/hotel/details/([a-z0-9-]+)"},
+      "titre": {"css": ".hotel-title", "type": "nom_propre"},
+      "ville": {"css": "a[href*='/hotel/details/']", "attr": "href", "regex": "/hotel/details/([a-z0-9-]+)",
+                "correspondance": "ville_par_hotel"},
+      "prix_dt": {"css": "h3.price", "type": "prix"},
+      "valide_jusqu_au": {"css": ".promotion-saison", "regex": "au +([0-9]{1,2}/[0-9]{1,2})", "type": "fin_jj_mm"},
+      "source_url": {"css": "a[href*='/hotel/details/']", "attr": "href", "type": "url"}
+    },
+    "details": {
+      "type": {"valeur": "hotel"},
+      "etoiles": {"css": "p.hotel-categorie i.fa-star", "type": "compter"},
+      "promotion": {"css": ".promotion-saison"},
+      "description": [
+        {"modele": "{titre}, hôtel {etoiles} étoiles à {ville}. {promotion}. Tarif « à partir de » relevé sur Promohotel, valable jusqu'à la fin de la promotion."},
+        {"modele": "{titre}, hôtel {etoiles} étoiles à {ville}. Tarif « à partir de » relevé sur Promohotel."},
+        {"modele": "{titre}, hôtel à {ville}. Tarif « à partir de » relevé sur Promohotel."}
+      ],
+      "localisation": {"modele": "{ville} - Tunisie"},
+      "capacite": {"valeur": 2}
+    }
+  }
+}

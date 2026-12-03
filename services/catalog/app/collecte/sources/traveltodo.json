@@ -1,0 +1,43 @@
+{
+  "nom": "Traveltodo — hôtels en promotion (scraping)",
+  "canal": "scraping",
+  "url": "https://www.traveltodo.com/",
+  "frequence_min": 1440,
+  "confiance": "manuelle",
+  "preuve_autorisation": "EN ATTENTE — demande d'accord écrit portée par l'établissement. robots.txt (User-agent: * Allow: /) et conditions de vente (aucune clause sur l'extraction) relus le 02/12/2026 : docs/ia/sources-scraping-candidates.md",
+  "configuration": {
+    "pages": [
+      "https://www.traveltodo.com/",
+      "https://www.traveltodo.com/promos/promos-mois/",
+      "https://www.traveltodo.com/promos/ventes-flash/",
+      "https://www.traveltodo.com/sejours-en-tunisie/hotels-tunisie/hotels-recommandes/"
+    ],
+    "pages_max": 4,
+    "type_offre": "sejour",
+    "element": "div.hotels-list-item",
+    "champs": {
+      "ref_externe": {"css": "h3 a", "attr": "href", "regex": "-(\\d+)\\.html"},
+      "titre": {"css": "h3 a", "attr": "title"},
+      "ville": {"css": "p.card-text", "regex": "^(.+?)\\s+-\\s+Tunisie"},
+      "prix_dt": [
+        {"css": ".card-footer del", "type": "prix"},
+        {"css": ".card-footer span.fs-4", "type": "prix"}
+      ],
+      "prix_promo_dt": {"css": ".card-footer span.fs-4", "type": "prix", "si": ".card-footer del"},
+      "source_url": {"css": "h3 a", "attr": "href", "type": "url"}
+    },
+    "details": {
+      "type": {"valeur": "hotel"},
+      "etoiles": {"css": "small.rating i.fa-star", "type": "compter"},
+      "accroche": "p.accroche",
+      "pension": {"css": ".card-footer span.fs-4 span.fs-6", "regex": "en\\s+(\\w+)"},
+      "description": [
+        {"modele": "{titre}, hôtel {etoiles} étoiles à {ville}. {accroche}. Tarif « à partir de » relevé sur Traveltodo, par personne et par nuit en chambre double ({pension})."},
+        {"modele": "{titre}, hôtel {etoiles} étoiles à {ville}. Tarif « à partir de » relevé sur Traveltodo, par personne et par nuit en chambre double."},
+        {"modele": "{titre}, hôtel à {ville}. Tarif « à partir de » relevé sur Traveltodo, par personne et par nuit en chambre double."}
+      ],
+      "localisation": {"css": "p.card-text"},
+      "capacite": {"valeur": 2}
+    }
+  }
+}

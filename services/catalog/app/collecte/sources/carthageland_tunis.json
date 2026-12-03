@@ -1,0 +1,34 @@
+{
+  "nom": "Carthage Land Tunis — billetterie (scraping)",
+  "canal": "scraping",
+  "url": "https://tickets.inthemedina.com.tn/bos/tunis/",
+  "frequence_min": 1440,
+  "confiance": "manuelle",
+  "preuve_autorisation": "EN ATTENTE — demande d'accord écrit portée par l'établissement. robots.txt de la billetterie (seuls panier, commande et paiement fermés) relu le 02/12/2026 ; seuls le nom des billets et leurs tarifs publics sont repris : docs/ia/sources-scraping-candidates.md",
+  "configuration": {
+    "pages": ["https://tickets.inthemedina.com.tn/bos/tunis/"],
+    "pages_max": 1,
+    "type_offre": "activite",
+    "element": "div.product-row:not(:-soup-contains('Pack'))",
+    "champs": {
+      "ref_externe": {"css": null, "attr": "id"},
+      "titre": {"css": "h4 label", "regex": "^(.*?) *(?:[(]au lieu.*)?$"},
+      "ville": {"valeur": "Tunis"},
+      "prix_dt": [
+        {"css": "h4", "regex": "au lieu de ([0-9]+) ?dt", "type": "prix"},
+        {"css": ".price del", "type": "prix"},
+        {"css": ".price", "type": "prix"}
+      ],
+      "prix_promo_dt": [
+        {"css": ".price ins", "type": "prix"},
+        {"css": ".price", "type": "prix", "si": "h4:-soup-contains('au lieu de')"}
+      ]
+    },
+    "details": {
+      "description": {"modele": "{titre} : billet du parc d'attractions Carthage Land Tunis, acheté en prévente sur la billetterie officielle, valable le jour même. Durée indicative : 4 h (estimation Voyara)."},
+      "duree": {"valeur": 240},
+      "localisation": {"valeur": "Carthage Land, Tunis"},
+      "categorie": {"valeur": "Famille & loisirs"}
+    }
+  }
+}

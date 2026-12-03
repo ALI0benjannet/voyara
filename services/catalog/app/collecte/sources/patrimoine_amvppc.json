@@ -1,0 +1,49 @@
+{
+  "nom": "AMVPPC — musées et monuments de Tunisie (scraping)",
+  "canal": "scraping",
+  "url": "https://www.patrimoinedetunisie.com.tn/fr/musees/",
+  "frequence_min": 10080,
+  "confiance": "manuelle",
+  "preuve_autorisation": "EN ATTENTE — demande d'accord écrit portée par l'établissement. Site public de l'Agence de mise en valeur du patrimoine et de promotion culturelle ; robots.txt (seuls /typo3/ et /typo3conf/ fermés) relu le 02/12/2026 ; seuls des faits pratiques sont repris (lieu, horaires, droits d'entrée), ni textes ni photos : docs/ia/sources-scraping-candidates.md",
+  "configuration": {
+    "pages": [
+      "https://www.patrimoinedetunisie.com.tn/fr/musees/",
+      "https://www.patrimoinedetunisie.com.tn/fr/sites/",
+      "https://www.patrimoinedetunisie.com.tn/fr/monuments/"
+    ],
+    "liens": "a[href*='/apercu/']",
+    "pages_max": 60,
+    "type_offre": "activite",
+    "element": "div.frame:has(> h5:-soup-contains('Droits'))",
+    "champs": {
+      "ref_externe": {"depuis_url": true, "regex": "/(?:fr/)?((?:musees|sites|monuments)/[^/]+)/"},
+      "titre": {"css": "div.wd-content :is(h1, h3)", "dans_la_page": true},
+      "ville": [
+        {"css": "div.wd-content :is(h1, h3)", "dans_la_page": true,
+         "regex": "(Tunis|Carthage|Sousse|Monastir|Mahdia|Kairouan|El[- ]Jem|Djerba|Douz|Tozeur|Nabeul|Hammamet|K[ée]libia|Haouaria|Bizerte|Utique|Kerkouane|Kef|Dougga|Zarzis|Enfidha|Lamta|Moknine|Raqqada|Sfax|Gab[eè]s|Tataouine|Tabarka|Sbeitla|Gafsa|Matmata|M[ée]denine)"},
+        {"depuis_url": true, "type": "nom_propre",
+         "regex": "(?i)-(tunis|carthage|sousse|monastir|mahdia|kairouan|djerba|douz|tozeur|nabeul|hammamet|kelibia|bizerte|sfax|gabes|tabarka|zarzis)/"},
+        {"css": "h5:-soup-contains('Situation') + p", "regex": "([^/,]+)$", "type": "nom_propre"}
+      ],
+      "prix_dt": [
+        {"css": "p:-soup-contains('Non')", "regex": "([0-9]+(?:[.,][0-9]+)?) *[Dd][Tt]", "type": "prix"},
+        {"css": "h5:-soup-contains('Droits') + p", "regex": "([0-9]+(?:[.,][0-9]+)?) *[Dd][Tt]", "type": "prix"}
+      ],
+      "source_url": {"depuis_url": true}
+    },
+    "details": {
+      "situation": {"css": "h5:-soup-contains('Situation') + p"},
+      "prix_resident": {"css": "h5:-soup-contains('Droits') + p:not(:-soup-contains('Non'))", "regex": "([0-9]+(?:[.,][0-9]+)?) *[Dd][Tt]", "type": "prix"},
+      "horaires": {"css": "h5:-soup-contains('Horaires') + p"},
+      "observations": {"css": "h5:-soup-contains('Observations') + p"},
+      "description": [
+        {"modele": "{titre} ({situation}). {horaires}. {observations}. Droits d'entrée : {prix_dt} DT pour les non-résidents, {prix_resident} DT pour les résidents, d'après le site officiel de l'AMVPPC (une nouvelle grille tarifaire est en vigueur depuis le 1er avril 2026 : vérifier sur place). Durée indicative de visite : 2 h (estimation Voyara)."},
+        {"modele": "{titre} ({situation}). {horaires}. Droits d'entrée : {prix_dt} DT d'après le site officiel de l'AMVPPC (nouvelle grille tarifaire depuis le 1er avril 2026 : vérifier sur place). Durée indicative de visite : 2 h (estimation Voyara)."},
+        {"modele": "{titre} ({situation}). Droits d'entrée : {prix_dt} DT d'après le site officiel de l'AMVPPC (horaires non publiés ; nouvelle grille tarifaire depuis le 1er avril 2026 : vérifier sur place). Durée indicative de visite : 2 h (estimation Voyara)."}
+      ],
+      "duree": {"valeur": 120},
+      "localisation": {"modele": "{situation}"},
+      "categorie": {"valeur": "Culture"}
+    }
+  }
+}

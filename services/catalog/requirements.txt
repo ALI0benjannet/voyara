@@ -7,6 +7,8 @@ psycopg2-binary==2.9.12
 python-jose==3.5.0
 passlib==1.7.4
 httpx==0.28.1
+# Collecte des offres (lot 4) : lecture des pages HTML des agences qui l'autorisent
+beautifulsoup4==4.15.0
 python-multipart==0.0.32
 python-dotenv==1.2.2
 # zoneinfo : base des fuseaux horaires (absente de Windows) — recherche de vols
