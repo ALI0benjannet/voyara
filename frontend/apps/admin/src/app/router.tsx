@@ -19,6 +19,10 @@ const ForbiddenPage = lazy(() => import("@/pages/ForbiddenPage"));
 const TravelOffersPage = lazy(() => import("@/pages/TravelOffersPage"));
 const ModerationPage = lazy(() => import("@/pages/ModerationPage"));
 const TagsIaPage = lazy(() => import("@/pages/TagsIaPage"));
+// Collecte des offres (lot 5)
+const SourcesPage = lazy(() => import("@/pages/SourcesPage"));
+const CollectesPage = lazy(() => import("@/pages/CollectesPage"));
+const FileAttentePage = lazy(() => import("@/pages/FileAttentePage"));
 
 const TRAVEL_ROUTES: [string, TravelResource][] = [
   ["/stays", "stays"],
@@ -55,6 +59,9 @@ export const router = createBrowserRouter(
                 { path: "/categories", element: withSuspense(<CategoriesPage />) },
                 { path: "/moderation", element: withSuspense(<ModerationPage />) },
                 { path: "/tags-ia", element: withSuspense(<TagsIaPage />) },
+                { path: "/sources", element: withSuspense(<SourcesPage />) },
+                { path: "/collectes", element: withSuspense(<CollectesPage />) },
+                { path: "/file-attente", element: withSuspense(<FileAttentePage />) },
                 { path: "/payments", element: withSuspense(<PaymentsPage />) },
                 // Même composant pour les 4 offres : `key` remet son état à zéro
                 // quand on passe de l'une à l'autre.

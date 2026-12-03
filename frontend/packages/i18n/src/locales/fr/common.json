@@ -466,7 +466,10 @@
       "carRentals": "Voitures de location",
       "transfers": "Transferts",
       "moderation": "Modération",
-      "tagsIa": "Tags IA"
+      "tagsIa": "Tags IA",
+      "sources": "Sources",
+      "collectes": "Collectes",
+      "fileAttente": "File d'attente"
     },
     "common": {
       "loading": "Chargement…",
@@ -865,6 +868,136 @@
         "apres_midi": "Après-midi",
         "soir": "Soir",
         "indifferent": "Indifférent"
+      }
+    },
+    "collecte": {
+      "canal": {
+        "partenaire": "Partenaire",
+        "api": "API",
+        "scraping": "Scraping autorisé"
+      },
+      "statut": {
+        "en_cours": "En cours",
+        "ok": "Réussie",
+        "erreur": "Échec"
+      },
+      "etat": {
+        "en_attente": "En attente",
+        "publiee": "Publiées",
+        "rejetee": "Rejetées",
+        "doublon": "Doublons"
+      },
+      "confiance": {
+        "auto": "Publication directe",
+        "manuelle": "Validation admin"
+      },
+      "type": {
+        "sejour": "Séjour",
+        "vol": "Vol",
+        "voiture": "Voiture",
+        "transfert": "Transfert",
+        "activite": "Activité"
+      },
+      "units": {
+        "jours": "jour",
+        "jours_other": "jours",
+        "heures": "heure",
+        "heures_other": "heures",
+        "minutes": "minute",
+        "minutes_other": "minutes"
+      },
+      "frequence": {
+        "every": "{{count}} {{unit}}",
+        "every_other": "{{count}} {{unit}}"
+      },
+      "compteurs": {
+        "lues": "Lues",
+        "creees": "Créées",
+        "mises_a_jour": "Mises à jour",
+        "en_attente": "En attente",
+        "expirees": "Expirées",
+        "rejetees": "Rejetées",
+        "doublons": "Doublons"
+      },
+      "sources": {
+        "title": "Sources de données",
+        "subtitle": "D'où viennent les offres : partenaires, API officielles et sites qui autorisent la collecte. Une source « validation admin » envoie ses offres dans la file d'attente. Une source de scraping ne s'active qu'avec un accord écrit daté : des CGU relues ou une demande « en attente » ne suffisent pas.",
+        "add": "Ajouter une source",
+        "empty": "Aucune source enregistrée.",
+        "cols": {
+          "name": "Nom",
+          "channel": "Canal",
+          "frequency": "Fréquence",
+          "trust": "Publication",
+          "proof": "Preuve d'autorisation",
+          "lastRun": "Dernier passage",
+          "active": "Active"
+        },
+        "provider": "Prestataire n° {{id}}",
+        "next": "Prochain :",
+        "proofRequired": "Activer exige un accord écrit daté",
+        "on": "Oui",
+        "off": "Non",
+        "history": "Historique",
+        "url": "URL de la source",
+        "providerId": "N° du prestataire",
+        "scrapingNote": "Sans accord écrit daté, la source de scraping est créée désactivée.",
+        "activeNow": "Activer tout de suite",
+        "create": "Enregistrer la source",
+        "created": "Source enregistrée.",
+        "pushed": "Reçues des prestataires",
+        "agreedOn": "Accord du {{date}}",
+        "editProof": "Preuve d'autorisation",
+        "proofRef": "Référence de l'accord écrit (courriel archivé…)",
+        "proofDate": "Date de l'accord",
+        "configuration": "Configuration du connecteur (JSON, sans aucun secret)",
+        "configurationHint": "Une clé ne s'écrit jamais ici : seulement le nom de sa variable d'environnement (« cle_env »).",
+        "configurationInvalid": "JSON invalide : un objet { … } est attendu.",
+        "activeWithoutAgreement_one": "{{count}} source de scraping est active sans accord daté : {{noms}}. Désactivez-la ou renseignez la date de l'accord.",
+        "activeWithoutAgreement_other": "{{count}} sources de scraping sont actives sans accord daté : {{noms}}. Désactivez-les ou renseignez la date de l'accord."
+      },
+      "collectes": {
+        "title": "Collectes",
+        "subtitle": "Lancez une collecte et voyez son résultat sans terminal. En développement, la collecte automatique est désactivée : ce bouton la remplace.",
+        "sourceToRun": "Source à collecter",
+        "chooseSource": "Choisir une source active…",
+        "running": "Collecte en cours…",
+        "runNow": "Lancer maintenant",
+        "noActive": "Aucune source active. Activez-en une dans",
+        "history": "Historique",
+        "filter": "Filtrer par source",
+        "allSources": "Toutes les sources",
+        "duration": "Durée : {{seconds}} s",
+        "toQueue": "Voir la file d'attente →",
+        "empty": "Aucune collecte pour l'instant.",
+        "date": "Date",
+        "source": "Source",
+        "durationCol": "Durée",
+        "status": "Statut",
+        "errors": "Erreurs",
+        "seconds": "{{seconds}} s"
+      },
+      "queue": {
+        "title": "File d'attente",
+        "subtitle": "Offres collectées auprès d'une source « validation admin ». Valider publie l'offre sur le site ; rejeter demande un motif.",
+        "empty": "Rien ici pour l'instant.",
+        "promo": "promo {{price}} DT du {{start}} au {{end}}",
+        "source": "Source :",
+        "collectedOn": "Collectée le",
+        "originalPage": "Page d'origine",
+        "reason": "Motif :",
+        "approve": "Valider",
+        "reject": "Rejeter",
+        "reasonPlaceholder": "Motif du rejet (ex. prix incohérent)",
+        "confirmReject": "Confirmer le rejet",
+        "approved": "Offre publiée sur le site.",
+        "rejected": "Offre rejetée."
+      },
+      "autorisation": {
+        "non_requise": "Non requise",
+        "accord": "Accord daté",
+        "en_attente": "Accord en attente",
+        "absente": "Aucune preuve"
       }
     }
   },

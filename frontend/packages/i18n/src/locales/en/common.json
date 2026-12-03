@@ -466,7 +466,10 @@
       "carRentals": "Car rentals",
       "transfers": "Transfers",
       "moderation": "Moderation",
-      "tagsIa": "AI tags"
+      "tagsIa": "AI tags",
+      "sources": "Sources",
+      "collectes": "Collections",
+      "fileAttente": "Review queue"
     },
     "common": {
       "loading": "Loading…",
@@ -865,6 +868,136 @@
         "apres_midi": "Afternoon",
         "soir": "Evening",
         "indifferent": "Any time"
+      }
+    },
+    "collecte": {
+      "canal": {
+        "partenaire": "Partner",
+        "api": "API",
+        "scraping": "Authorized scraping"
+      },
+      "statut": {
+        "en_cours": "Running",
+        "ok": "Succeeded",
+        "erreur": "Failed"
+      },
+      "etat": {
+        "en_attente": "Pending",
+        "publiee": "Published",
+        "rejetee": "Rejected",
+        "doublon": "Duplicates"
+      },
+      "confiance": {
+        "auto": "Publish directly",
+        "manuelle": "Admin review"
+      },
+      "type": {
+        "sejour": "Stay",
+        "vol": "Flight",
+        "voiture": "Car",
+        "transfert": "Transfer",
+        "activite": "Activity"
+      },
+      "units": {
+        "jours": "day",
+        "jours_other": "days",
+        "heures": "hour",
+        "heures_other": "hours",
+        "minutes": "minute",
+        "minutes_other": "minutes"
+      },
+      "frequence": {
+        "every": "{{count}} {{unit}}",
+        "every_other": "{{count}} {{unit}}"
+      },
+      "compteurs": {
+        "lues": "Read",
+        "creees": "Created",
+        "mises_a_jour": "Updated",
+        "en_attente": "Pending",
+        "expirees": "Expired",
+        "rejetees": "Rejected",
+        "doublons": "Duplicates"
+      },
+      "sources": {
+        "title": "Data sources",
+        "subtitle": "Where offers come from: partners, official APIs and sites that allow collection. A \"admin review\" source sends its offers to the queue. A scraping source can only be enabled with a dated written agreement: reviewed terms or a \"pending\" request are not enough.",
+        "add": "Add a source",
+        "empty": "No sources yet.",
+        "cols": {
+          "name": "Name",
+          "channel": "Channel",
+          "frequency": "Frequency",
+          "trust": "Publishing",
+          "proof": "Proof of authorization",
+          "lastRun": "Last run",
+          "active": "Active"
+        },
+        "provider": "Provider #{{id}}",
+        "next": "Next:",
+        "proofRequired": "Enabling requires a dated written agreement",
+        "on": "Yes",
+        "off": "No",
+        "history": "History",
+        "url": "Source URL",
+        "providerId": "Provider ID",
+        "scrapingNote": "Without a dated written agreement, the scraping source is created disabled.",
+        "activeNow": "Enable right away",
+        "create": "Save source",
+        "created": "Source saved.",
+        "pushed": "Sent by providers",
+        "agreedOn": "Agreement of {{date}}",
+        "editProof": "Proof of authorisation",
+        "proofRef": "Reference of the written agreement (archived email…)",
+        "proofDate": "Agreement date",
+        "configuration": "Connector configuration (JSON, no secrets)",
+        "configurationHint": "Never write a key here: only the name of its environment variable (\"cle_env\").",
+        "configurationInvalid": "Invalid JSON: an object { … } is expected.",
+        "activeWithoutAgreement_one": "{{count}} scraping source is enabled without a dated agreement: {{noms}}. Disable it or enter the agreement date.",
+        "activeWithoutAgreement_other": "{{count}} scraping sources are enabled without a dated agreement: {{noms}}. Disable them or enter the agreement date."
+      },
+      "collectes": {
+        "title": "Collections",
+        "subtitle": "Run a collection and see its result without a terminal. In development, automatic collection is off: this button replaces it.",
+        "sourceToRun": "Source to collect",
+        "chooseSource": "Choose an active source…",
+        "running": "Collecting…",
+        "runNow": "Run now",
+        "noActive": "No active source. Enable one in",
+        "history": "History",
+        "filter": "Filter by source",
+        "allSources": "All sources",
+        "duration": "Duration: {{seconds}} s",
+        "toQueue": "Open the review queue →",
+        "empty": "No collections yet.",
+        "date": "Date",
+        "source": "Source",
+        "durationCol": "Duration",
+        "status": "Status",
+        "errors": "Errors",
+        "seconds": "{{seconds}} s"
+      },
+      "queue": {
+        "title": "Review queue",
+        "subtitle": "Offers collected from an “admin review” source. Approving publishes the offer on the site; rejecting requires a reason.",
+        "empty": "Nothing here for now.",
+        "promo": "promo {{price}} TND from {{start}} to {{end}}",
+        "source": "Source:",
+        "collectedOn": "Collected on",
+        "originalPage": "Original page",
+        "reason": "Reason:",
+        "approve": "Approve",
+        "reject": "Reject",
+        "reasonPlaceholder": "Reason for rejection (e.g. inconsistent price)",
+        "confirmReject": "Confirm rejection",
+        "approved": "Offer published on the site.",
+        "rejected": "Offer rejected."
+      },
+      "autorisation": {
+        "non_requise": "Not required",
+        "accord": "Dated agreement",
+        "en_attente": "Agreement pending",
+        "absente": "No proof"
       }
     }
   },
